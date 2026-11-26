@@ -17,12 +17,39 @@ const baseStrokeProps = {
   strokeLinejoin: 'round' as const,
 };
 
-function S({ size = 20, children, ...rest }: IconProps & { children: React.ReactNode }) {
+/**
+ * The shared icon frame. Every glyph below renders through it, so the four
+ * rules that make icons behave are set once here rather than per call site:
+ *
+ *   shrink-0        an <svg> is a flex item like any other, and without this
+ *                   a long label beside it squashes the glyph horizontally —
+ *                   the icon stops being square and the artwork distorts.
+ *   align-middle    inline SVG sits on the TEXT BASELINE by default, which
+ *                   parks it a few px below the centre of the label it is
+ *                   paired with. This is the "icons look off-centre" bug.
+ *   aria-hidden     these are decorative next to a visible label; a screen
+ *                   reader announcing "map pin" before every address is
+ *                   noise. Pass aria-hidden={false} with a <title> for the
+ *                   rare icon that carries meaning on its own.
+ *   focusable       stops IE/legacy Edge putting SVGs in the tab order.
+ *
+ * `size` drives width AND height, so the 24×24 viewBox always maps to a
+ * square box — aspect ratio is preserved by construction, not by care.
+ */
+function S({
+  size = 20,
+  className = '',
+  children,
+  ...rest
+}: IconProps & { children: React.ReactNode }) {
   return (
     <svg
       viewBox="0 0 24 24"
       width={size}
       height={size}
+      aria-hidden={rest['aria-hidden'] ?? true}
+      focusable="false"
+      className={`inline-block shrink-0 align-middle ${className}`.trim()}
       {...baseStrokeProps}
       {...rest}
     >
@@ -71,6 +98,24 @@ export const IconChevronDown = (p: IconProps) => (
   <S {...p}><path d="m6 9 6 6 6-6" /></S>
 );
 
+export const IconChevronLeft = (p: IconProps) => (
+  <S {...p}><path d="M15 18l-6-6 6-6" /></S>
+);
+
+export const IconPencil = (p: IconProps) => (
+  <S {...p}>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </S>
+);
+
+export const IconInfo = (p: IconProps) => (
+  <S {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-4M12 8h.01" />
+  </S>
+);
+
 export const IconChevronRight = (p: IconProps) => (
   <S {...p}><path d="m9 6 6 6-6 6" /></S>
 );
@@ -81,6 +126,18 @@ export const IconArrowRight = (p: IconProps) => (
 
 export const IconPlus = (p: IconProps) => (
   <S {...p}><path d="M12 5v14M5 12h14" /></S>
+);
+
+/**
+ * The counterpart to IconPlus, and the reason steppers were built from a "−"
+ * character instead: it did not exist. A glyph and a "+" glyph sit at
+ * different heights in the font, so a stepper made of text never lines up
+ * however the box is centred. An SVG pair centres by construction.
+ */
+export const IconMinus = (p: IconProps) => (
+  <S {...p}>
+    <path d="M5 12h14" />
+  </S>
 );
 
 export const IconClose = (p: IconProps) => (
@@ -369,7 +426,21 @@ export const IconUtensils = (p: IconProps) => (
 );
 
 // CaterKart logo icon — gradient stops mirror the Swiggy MCP hero palette
-export const LogoMark = ({ size = 28, className = '' }: { size?: number; className?: string }) => (
+/**
+ * `brand` is the original Swiggy-orange gradient tile. `plan` is the flat
+ * #f97f1a round mark the warm planning frames use (Figma 1:2015) — the two
+ * oranges differ (#FF5200 vs #f97f1a), so a page on the warm palette must ask
+ * for `plan` or the mark reads as a different brand next to the wordmark.
+ */
+export const LogoMark = ({
+  size = 28,
+  className = '',
+  tone = 'brand',
+}: {
+  size?: number;
+  className?: string;
+  tone?: 'brand' | 'plan';
+}) => (
   <svg viewBox="0 0 32 32" width={size} height={size} className={className}>
     <defs>
       <linearGradient id="lk" x1="0" y1="0" x2="1" y2="1">
@@ -378,7 +449,14 @@ export const LogoMark = ({ size = 28, className = '' }: { size?: number; classNa
         <stop offset="100%" stopColor="#FFB088" />
       </linearGradient>
     </defs>
-    <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="url(#lk)" />
+    <rect
+      x="0.5"
+      y="0.5"
+      width="31"
+      height="31"
+      rx={tone === 'plan' ? 15.5 : 9}
+      fill={tone === 'plan' ? '#f97f1a' : 'url(#lk)'}
+    />
     <g fill="white" stroke="white" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="11.5" cy="22" r="1.4" fill="white" />
       <circle cx="20" cy="22" r="1.4" fill="white" />

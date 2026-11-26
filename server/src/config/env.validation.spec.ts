@@ -18,9 +18,8 @@ describe('validateEnvironment', () => {
     RAZORPAY_KEY_ID: 'test-key-id',
     RAZORPAY_KEY_SECRET: 'secret',
     RAZORPAY_WEBHOOK_SECRET: 'whsec',
-    TWILLIO_ACCOUNT_SID: 'AC1',
-    TWILLIO_AUTH_TOKEN: 'tok',
-    TWILLIO_SERVICES_ID: 'VA1',
+    MSG91_AUTH_KEY: 'authkey-test',
+    MSG91_SMS_TEMPLATE_ID: 'flow-test',
   } as NodeJS.ProcessEnv;
 
   it('accepts a complete production configuration', () => {
@@ -46,12 +45,23 @@ describe('validateEnvironment', () => {
     );
   });
 
-  it.each(['RAZORPAY_WEBHOOK_SECRET', 'TWILLIO_AUTH_TOKEN', 'MONGO_URI', 'JWT_SECRET'])(
+  it.each(['RAZORPAY_WEBHOOK_SECRET', 'MSG91_AUTH_KEY', 'MONGO_URI', 'JWT_SECRET'])(
     'refuses to start without %s',
     (key) => {
       expect(() => validateEnvironment({ ...complete, [key]: '' })).toThrow(new RegExp(key));
     },
   );
+
+  it('stops requiring MSG91 once OTP verification is bypassed', () => {
+    // The state this covers is a real one: live in production, DLT registration
+    // still pending. Demanding MSG91 there would refuse to boot.
+    const bypassed = { ...complete, OTP_BYPASS: 'true', MSG91_AUTH_KEY: '', MSG91_SMS_TEMPLATE_ID: '' };
+    expect(() => validateEnvironment(bypassed)).not.toThrow();
+  });
+
+  it('still requires MSG91 when OTP verification is live', () => {
+    expect(() => validateEnvironment({ ...complete, MSG91_AUTH_KEY: '' })).toThrow(/MSG91_AUTH_KEY/);
+  });
 
   it('requires Redis once the placement queues are switched on', () => {
     expect(() => validateEnvironment({ ...complete, ENABLE_QUEUES: 'true', REDIS_URL: '' })).toThrow(

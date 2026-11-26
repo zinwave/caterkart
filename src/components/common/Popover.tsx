@@ -148,6 +148,19 @@ export function Popover({
  * The clickable field that opens a Popover. Looks like an input, behaves like a
  * button — so it can never summon the OS's own picker UI.
  */
+/**
+ * How the trigger is painted.
+ *
+ * `default` is the bordered field the console and CaterBox pages use.
+ * `soft` is the planning-flow field from Figma 1:2015 — taller, rounder, no
+ * border at all, lifted off the cream ground by a shadow instead. It exists
+ * as a variant rather than a `className` override because callers only reach
+ * the wrapper div, not this button, and because a half-overridden Tailwind
+ * class string ("rounded-xl" plus "rounded-[18px]") resolves by stylesheet
+ * order, not by who passed it last.
+ */
+export type FieldVariant = 'default' | 'soft';
+
 export function FieldTrigger({
   icon,
   value,
@@ -156,6 +169,7 @@ export function FieldTrigger({
   disabled,
   onClick,
   className = '',
+  variant = 'default',
 }: {
   icon?: ReactNode;
   value?: string;
@@ -164,8 +178,23 @@ export function FieldTrigger({
   disabled?: boolean;
   onClick: () => void;
   className?: string;
+  variant?: FieldVariant;
 }) {
   const empty = !value;
+  const soft = variant === 'soft';
+
+  const base = soft
+    ? 'w-full flex items-center gap-2.5 h-14 rounded-[18px] bg-white px-4 text-left transition outline-none shadow-[0_2px_3px_rgba(58,47,42,0.05)] disabled:opacity-50 disabled:cursor-not-allowed'
+    : 'w-full flex items-center gap-2 rounded-xl border bg-white px-3 py-2.5 text-sm text-left transition outline-none disabled:opacity-50 disabled:cursor-not-allowed';
+
+  const state = soft
+    ? open
+      ? 'ring-2 ring-ck-planOrange/30'
+      : 'hover:shadow-[0_4px_8px_rgba(58,47,42,0.08)]'
+    : open
+      ? 'border-swiggy-orange ring-2 ring-orange-100'
+      : 'border-line-default hover:border-orange-200';
+
   return (
     <button
       type="button"
@@ -173,23 +202,31 @@ export function FieldTrigger({
       disabled={disabled}
       aria-haspopup="listbox"
       aria-expanded={open}
-      className={`w-full flex items-center gap-2 rounded-xl border bg-white px-3 py-2.5 text-sm text-left transition outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
-        open
-          ? 'border-swiggy-orange ring-2 ring-orange-100'
-          : 'border-line-default hover:border-orange-200'
-      } ${className}`}
+      className={`${base} ${state} ${className}`}
     >
-      {icon && <span className="text-ink-tertiary shrink-0">{icon}</span>}
+      {icon && (
+        <span className={`shrink-0 ${soft ? 'text-ck-planOrange' : 'text-ink-tertiary'}`}>
+          {icon}
+        </span>
+      )}
       <span
-        className={`flex-1 min-w-0 truncate font-medium ${
-          empty ? 'text-ink-tertiary font-normal' : 'text-ink-primary'
-        }`}
+        className={
+          soft
+            ? `flex-1 min-w-0 truncate text-base font-semibold tracking-[-0.08px] ${
+                empty ? 'font-normal text-ck-signBody' : 'text-ck-signInk'
+              }`
+            : `flex-1 min-w-0 truncate font-medium ${
+                empty ? 'text-ink-tertiary font-normal' : 'text-ink-primary'
+              }`
+        }
       >
         {value || placeholder}
       </span>
       <IconChevronDown
-        size={16}
-        className={`text-ink-tertiary shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+        size={soft ? 14 : 16}
+        className={`shrink-0 transition-transform ${
+          soft ? 'text-ck-signBody' : 'text-ink-tertiary'
+        } ${open ? 'rotate-180' : ''}`}
       />
     </button>
   );

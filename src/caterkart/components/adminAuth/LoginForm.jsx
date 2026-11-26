@@ -1,53 +1,45 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { sendOTP, verifyOTP } from "../../services/otp";
+import { adminLogin } from "../../services/staffAuth";
 import { clearToken } from "../../services/authToken";
 import "../requireAdmin/styles.scss";
 
 /**
- * Shared OTP login form for admins and vendors.
+ * Shared password login form for admins and vendors.
+ *
+ * This was an OTP form. The console can read every customer's order and every
+ * vendor payout, so it no longer rides on phone verification — a password is a
+ * stronger gate, and it is unaffected while customer OTP is bypassed.
+ *
  * Props:
  *  - brand: heading text under the card (e.g. "CaterKart Admin")
  *  - subtitle: small line under the title
- *  - onAuthed(profile): called with the verified admin profile on success
+ *  - onAuthed(profile): called with the verified staff profile on success
  *  - requireType: optional 'vendor' | 'admin' — restrict who may log in here
  */
 export default function LoginForm({ brand, subtitle, onAuthed, requireType, altPrompt, altCta, altTo }) {
-  const [step, setStep] = useState("phone");
   const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const notAllowed = "This number isn't registered. Contact CaterKart to get access.";
-
-  const sendCode = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const num = phone.trim();
     if (!/^\d{10}$/.test(num)) { setError("Enter a valid 10-digit phone number."); return; }
-    setError(""); setBusy(true);
-    try {
-      // The role check now happens after OTP verify (the token carries it), so we
-      // send the code directly. A non-registered number is rejected post-verify.
-      await sendOTP(num);
-      setOtp(""); setStep("otp");
-    } catch (err) {
-      setError(err?.response?.data?.message || "Couldn't send the OTP. Please try again.");
-    } finally { setBusy(false); }
-  };
+    if (!password) { setError("Enter your password."); return; }
 
-  const verifyCode = async (e) => {
-    e.preventDefault();
-    const code = otp.trim();
-    if (code.length < 4) { setError("Enter the code we sent you."); return; }
     setError(""); setBusy(true);
     try {
-      const res = await verifyOTP(phone.trim(), code);
-      const status = res?.status ?? res;
-      if (status !== "approved") { setError("Incorrect or expired code. Please try again."); return; }
-      // verifyOTP stored the JWT; the profile it returns carries the role/scope.
-      const profile = res?.profile || { isAdmin: false };
-      if (!profile?.isAdmin) { clearToken(); setError(notAllowed); return; }
+      const res = await adminLogin(num, password);
+      // adminLogin stored the JWT; the profile it returns carries the role/scope.
+      const profile = res?.profile;
+      if (!profile?.isAdmin) {
+        clearToken();
+        setError("This number isn't registered. Contact CaterKart to get access.");
+        return;
+      }
       if (requireType && profile.type !== requireType) {
         clearToken();
         setError(requireType === "vendor"
@@ -57,7 +49,10 @@ export default function LoginForm({ brand, subtitle, onAuthed, requireType, altP
       }
       onAuthed(profile);
     } catch (err) {
-      setError(err?.response?.data?.message || "Verification failed. Please try again.");
+      // The server answers every credential failure identically on purpose, so
+      // there is nothing more specific to show than what it sends back.
+      setError(err?.response?.data?.message || "Incorrect phone number or password.");
+      setPassword("");
     } finally { setBusy(false); }
   };
 
@@ -65,49 +60,52 @@ export default function LoginForm({ brand, subtitle, onAuthed, requireType, altP
     <div className="admin-gate__card">
       <div className="admin-gate__brand">{brand}</div>
 
-      {step === "phone" ? (
-        <form onSubmit={sendCode} className="admin-gate__form">
-          <h1 className="admin-gate__title">Sign in to continue</h1>
-          <p className="admin-gate__sub">{subtitle}</p>
+      <form onSubmit={submit} className="admin-gate__form">
+        <h1 className="admin-gate__title">Sign in to continue</h1>
+        <p className="admin-gate__sub">{subtitle}</p>
 
-          <label className="admin-gate__label">
-            Phone number
-            <div className="admin-gate__phone">
-              <span className="admin-gate__cc">+91</span>
-              <input
-                type="tel" inputMode="numeric" autoComplete="tel" maxLength={10}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-                placeholder="10-digit number" autoFocus
-              />
-            </div>
-          </label>
-
-          {error && <div className="admin-gate__error">{error}</div>}
-          <button type="submit" className="admin-gate__btn" disabled={busy}>{busy ? "Sending…" : "Send OTP"}</button>
-        </form>
-      ) : (
-        <form onSubmit={verifyCode} className="admin-gate__form">
-          <h1 className="admin-gate__title">Enter OTP</h1>
-          <p className="admin-gate__sub">We sent a code to <strong>+91 {phone}</strong>.</p>
-
-          <label className="admin-gate__label">
-            One-time password
+        <label className="admin-gate__label">
+          Phone number
+          <div className="admin-gate__phone">
+            <span className="admin-gate__cc">+91</span>
             <input
-              className="admin-gate__otp" type="text" inputMode="numeric" maxLength={6}
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-              placeholder="••••••" autoFocus
+              type="tel" inputMode="numeric" autoComplete="username" maxLength={10}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+              placeholder="10-digit number" autoFocus
             />
-          </label>
+          </div>
+        </label>
 
-          {error && <div className="admin-gate__error">{error}</div>}
-          <button type="submit" className="admin-gate__btn" disabled={busy}>{busy ? "Verifying…" : "Verify & continue"}</button>
-          <button type="button" className="admin-gate__link" onClick={() => { setStep("phone"); setOtp(""); setError(""); }}>
-            Change number
-          </button>
-        </form>
-      )}
+        <label className="admin-gate__label">
+          Password
+          <div className="admin-gate__password">
+            <input
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => { setPassword(e.target.value); if (error) setError(""); }}
+              placeholder="Your password"
+            />
+            <button
+              type="button"
+              className="admin-gate__reveal"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
+        </label>
+
+        {error && <div className="admin-gate__error">{error}</div>}
+        <button type="submit" className="admin-gate__btn" disabled={busy}>
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+        <p className="admin-gate__hint">
+          Forgotten your password? Ask a CaterKart admin to set a new one for you.
+        </p>
+      </form>
 
       {altPrompt && altTo && (
         <div className="admin-gate__alt">

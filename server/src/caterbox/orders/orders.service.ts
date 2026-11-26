@@ -13,7 +13,7 @@ import { Types } from 'mongoose';
 import { OrdersDocument, OrdersModelName } from './orders.schema';
 import { InvoicingService } from '../invoicing/invoicing.service';
 import { PricingService } from '../pricing/pricing.service';
-import type { AuthUser } from '../auth/decorators';
+import { isFullAdmin, isVendorStaff, type AuthUser } from '../auth/decorators';
 
 /** Last 10 digits, which is how Indian numbers are stored and compared here. */
 function last10(raw: unknown): string {
@@ -223,7 +223,61 @@ export class OrdersService {
     }
   }
 
-  async findAll(opts: { page?: number; limit?: number; status?: string } = {}): Promise<{
+  /** The vendor name on an order, across the shapes it has been stored in. */
+  private vendorNamesOf(order: any): string[] {
+    const inner = order?.order || {};
+    const list = Array.isArray(inner.vendors) ? inner.vendors : [];
+    return [order?.vendor, order?.vendorName, inner.vendor, inner.vendorName, ...list]
+      .map((v) => String(v ?? '').trim().toLowerCase())
+      .filter(Boolean);
+  }
+
+  /** The vendor a staff token is scoped to, lowercased; '' for a full admin. */
+  private vendorNameOf(user: AuthUser): string {
+    return String(user.vendorName || user.name || '').trim().toLowerCase();
+  }
+
+  private belongsToVendor(order: any, vendorName: string): boolean {
+    return Boolean(vendorName) && this.vendorNamesOf(order).includes(vendorName);
+  }
+
+  /**
+   * A Mongo fragment restricting a query to one vendor's orders.
+   *
+   * Matched case-insensitively because the name is typed in two places — the
+   * vendor record and the order — and an exact match quietly returned nothing
+   * when they differed only in case. The name is escaped before it reaches the
+   * regex: it is operator-supplied, but it still arrives from a token.
+   */
+  private vendorFilter(user: AuthUser): Record<string, any> {
+    const name = this.vendorNameOf(user);
+    // No name on the record means no orders, never all of them. Failing open
+    // here would hand a misconfigured vendor the entire book.
+    if (!name) return { _id: { $in: [] } };
+    const exact = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+    return {
+      $or: [
+        { vendor: exact },
+        { vendorName: exact },
+        { 'order.vendor': exact },
+        { 'order.vendorName': exact },
+        { 'order.vendors': exact },
+      ],
+    };
+  }
+
+  /**
+   * The order book, scoped to what the caller is entitled to.
+   *
+   * A vendor-admin sees only orders assigned to them. The ops console already
+   * filtered by vendor in the browser, which meant every vendor was *sent*
+   * every order — customer names, phone numbers, addresses and rival vendors'
+   * payout figures — and merely did not paint them. Filtering belongs here.
+   */
+  async findAll(
+    opts: { page?: number; limit?: number; status?: string } = {},
+    user?: AuthUser,
+  ): Promise<{
     data: any[];
     page: number;
     limit: number;
@@ -235,6 +289,7 @@ export class OrdersService {
     if (opts.status && typeof opts.status === 'string') {
       filter.status = opts.status;
     }
+    if (user && isVendorStaff(user)) Object.assign(filter, this.vendorFilter(user));
 
     try {
       const [data, total] = await Promise.all([
@@ -264,7 +319,13 @@ export class OrdersService {
   async findByIdFor(id: string, user: AuthUser): Promise<any | null> {
     const order = await this.findById(id);
     if (!order) return null;
-    if (user.isAdmin) return order;
+    if (isFullAdmin(user)) return order;
+
+    // A vendor is staff, but only for their own orders — 404 for anyone
+    // else's, same as a customer, so an id cannot be probed for existence.
+    if (isVendorStaff(user)) {
+      return this.belongsToVendor(order, this.vendorNameOf(user)) ? order : null;
+    }
 
     const caller = last10(user.phone);
     if (!caller || caller !== this.customerPhoneOf(order)) return null;
@@ -282,7 +343,17 @@ export class OrdersService {
     if (requested.length !== 10) {
       throw new BadRequestException('A valid 10-digit phone number is required');
     }
-    if (!user.isAdmin && requested !== last10(user.phone)) {
+    if (isFullAdmin(user)) return this.findByPhone(requested);
+
+    // A vendor could previously look up ANY customer's history by number,
+    // because `isAdmin` is true for them. They get their own orders for that
+    // number, and nothing else.
+    if (isVendorStaff(user)) {
+      const name = this.vendorNameOf(user);
+      return (await this.findByPhone(requested)).filter((o) => this.belongsToVendor(o, name));
+    }
+
+    if (requested !== last10(user.phone)) {
       throw new ForbiddenException('You can only view orders placed with your own number');
     }
     return this.findByPhone(requested);

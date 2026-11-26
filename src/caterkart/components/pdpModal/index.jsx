@@ -40,9 +40,9 @@ const PDPModal = ({ isOpen, item, initialIndex = 0, getImages = () => [], onClos
   ];
 
   return (
-    <div className="sub-options-modal-backdrop" onClick={onClose}>
+    <div className="sub-options-modal-backdrop animate-fade-in" onClick={onClose}>
       <div
-        className="sub-options-panel modal pdp-modal"
+        className="sub-options-panel modal pdp-modal animate-pop"
         role="dialog"
         aria-modal="true"
         aria-label={title}

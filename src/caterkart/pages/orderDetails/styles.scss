@@ -19,7 +19,7 @@ $mono: 'SFMono-Regular', Menlo, Monaco, monospace;
   border: 1.5px solid var(--ck-line, #ededf2);
   border-radius: var(--ck-radius, 16px);
   padding: 16px;
-  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -171,7 +171,7 @@ $mono: 'SFMono-Regular', Menlo, Monaco, monospace;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
-  &:focus { border-color: var(--ck-primary, #ec430d); box-shadow: 0 0 0 3px rgba(236, 67, 13, 0.12); }
+  &:focus { border-color: var(--ck-primary, #ec430d); box-shadow: 0 0 0 3px rgba(249, 127, 26, 0.12); }
 }
 
 /* ---------------- Buttons ---------------- */
@@ -186,7 +186,7 @@ $mono: 'SFMono-Regular', Menlo, Monaco, monospace;
   font-family: var(--ck-font, inherit);
   font-weight: 700;
   font-size: 13px;
-  box-shadow: var(--ck-shadow-pop, 0 16px 40px rgba(236, 67, 13, 0.18));
+  box-shadow: var(--ck-shadow-pop, 0 16px 40px rgba(249, 127, 26, 0.18));
   transition: transform 0.1s ease, filter 0.15s ease;
 
   &:hover:not(:disabled) { filter: brightness(1.03); }
@@ -411,7 +411,7 @@ $mono: 'SFMono-Regular', Menlo, Monaco, monospace;
   align-items: stretch;
   gap: 6px;
   background:
-    radial-gradient(120% 140% at 100% 0%, rgba(255, 122, 69, 0.10), transparent 55%),
+    radial-gradient(120% 140% at 100% 0%, rgba(255, 169, 107, 0.10), transparent 55%),
     var(--ck-card, #fff);
 }
 .od-hero__top {

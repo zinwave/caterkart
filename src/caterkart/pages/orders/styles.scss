@@ -36,11 +36,8 @@
     font-family: var(--ck-display, "Fredoka", sans-serif);
     font-weight: 700;
     font-size: clamp(22px, 4vw, 30px);
-    background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: var(--ck-primary, #ec430d);
+    color: var(--ck-ink);
+    letter-spacing: -0.5px;
   }
 
   .ao-header-right { display: flex; align-items: center; gap: 12px; }
@@ -96,8 +93,8 @@
     &.is-active {
       background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
       border-color: transparent;
-      color: #fff;
-      box-shadow: var(--ck-shadow-pop, 0 16px 40px rgba(236, 67, 13, 0.18));
+      color: var(--ck-on-primary);
+      box-shadow: var(--ck-shadow-pop, 0 16px 40px rgba(249, 127, 26, 0.18));
     }
   }
 
@@ -120,153 +117,14 @@
     background: var(--ck-card, #fff);
     border: 1.5px solid var(--ck-line, #ededf2);
     border-radius: var(--ck-radius, 16px);
-    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   }
 
   /* weekly summary charts */
-  .ao-charts {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 14px;
-    margin-bottom: 18px;
-  }
-
-  .ao-chart {
-    background: var(--ck-card, #fff);
-    border: 1.5px solid var(--ck-line, #ededf2);
-    border-radius: var(--ck-radius, 16px);
-    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
-    padding: 16px 16px 12px;
-  }
-
-  .ao-chart-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-
-  .ao-chart-title {
-    font-family: var(--ck-display, "Fredoka", sans-serif);
-    font-weight: 700;
-    font-size: 14px;
-    color: var(--ck-ink, #16161a);
-  }
-
-  .ao-chart-sub {
-    font-weight: 700;
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-    color: var(--ck-primary-dark, #c2350a);
-    white-space: nowrap;
-  }
-
   /* legend for the grouped monthly chart */
-  .ao-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    align-items: center;
-  }
-
-  .ao-legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--ck-ink-soft, #6b6b76);
-    white-space: nowrap;
-  }
-
-  .ao-legend-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 3px;
-    flex: none;
-
-    &--open { background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d)); }
-    &--completed { background: linear-gradient(135deg, #34d399, #059669); }
-    &--cancelled { background: linear-gradient(135deg, #fb7185, #e11d48); }
-  }
-
-  .ao-bars {
-    display: flex;
-    align-items: flex-end;
-    gap: 6px;
-    height: 112px;
-  }
-
   /* grouped (3 bars per month): extra top room for the count labels */
-  .ao-bars--grouped {
-    height: 132px;
-    padding-top: 16px;
-    gap: 10px;
-  }
-
-  .ao-bar-col {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    height: 100%;
-  }
-
   /* the cluster of 3 status bars within one month */
-  .ao-bar-cluster {
-    flex: 1;
-    width: 100%;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 3px;
-  }
-
-  .ao-bar-slot {
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: 16px;
-    height: 100%;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-  }
-
-  .ao-bar-fill {
-    position: relative;
-    width: 100%;
-    border-radius: 5px 5px 2px 2px;
-    background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
-    transition: height 0.3s ease;
-    min-height: 0;
-
-    &--open { background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d)); }
-    &--completed { background: linear-gradient(135deg, #34d399, #059669); }
-    &--cancelled { background: linear-gradient(135deg, #fb7185, #e11d48); }
-  }
-
   /* count sits just above each bar */
-  .ao-bar-count {
-    position: absolute;
-    top: -13px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 9.5px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-    color: var(--ck-ink-soft, #6b6b76);
-  }
-
-  .ao-bar-label {
-    margin-top: 7px;
-    font-size: 10px;
-    color: var(--ck-ink-faint, #9a9aa5);
-    white-space: nowrap;
-  }
-
   /* month accordions */
   .ao-groups {
     display: flex;
@@ -278,7 +136,7 @@
     background: var(--ck-card, #fff);
     border: 1.5px solid var(--ck-line, #ededf2);
     border-radius: var(--ck-radius, 16px);
-    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
     overflow: hidden;
   }
 
@@ -339,7 +197,7 @@
     background: var(--ck-card, #fff);
     border: 1.5px solid var(--ck-line, #ededf2);
     border-radius: var(--ck-radius, 16px);
-    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
     overflow: hidden;
   }
 
@@ -377,7 +235,7 @@
     tbody tr {
       cursor: pointer;
       transition: background 0.12s ease;
-      &:nth-child(even) { background: rgba(20, 20, 35, 0.018); }
+      &:nth-child(even) { background: rgba(56, 47, 43, 0.018); }
       &:hover { background: var(--ck-grad-soft, #fff6f2); }
       &:focus-visible {
         outline: none;
@@ -481,7 +339,6 @@
 }
 
 @media (max-width: 560px) {
-  .admin-orders-page .ao-charts { grid-template-columns: 1fr; }
   .admin-orders-page .ao-table { font-size: 13px; }
   .admin-orders-page .ao-table td { padding: 13px 12px; }
   .admin-orders-page .ao-table th { padding: 11px 12px; }

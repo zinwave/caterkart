@@ -21,11 +21,8 @@
     font-size: clamp(22px, 4vw, 28px);
     font-weight: 700;
     line-height: 1.1;
-    background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: var(--ck-primary, #ec430d);
+    color: var(--ck-ink);
+    letter-spacing: -0.5px;
   }
   &__hint {
     margin: 6px 0 0;
@@ -101,8 +98,8 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
-    border-color: rgba(236, 67, 13, 0.25);
-    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+    border-color: rgba(249, 127, 26, 0.25);
+    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   }
 
   &__head {
@@ -166,7 +163,7 @@
   &--vendor {
     color: var(--ck-primary-dark, #c2350a);
     background: var(--ck-grad-soft, #fff3ec);
-    border-color: rgba(236, 67, 13, 0.18);
+    border-color: rgba(249, 127, 26, 0.18);
   }
 }
 
@@ -217,7 +214,7 @@
       font-size: 12px;
       color: var(--ck-ink-soft, #6b6b76);
       cursor: pointer;
-      &.is-active { background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d)); color: #fff; }
+      &.is-active { background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d)); color: var(--ck-on-primary); }
     }
   }
   &__fields { display: flex; flex-direction: column; gap: 8px; }
@@ -243,7 +240,7 @@
   &.is-on {
     border-color: transparent;
     background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
-    color: #fff;
+    color: var(--ck-on-primary);
   }
 }
 
@@ -264,7 +261,7 @@
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 
   input { width: 16px; height: 16px; accent-color: var(--ck-primary, #ec430d); cursor: pointer; }
-  &.is-on { border-color: rgba(236, 67, 13, 0.35); background: var(--ck-grad-soft, #fff3ec); color: var(--ck-primary-dark, #c2350a); }
+  &.is-on { border-color: rgba(249, 127, 26, 0.35); background: var(--ck-grad-soft, #fff3ec); color: var(--ck-primary-dark, #c2350a); }
 }
 
 /* recommended add-ons editor */
@@ -349,7 +346,7 @@
   border: 1px solid var(--ck-line, #ededf2);
   background: var(--ck-bg-soft, #faf7f5);
 
-  &.is-on { border-color: rgba(236, 67, 13, 0.35); background: var(--ck-grad-soft, #fff3ec); }
+  &.is-on { border-color: rgba(249, 127, 26, 0.35); background: var(--ck-grad-soft, #fff3ec); }
 
   &__pick {
     display: flex;

@@ -8,7 +8,8 @@ import FilterBar from '../components/FilterBar';
 import {
   applyToDishes, applyToRestaurants, defaultFilters, RestaurantFilters,
 } from '../utils/filters';
-import { MemberAvatar, MemberStack } from '../components/MemberAvatar';
+import { MemberAvatar } from '../components/MemberAvatar';
+import GroupRail from '../components/GroupRail';
 import { useCelebration } from '../state/CelebrationContext';
 import { useSwiggy } from '../state/SwiggyContext';
 import { useMenu, useRestaurants } from '../hooks/useSwiggyData';
@@ -139,107 +140,122 @@ export default function GroupCart() {
   if (members.length === 1) {
     // host only — guests not added yet
     return (
-      <div className="max-w-5xl mx-auto px-5 py-16 text-center">
-        <div className="w-14 h-14 rounded-2xl bg-surface-secondary grid place-items-center text-ink-tertiary mx-auto mb-3">
-          <IconAlertTriangle size={24} />
+      <div className="min-h-screen bg-ck-cream">
+        <div className="mx-auto max-w-[1200px] px-5 py-20 text-center">
+          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-white text-ck-gcOrange shadow-[0_1px_2px_rgba(56,47,43,0.06)]">
+            <IconAlertTriangle size={24} />
+          </div>
+          <h1 className="text-[28px] font-extrabold tracking-tight text-ck-gcInk">
+            Add some guests first
+          </h1>
+          <p className="mx-auto mt-3 max-w-sm text-[15px] leading-6 text-ck-ocLabel">
+            CaterKart works best when there's at least one other person — different cravings is the
+            whole point. Head back to add a guest.
+          </p>
+          <Link
+            to="/create"
+            className="mt-7 inline-flex h-14 items-center justify-center rounded-full bg-ck-gcOrange px-8 text-[16px] font-bold text-ck-gcInk transition hover:brightness-105"
+          >
+            ← Add guests
+          </Link>
         </div>
-        <h1 className="text-2xl font-black tracking-tight text-ink-primary">Add some guests first</h1>
-        <p className="text-sm text-ink-secondary mt-2 max-w-sm mx-auto leading-relaxed">
-          CaterKart works best when there's at least one other person — different cravings is the
-          whole point. Head back to add a guest.
-        </p>
-        <Link to="/create" className="btn-primary mt-6 inline-flex">← Add guests</Link>
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-5 py-8 pb-32">
-      {/* Header */}
+    <div className="min-h-screen bg-ck-cream">
+     <div className="mx-auto max-w-[1200px] px-5 py-10">
+      {/* ── Title block — Figma 7:3170 ── */}
       <div className="reveal">
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="section-title">Step 2 of 3</div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-line-subtle text-ink-secondary shadow-card">
-            <span className="w-1.5 h-1.5 rounded-full bg-swiggy-green animate-pulse-soft" />
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex items-center gap-2.5">
+            <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-ck-ocLabel">
+              Step 2 of 3
+            </span>
+            {/* Three segments, two filled — the step, read at a glance. */}
+            <span className="inline-flex items-center gap-1" aria-hidden="true">
+              <span className="h-1.5 w-5 rounded-full bg-ck-gcOrange" />
+              <span className="h-1.5 w-5 rounded-full bg-ck-gcOrange" />
+              <span className="h-1.5 w-5 rounded-full bg-ck-ocOnDarkMu" />
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12px] font-semibold text-ck-ocLabel shadow-[0_1px_2px_rgba(56,47,43,0.06)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-swiggy-green animate-pulse-soft" />
             Live menu · powered by <SwiggyMark size={13} className="align-middle" />
           </span>
         </div>
-        <h1 className="mt-2.5 text-3xl sm:text-4xl font-black tracking-tight text-ink-primary">
-          Build the <span className="text-swiggy-orange">group cart</span>
+
+        <h1 className="mt-4 text-[32px] font-extrabold leading-tight tracking-[-1.5%] text-ck-gcInk sm:text-[40px] lg:text-[48px] lg:leading-[56px]">
+          Build the <span className="text-ck-ocInkOr">group cart</span>
         </h1>
-        <p className="mt-2 text-[15px] text-ink-secondary max-w-xl">
+        <p className="mt-3 max-w-[600px] text-base leading-6 text-ck-ocLabel">
           Everyone picks from any restaurant. CaterKart places each one on Swiggy and staggers them
           so the whole spread lands together.
         </p>
         {address && (
-          <div className="mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-tertiary">
-            <IconMapPin size={13} /> Delivering to <span className="text-ink-secondary">{address.label}</span>
-            <span className="text-line-default">·</span>
-            <span className="truncate max-w-[16rem]">{address.display}</span>
+          <div className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full bg-white px-4 py-2.5 text-[13px] shadow-[0_1px_2px_rgba(56,47,43,0.06)]">
+            <span className="shrink-0 text-ck-gcOrange"><IconMapPin size={14} /></span>
+            <span className="shrink-0 text-ck-ocLabel">Delivering to</span>
+            <span className="shrink-0 font-bold text-ck-gcInk">{address.label}</span>
+            <span className="shrink-0 text-ck-ocOnDarkMu">·</span>
+            <span className="truncate text-ck-ocLabel">{address.display}</span>
           </div>
         )}
       </div>
 
-      {/* Group ribbon */}
-      <div className="card p-3.5 mt-6 flex items-center gap-3 reveal" style={{ animationDelay: '80ms' }}>
-        <MemberStack ms={members} />
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-bold text-ink-primary">{members.length} in this celebration</div>
-          <div className="mt-1 flex items-center gap-2 flex-wrap text-[11px] font-semibold">
-            <span className="inline-flex items-center gap-1 text-swiggy-green"><Dot className="bg-swiggy-green" /> {readyCount} ready</span>
-            {pickingCount > 0 && <span className="inline-flex items-center gap-1 text-amber-600"><Dot className="bg-amber-500" /> {pickingCount} picking</span>}
-            {invitedCount > 0 && <span className="inline-flex items-center gap-1 text-ink-tertiary"><Dot className="bg-ink-disabled" /> {invitedCount} not opened</span>}
-          </div>
-        </div>
-      </div>
-
-      {/* Who's picking — every dish added from a menu lands on this member's tab */}
-      <div className="card p-3.5 mt-3 reveal" style={{ animationDelay: '120ms' }}>
-        <div className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-tertiary mb-2">
-          Picking for
-        </div>
-        <MemberPicker members={members} selectedId={picking.id} onSelect={setPickingId} />
-      </div>
+      {/* ── Two columns: the picking surface, and the rail that answers
+           "who for, and what so far" while you scroll it. ── */}
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_392px] lg:gap-12">
+       <div className="min-w-0">
 
       {/* Carts grouped per restaurant */}
       {restaurantsInCart.length > 0 && (
         <div className="mt-8">
-          <div className="section-title mb-3">Your picks · {restaurantsInCart.length} restaurant{restaurantsInCart.length > 1 ? 's' : ''}</div>
+          <div className="mb-4 flex items-center gap-2.5">
+            <span className="h-4 w-1 rounded-full bg-ck-gcOrange" aria-hidden="true" />
+            <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-ck-ocLabel">
+              Your picks · {restaurantsInCart.length} restaurant{restaurantsInCart.length > 1 ? 's' : ''}
+            </span>
+          </div>
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             {restaurantsInCart.map((r) => {
               const sub = subtotalFor(r.id);
               const willSplit = sub > SWIGGY_ORDER_CAP;
               return (
-                <div key={r.id} className="card overflow-hidden">
+                <div
+                  key={r.id}
+                  className="overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(56,47,43,0.06),0_8px_24px_-12px_rgba(56,47,43,0.12)]"
+                >
                   {/* Restaurant header */}
-                  <div className="px-4 py-3 flex items-center gap-3 border-b border-line-subtle bg-surface-secondary/50">
+                  <div className="flex items-center gap-3 border-b border-ck-ocHair px-4 py-3">
                     <FoodImage
                       src={r.imageUrl}
                       alt={r.name}
                       className="w-11 h-11 rounded-xl shrink-0"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="font-bold text-ink-primary truncate">{r.name}</div>
-                      <div className="text-[12px] text-ink-tertiary flex items-center gap-2 mt-0.5">
-                        <span className="inline-flex items-center gap-1">
-                          <IconStar size={12} className="text-swiggy-green" /> {r.rating != null ? r.rating.toFixed(1) : 'New'}
+                      <div className="truncate text-[15px] font-bold text-ck-gcInk">{r.name}</div>
+                      <div className="mt-0.5 flex items-center gap-2 text-[12px] text-ck-ocLabel">
+                        <span className="inline-flex items-center gap-1 font-semibold text-swiggy-green">
+                          <IconStar size={12} /> {r.rating != null ? r.rating.toFixed(1) : 'New'}
                         </span>
-                        <span className="text-line-default">·</span>
+                        <span className="text-ck-ocHair">·</span>
                         <span className="inline-flex items-center gap-1"><IconClock size={12} /> {r.etaMin} min</span>
                       </div>
                     </div>
                     <button
                       onClick={() => openMenu(r)}
                       disabled={!r.isOpen}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-swiggy-orange hover:bg-orange-50 px-2.5 py-1.5 rounded-lg transition disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] font-bold text-ck-gcOrange transition hover:bg-ck-ocPeach disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                     >
                       <IconPlus size={14} /> {r.isOpen ? 'Add more' : 'Closed'}
                     </button>
                   </div>
 
                   {/* Lines */}
-                  <div className="divide-y divide-line-subtle">
+                  <div className="divide-y divide-ck-ocHair">
                     {linesByRestaurant[r.id]?.map((l, li) => {
                       // Only the host's OWN lines live in `carts` and are editable;
                       // guest picks are backend-owned, so they render read-only.
@@ -252,11 +268,11 @@ export default function GroupCart() {
                         >
                           <VegDot veg={l.dish.veg} />
                           <div className="flex-1 min-w-0">
-                            <div className="text-sm font-semibold text-ink-primary leading-tight truncate">{l.dish.name}</div>
-                            <div className="text-[11px] text-ink-tertiary flex items-center gap-1 mt-0.5">
-                              for <MemberAvatar m={l.pickedBy} size={14} /> {l.pickedBy.name.split(' ')[0]}
+                            <div className="truncate text-[15px] font-semibold leading-tight text-ck-gcInk">{l.dish.name}</div>
+                            <div className="mt-1 flex items-center gap-1.5 text-[12px] text-ck-ocLabel">
+                              for <MemberAvatar m={l.pickedBy} size={16} /> {l.pickedBy.name.split(' ')[0]}
                               {!editable && (
-                                <span className="ml-1 text-[9px] uppercase tracking-wide font-bold text-ink-tertiary bg-surface-secondary px-1.5 py-0.5 rounded">
+                                <span className="ml-1 rounded bg-ck-planWell px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-ck-ocLabel">
                                   guest
                                 </span>
                               )}
@@ -265,25 +281,29 @@ export default function GroupCart() {
                           {editable ? (
                             <QtyStepper qty={l.qty} onDec={() => changeQty(idx, -1)} onInc={() => changeQty(idx, 1)} />
                           ) : (
-                            <span className="text-sm font-bold text-ink-secondary tabular-nums px-2 shrink-0">
+                            <span className="shrink-0 px-2 text-[15px] font-bold tabular-nums text-ck-ocLabel">
                               × {l.qty}
                             </span>
                           )}
-                          <div className="w-16 text-right text-sm font-bold text-ink-primary tabular-nums">₹{l.dish.price * l.qty}</div>
+                          <div className="w-16 shrink-0 text-right text-[15px] font-bold tabular-nums text-ck-gcInk">₹{l.dish.price * l.qty}</div>
                         </div>
                       );
                     })}
                   </div>
 
                   {/* Per-restaurant footer */}
-                  <div className="px-4 py-2.5 border-t border-line-subtle flex items-center justify-between text-[12px]">
-                    <span className="text-ink-tertiary inline-flex items-center gap-1.5">
-                      <IconStore size={13} />
-                      {willSplit
-                        ? <>Placed as <b className="text-ink-secondary">2 Swiggy orders</b> (₹1,000 cap)</>
-                        : <>Placed as <b className="text-ink-secondary">1 Swiggy order</b></>}
+                  <div className="flex items-center justify-between gap-3 border-t border-ck-ocHair bg-ck-planWell px-4 py-2.5 text-[12px]">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 text-ck-ocLabel">
+                      <IconStore size={13} className="shrink-0" />
+                      <span className="truncate">
+                        {willSplit
+                          ? <>Placed as <b className="font-bold text-ck-gcInk">2 Swiggy orders</b> (₹1,000 cap)</>
+                          : <>Placed as <b className="font-bold text-ck-gcInk">1 Swiggy order</b></>}
+                      </span>
                     </span>
-                    <span className="font-bold text-ink-secondary tabular-nums">Subtotal ₹{sub}</span>
+                    <span className="shrink-0 tabular-nums text-ck-ocLabel">
+                      Subtotal <b className="font-bold text-ck-gcInk">₹{sub}</b>
+                    </span>
                   </div>
                 </div>
               );
@@ -294,8 +314,11 @@ export default function GroupCart() {
 
       {/* Add another restaurant */}
       <div className="mt-9">
-        <div className="section-title mb-3">
-          {restaurantsInCart.length === 0 ? 'Pick your first restaurant' : 'Add another restaurant'}
+        <div className="mb-4 flex items-center gap-2.5">
+          <span className="h-4 w-1 rounded-full bg-ck-gcOrange" aria-hidden="true" />
+          <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-ck-ocLabel">
+            {restaurantsInCart.length === 0 ? 'Pick your first restaurant' : 'Add another restaurant'}
+          </span>
         </div>
 
         {!addressId ? (
@@ -307,27 +330,30 @@ export default function GroupCart() {
             {restaurantsError ? (
               <ErrorPanel message={restaurantsError} onRetry={reloadRestaurants} />
             ) : loadingRestaurants && filteredOthers.length === 0 ? (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {[0, 1, 2, 3, 4, 5].map((i) => <RestaurantSkeleton key={i} />)}
+              <div className="skeleton-stagger grid gap-6 sm:grid-cols-2">
+                {[0, 1, 2, 3].map((i) => <RestaurantSkeleton key={i} />)}
               </div>
             ) : filteredOthers.length === 0 ? (
-              <div className="card p-10 text-center">
-                <div className="w-14 h-14 rounded-2xl bg-surface-secondary grid place-items-center text-ink-tertiary mx-auto mb-3">
+              <div className="rounded-2xl bg-white p-10 text-center shadow-[0_1px_2px_rgba(56,47,43,0.06)]">
+                <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-ck-planWell text-ck-ocLabel">
                   <IconSearch size={24} />
                 </div>
-                <div className="font-bold text-ink-primary">No restaurants match</div>
-                <div className="text-xs text-ink-tertiary mt-1 mb-4">
+                <div className="text-[17px] font-bold text-ck-gcInk">No restaurants match</div>
+                <div className="mx-auto mb-5 mt-1.5 max-w-sm text-[13px] leading-5 text-ck-ocLabel">
                   {searchResults.length > 0 && otherRestaurants.length === 0
                     ? "You've added every restaurant Swiggy returned — go pick some dishes above."
                     : 'Swiggy found nothing nearby for this search. Try another dish, or clear the filters.'}
                 </div>
-                <button onClick={() => setFilters(defaultFilters())} className="btn-secondary inline-flex">
+                <button
+                  onClick={() => setFilters(defaultFilters())}
+                  className="inline-flex h-11 items-center justify-center rounded-full bg-ck-ocPeach px-6 text-[14px] font-bold text-ck-ocInkOr transition hover:brightness-95"
+                >
                   Clear filters
                 </button>
               </div>
             ) : (
               <div className={loadingRestaurants ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid gap-6 sm:grid-cols-2">
                   {filteredOthers.map((r) => (
                     <RestaurantCard key={r.id} r={r} onClick={() => openMenu(r)} />
                   ))}
@@ -340,15 +366,15 @@ export default function GroupCart() {
 
       {/* Orchestration note (MCP) */}
       {restaurantsInCart.length > 0 && (
-        <div className="mt-6 card p-4 flex items-start gap-3 bg-gradient-to-br from-orange-50/70 to-white border-orange-200">
-          <div className="w-10 h-10 rounded-xl bg-white grid place-items-center text-swiggy-orange shrink-0 shadow-card">
+        <div className="mt-6 flex items-start gap-3 rounded-2xl bg-ck-ocPeach/60 p-4">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-ck-gcOrange shadow-[0_1px_2px_rgba(56,47,43,0.06)]">
             <IconTruck size={20} />
           </div>
           <div className="text-[13px]">
-            <div className="font-bold text-ink-primary flex items-center gap-1.5">
-              Synced delivery is on <IconSparkles size={14} className="text-swiggy-orange" />
+            <div className="flex items-center gap-1.5 font-bold text-ck-gcInk">
+              Synced delivery is on <IconSparkles size={14} className="text-ck-gcOrange" />
             </div>
-            <div className="text-ink-secondary leading-relaxed mt-0.5">
+            <div className="mt-1 leading-relaxed text-ck-ocLabel">
               We stagger placement across {restaurantsInCart.length} restaurant{restaurantsInCart.length > 1 ? 's' : ''} on Swiggy so everything
               arrives within ~5 min of each other. Any order over ₹1,000 is split and reconciled automatically —
               you never see the seam.
@@ -357,24 +383,35 @@ export default function GroupCart() {
         </div>
       )}
 
-      {/* Sticky footer */}
-      <div className="fixed inset-x-0 bottom-0 sticky-blur border-t border-line-default z-20">
-        <div className="max-w-5xl mx-auto px-5 py-3 flex items-center gap-3">
-          <div className="flex-1 min-w-0">
-            <div className="text-xs text-ink-tertiary inline-flex items-center gap-1.5">
-              <IconCart size={13} /> {totalItems} item{totalItems === 1 ? '' : 's'} · {restaurantsInCart.length} restaurant{restaurantsInCart.length === 1 ? '' : 's'}
-            </div>
-            <div className="font-black text-lg text-ink-primary tabular-nums leading-tight">₹{foodTotal}</div>
-          </div>
-          <Link to="/create" className="btn-ghost text-sm">← Guests</Link>
-          <Link
-            to={AFTER_CART}
-            className={`btn-primary ${carts.length === 0 ? 'opacity-50 saturate-50 pointer-events-none' : ''}`}
-          >
-            {SHOW_INSTAMART_STEP ? 'Instamart sides' : 'Review order'} <IconArrowRight size={18} />
-          </Link>
-        </div>
+       </div>
+
+       {/* ── Rail. Sticky below the app header, so who-am-I-picking-for and the
+            running total stay answerable while the restaurant list scrolls. ── */}
+       {/*
+         Source order is main-then-rail for desktop reading order, but below
+         `lg` the rail jumps above the list: it holds "picking for" (wanted
+         before you start picking) and the forward step, which used to live in
+         a fixed bottom bar. Trade-off accepted — the CTA sits high on mobile
+         rather than pinned, which the 1280 frame does not cover.
+       */}
+       <aside className="order-first lg:order-none lg:sticky lg:top-24">
+         <GroupRail
+           members={members}
+           readyCount={readyCount}
+           pickingCount={pickingCount}
+           invitedCount={invitedCount}
+           pickingId={picking.id}
+           onPick={setPickingId}
+           totalItems={totalItems}
+           restaurantCount={restaurantsInCart.length}
+           foodTotal={foodTotal}
+           ctaTo={AFTER_CART}
+           ctaLabel={SHOW_INSTAMART_STEP ? 'Instamart sides' : 'Review order'}
+           ctaDisabled={carts.length === 0}
+         />
+       </aside>
       </div>
+     </div>
 
       {/* Menu sheet */}
       {openRestaurant && (
@@ -400,10 +437,6 @@ export default function GroupCart() {
   );
 }
 
-function Dot({ className = '' }: { className?: string }) {
-  return <span className={`w-1.5 h-1.5 rounded-full ${className}`} />;
-}
-
 function VegDot({ veg }: { veg: boolean }) {
   return (
     <span className={`inline-grid place-items-center w-3.5 h-3.5 border-[1.5px] shrink-0 ${veg ? 'border-swiggy-green' : 'border-swiggy-red'}`}>
@@ -414,10 +447,22 @@ function VegDot({ veg }: { veg: boolean }) {
 
 function QtyStepper({ qty, onDec, onInc }: { qty: number; onDec: () => void; onInc: () => void }) {
   return (
-    <div className="flex items-center bg-white border border-line-default rounded-lg text-sm overflow-hidden shadow-card">
-      <button onClick={onDec} className="px-2.5 py-1 text-swiggy-orange font-bold hover:bg-orange-50 transition">−</button>
-      <span className="px-1.5 font-bold text-ink-primary tabular-nums min-w-[1.5rem] text-center">{qty}</span>
-      <button onClick={onInc} className="px-2.5 py-1 text-swiggy-orange font-bold hover:bg-orange-50 transition">+</button>
+    <div className="flex shrink-0 items-center rounded-full bg-ck-ocPeach text-sm">
+      <button
+        onClick={onDec}
+        aria-label="Decrease quantity"
+        className="grid h-8 w-8 place-items-center rounded-full font-bold text-ck-gcOrange transition hover:bg-black/5"
+      >
+        −
+      </button>
+      <span className="min-w-[1.5rem] text-center font-bold tabular-nums text-ck-gcInk">{qty}</span>
+      <button
+        onClick={onInc}
+        aria-label="Increase quantity"
+        className="grid h-8 w-8 place-items-center rounded-full font-bold text-ck-gcOrange transition hover:bg-black/5"
+      >
+        +
+      </button>
     </div>
   );
 }
@@ -463,14 +508,14 @@ function MemberPicker({
 /** Swiggy needs a delivery address before it will return anything at all. */
 function AddressGate({ connected, onConnect }: { connected: boolean | null; onConnect: () => void }) {
   return (
-    <div className="card p-10 text-center">
-      <div className="w-14 h-14 rounded-2xl bg-surface-secondary grid place-items-center text-ink-tertiary mx-auto mb-3">
+    <div className="rounded-2xl bg-white p-10 text-center shadow-[0_1px_2px_rgba(56,47,43,0.06)]">
+      <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-ck-planWell text-ck-ocLabel">
         <IconMapPin size={24} />
       </div>
-      <div className="font-bold text-ink-primary">
+      <div className="text-[17px] font-bold text-ck-gcInk">
         {connected ? 'Pick a delivery address' : 'Connect your Swiggy account'}
       </div>
-      <div className="text-xs text-ink-tertiary mt-1 mb-4 max-w-sm mx-auto leading-relaxed">
+      <div className="mx-auto mb-5 mt-1.5 max-w-sm text-[13px] leading-5 text-ck-ocLabel">
         {connected
           ? 'Swiggy needs to know where the food is going before it can show you restaurants. Choose an address from the picker in the header.'
           : 'CaterKart orders through your own Swiggy account — connect it to see real restaurants, menus and prices near you.'}
@@ -486,12 +531,12 @@ function AddressGate({ connected, onConnect }: { connected: boolean | null; onCo
 
 function ErrorPanel({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="card p-10 text-center border-red-200 bg-red-50/40">
-      <div className="w-14 h-14 rounded-2xl bg-white grid place-items-center text-swiggy-red mx-auto mb-3 shadow-card">
+    <div className="rounded-2xl border border-red-200 bg-red-50/40 p-10 text-center">
+      <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-white text-swiggy-red shadow-[0_1px_2px_rgba(56,47,43,0.06)]">
         <IconAlertTriangle size={24} />
       </div>
-      <div className="font-bold text-ink-primary">Swiggy didn't answer</div>
-      <div className="text-xs text-ink-tertiary mt-1 mb-4 max-w-sm mx-auto leading-relaxed">{message}</div>
+      <div className="text-[17px] font-bold text-ck-gcInk">Swiggy didn't answer</div>
+      <div className="mx-auto mb-5 mt-1.5 max-w-sm text-[13px] leading-5 text-ck-ocLabel">{message}</div>
       <button onClick={onRetry} className="btn-secondary inline-flex">
         <IconRefresh size={16} /> Try again
       </button>
@@ -501,12 +546,12 @@ function ErrorPanel({ message, onRetry }: { message: string; onRetry: () => void
 
 function RestaurantSkeleton() {
   return (
-    <div className="card overflow-hidden animate-pulse">
-      <div className="aspect-[16/10] bg-surface-secondary" />
+    <div className="overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(56,47,43,0.06)]">
+      <div className="skeleton aspect-[16/10]" />
       <div className="p-3 space-y-2">
-        <div className="h-3.5 w-2/3 rounded bg-surface-secondary" />
-        <div className="h-3 w-1/2 rounded bg-surface-secondary" />
-        <div className="h-3 w-1/3 rounded bg-surface-secondary" />
+        <div className="skeleton h-3.5 w-2/3 rounded" />
+        <div className="skeleton h-3 w-1/2 rounded" />
+        <div className="skeleton h-3 w-1/3 rounded" />
       </div>
     </div>
   );

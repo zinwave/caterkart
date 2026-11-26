@@ -20,20 +20,6 @@ const STATUS_FILTERS = [
   { key: "cancelled", label: "Cancelled" },
 ];
 
-// The monthly chart groups order statuses into three series (3 bars / month).
-const STATUS_SERIES = [
-  { key: "open", label: "New · Confirmed · Contacted" },
-  { key: "completed", label: "Payment Done · Delivered" },
-  { key: "cancelled", label: "Cancelled" },
-];
-
-const seriesForStatus = (status) => {
-  const s = String(status || "new").toLowerCase().trim();
-  if (s === "cancelled" || s === "canceled") return "cancelled";
-  if (s === "delivered" || s.startsWith("payment")) return "completed";
-  return "open"; // new, confirmed, contacted, in_progress, …
-};
-
 export default function OrdersPage() {
   const navigate = useNavigate();
   const { profile } = useAdminAuth();
@@ -76,7 +62,10 @@ export default function OrdersPage() {
 
   const onRefresh = () => fetchOrders();
 
+  // Vendors have no order-details page (it is an operator tool — see the
+  // route comment), so their rows are inert rather than links to a redirect.
   const openOrder = (orderId) => {
+    if (vendorScope) return;
     navigate(`/admin/orders/${orderId}`);
   };
 
@@ -230,58 +219,6 @@ export default function OrdersPage() {
     return groups;
   }, [filtered]);
 
-  // Orders per calendar month, split into three status series (open / completed
-  // / cancelled). Capped to the most recent ~12 months of activity. This always
-  // reflects every order and deliberately ignores the status-pill filter so the
-  // chart stays a stable overview; vendor scoping still applies.
-  const monthlyStats = useMemo(() => {
-    const source = vendorScope ? filtered : (orders || []);
-    const monthIndex = (d) => d.getFullYear() * 12 + d.getMonth(); // ordinal month
-    const empty = () => ({ open: 0, completed: 0, cancelled: 0 });
-
-    const buckets = new Map();
-    let minM = null;
-    let maxM = null;
-    for (const o of source) {
-      const raw = o.date || o.createdDate || o.order?.date;
-      const d = raw ? new Date(raw) : null;
-      if (!d || Number.isNaN(d.getTime())) continue;
-      const m = monthIndex(d);
-      const b = buckets.get(m) || empty();
-      b[seriesForStatus(o.status || o.order?.status)] += 1;
-      buckets.set(m, b);
-      if (minM === null || m < minM) minM = m;
-      if (maxM === null || m > maxM) maxM = m;
-    }
-    if (maxM === null) return { months: [], maxCount: 0, sumCount: 0 };
-
-    const span = maxM - minM + 1;
-    const n = Math.min(12, Math.max(1, span));
-
-    const months = [];
-    for (let i = n - 1; i >= 0; i--) {
-      const m = maxM - i;
-      const b = buckets.get(m) || empty();
-      const date = new Date(Math.floor(m / 12), m % 12, 1);
-      months.push({
-        key: m,
-        label: date.toLocaleDateString("en-IN", { month: "short", year: "2-digit" }),
-        open: b.open,
-        completed: b.completed,
-        cancelled: b.cancelled,
-      });
-    }
-
-    let maxCount = 1;
-    let sumCount = 0;
-    for (const mo of months) {
-      maxCount = Math.max(maxCount, mo.open, mo.completed, mo.cancelled);
-      sumCount += mo.open + mo.completed + mo.cancelled;
-    }
-
-    return { months, maxCount, sumCount };
-  }, [orders, filtered, vendorScope]);
-
   return (
     <Wrapper headerLeftType="home" headertext="Orders" footer={false}>
       <div className="admin-orders-page">
@@ -315,47 +252,6 @@ export default function OrdersPage() {
         )}
 
         {error && <div className="ao-error">Error: {error}</div>}
-
-        {!loading && monthlyStats.months.length > 0 && (
-          <section className="ao-charts" aria-label="Monthly summary">
-            <div className="ao-chart">
-              <div className="ao-chart-head">
-                <span className="ao-chart-title">Orders / month</span>
-                <div className="ao-legend">
-                  {STATUS_SERIES.map((s) => (
-                    <span key={s.key} className="ao-legend-item">
-                      <i className={`ao-legend-dot ao-legend-dot--${s.key}`} aria-hidden="true" />
-                      {s.label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className="ao-bars ao-bars--grouped">
-                {monthlyStats.months.map((m) => (
-                  <div key={m.key} className="ao-bar-col">
-                    <div className="ao-bar-cluster">
-                      {STATUS_SERIES.map((s) => (
-                        <div
-                          key={s.key}
-                          className="ao-bar-slot"
-                          title={`${m.label} · ${s.label}: ${m[s.key]} order${m[s.key] === 1 ? "" : "s"}`}
-                        >
-                          <div
-                            className={`ao-bar-fill ao-bar-fill--${s.key}`}
-                            style={{ height: `${m[s.key] ? Math.max(4, (m[s.key] / monthlyStats.maxCount) * 100) : 0}%` }}
-                          >
-                            {m[s.key] > 0 && <span className="ao-bar-count">{m[s.key]}</span>}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <span className="ao-bar-label">{m.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
 
         {!vendorScope && <SubscriptionsPanel />}
 
@@ -428,8 +324,13 @@ export default function OrdersPage() {
                         const key = id || `${g.key}-row-${idx}`;
                         const status = o.status || o.order?.status || "new";
                         return (
-                          <tr key={key} onClick={() => openOrder(id)} tabIndex={0}
-                            onKeyDown={(e) => { if (e.key === "Enter") openOrder(id); }}>
+                          <tr
+                            key={key}
+                            onClick={vendorScope ? undefined : () => openOrder(id)}
+                            tabIndex={vendorScope ? undefined : 0}
+                            style={vendorScope ? { cursor: "default" } : undefined}
+                            onKeyDown={vendorScope ? undefined : (e) => { if (e.key === "Enter") openOrder(id); }}
+                          >
                             <td>{getReceivedDate(o)}</td>
                             <td className="ao-event-dt">
                               {(() => {

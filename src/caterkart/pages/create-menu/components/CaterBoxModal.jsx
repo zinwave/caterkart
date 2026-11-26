@@ -57,7 +57,7 @@ const CaterBoxModal = ({ show, initial = {}, guestsFromRoute = null, onSave, onC
   };
 
   return (
-    <div className="config-page" role="dialog" aria-modal="true" aria-label="Choose a CaterBox">
+    <div className="config-page animate-fade-in" role="dialog" aria-modal="true" aria-label="Choose a CaterBox">
       <form className="cfgCard" onSubmit={onSubmit} noValidate>
         <header className="cfgHead">
           <div className="cfgHead__icon" aria-hidden="true"><FaBoxOpen /></div>
@@ -132,7 +132,7 @@ const CaterBoxModal = ({ show, initial = {}, guestsFromRoute = null, onSave, onC
           <button
             type="button"
             className="cbSub__btn"
-            onClick={() => navigate("/caterbox-subscription", { state: { mealSlot, boxType } })}
+            onClick={() => navigate("/caterbox/subscription", { state: { mealSlot, boxType } })}
           >
             Subscribe
           </button>

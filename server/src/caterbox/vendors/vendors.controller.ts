@@ -8,7 +8,7 @@ import {
   Put,
 } from '@nestjs/common';
 import { VendorsService } from './vendors.service';
-import { Public, Staff } from '../auth/decorators';
+import { FullAdmin, Public, Staff } from '../auth/decorators';
 
 @Controller('ck/vendors')
 export class VendorsController {
@@ -29,19 +29,19 @@ export class VendorsController {
   }
 
   // Bodies are flexible blobs; the service normalises/sanitises them.
-  @Staff()
+  @FullAdmin()
   @Post()
   create(@Body() body: Record<string, any>) {
     return this.vendors.create(body);
   }
 
-  @Staff()
+  @FullAdmin()
   @Put(':id')
   update(@Param('id') id: string, @Body() body: Record<string, any>) {
     return this.vendors.update(id, body);
   }
 
-  @Staff()
+  @FullAdmin()
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.vendors.remove(id);

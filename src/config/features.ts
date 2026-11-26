@@ -32,6 +32,6 @@ export const SHOW_ADDONS_SECTION = false;
 export const SHOW_INSTAMART_STEP = true;
 
 /** Where the cart continues. */
-export const AFTER_CART = SHOW_INSTAMART_STEP ? '/addons' : '/confirm';
+export const AFTER_CART = SHOW_INSTAMART_STEP ? '/add-ons' : '/confirm';
 /** Where confirm's back-link goes. */
-export const BEFORE_CONFIRM = SHOW_INSTAMART_STEP ? '/addons' : '/group';
+export const BEFORE_CONFIRM = SHOW_INSTAMART_STEP ? '/add-ons' : '/group';

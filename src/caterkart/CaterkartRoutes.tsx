@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react';
 import type { ComponentType, ReactNode } from 'react';
-import { Route } from 'react-router-dom';
-import { AdminAuthProvider } from './components/adminAuth/context.jsx';
+import { Navigate, Route } from 'react-router-dom';
 import './caterkart.scss';
 
 /**
@@ -39,6 +38,7 @@ const Configure   = page(() => import('./pages/caterbox/index.jsx'));
 const CreateMenu  = page(() => import('./pages/create-menu/index.jsx'));
 const Checkout    = page(() => import('./pages/checkout/index.jsx'));
 const TrackOrder  = page(() => import('./pages/trackOrder/index.jsx'));
+const OrderDone   = page(() => import('./pages/orderConfirmed/index.jsx'));
 const CreateSub   = page(() => import('./pages/createSubscription/index.jsx'));
 
 // Content
@@ -83,20 +83,17 @@ function Scope({ children }: { children: ReactNode }) {
 }
 
 /**
- * Layout route for the ops console. Supplies the admin auth context that
- * RequireAdmin and FullAdminOnly read, then defers to RequireAdmin's own
- * OTP gate — which renders the login form until a registered admin phone
- * has been verified.
+ * Layout route for the ops console. The admin auth context now lives at the
+ * app root (so the header can carry the admin nav), leaving this to supply
+ * CaterKart's type scope and defer to RequireAdmin's password gate.
  */
 function AdminShell() {
   return (
-    <AdminAuthProvider>
-      <div className="ck-scope">
-        <Suspense fallback={<Loading />}>
-          <RequireAdmin />
-        </Suspense>
-      </div>
-    </AdminAuthProvider>
+    <div className="ck-scope">
+      <Suspense fallback={<Loading />}>
+        <RequireAdmin />
+      </Suspense>
+    </div>
   );
 }
 
@@ -105,10 +102,23 @@ export const caterkartRoutes = (
     {/* ── Customer flow ── */}
     {/* Swiggy-styled, so no .ck-scope typography wrapper. */}
     <Route path="/caterbox" element={<Suspense fallback={<Loading />}><Configure /></Suspense>} />
-    <Route path="/create-menu" element={<Scope><CreateMenu /></Scope>} />
-    <Route path="/checkout" element={<Scope><Checkout /></Scope>} />
-    <Route path="/track-order" element={<Scope><TrackOrder /></Scope>} />
-    <Route path="/caterbox-subscription" element={<Scope><CreateSub /></Scope>} />
+    <Route path="/caterbox/menu" element={<Scope><CreateMenu /></Scope>} />
+    <Route path="/caterbox/checkout" element={<Scope><Checkout /></Scope>} />
+    <Route path="/caterbox/track" element={<Scope><TrackOrder /></Scope>} />
+    <Route path="/caterbox/order-confirmed" element={<Scope><OrderDone /></Scope>} />
+    <Route path="/caterbox/subscription" element={<Scope><CreateSub /></Scope>} />
+
+    {/*
+      The CaterBox flow used to live on four flat, generic top-level paths.
+      They are kept as redirects because they have been shared and bookmarked
+      — /caterbox/checkout in particular was simply /checkout, which read as
+      the whole app's checkout while only ever serving this one flow.
+      `replace` keeps the dead URL out of the back-button history.
+    */}
+    <Route path="/create-menu" element={<Navigate to="/caterbox/menu" replace />} />
+    <Route path="/checkout" element={<Navigate to="/caterbox/checkout" replace />} />
+    <Route path="/track-order" element={<Navigate to="/caterbox/track" replace />} />
+    <Route path="/caterbox-subscription" element={<Navigate to="/caterbox/subscription" replace />} />
 
     {/* ── Content & legal (linked from the CaterKart footer) ── */}
     <Route path="/about" element={<Scope><About /></Scope>} />
@@ -130,17 +140,25 @@ export const caterkartRoutes = (
     <Route element={<AdminShell />}>
       <Route path="/admin" element={<Suspense fallback={<Loading />}><AdminHome /></Suspense>} />
       <Route path="/admin/orders" element={<Suspense fallback={<Loading />}><AdminOrders /></Suspense>} />
-      <Route path="/admin/orders/:orderId" element={<Suspense fallback={<Loading />}><AdminOrder /></Suspense>} />
       <Route path="/admin/combos" element={<Suspense fallback={<Loading />}><AdminCombos /></Suspense>} />
       <Route path="/admin/inventory/food" element={<Suspense fallback={<Loading />}><InvFood /></Suspense>} />
 
       <Route element={<Suspense fallback={<Loading />}><FullAdminOnly /></Suspense>}>
+        {/*
+          Order details is an operator tool end to end — it edits the menu,
+          reassigns vendors and issues commission invoices and payout
+          statements — so there is no read-only subset of it to show a
+          supplier. Vendors get their delivered-orders table on /admin/orders
+          instead; the API agrees (the money routes are @FullAdmin()).
+        */}
+        <Route path="/admin/orders/:orderId" element={<Suspense fallback={<Loading />}><AdminOrder /></Suspense>} />
         <Route path="/admin/vendors" element={<Suspense fallback={<Loading />}><AdminVendors /></Suspense>} />
         <Route path="/admin/pincodes" element={<Suspense fallback={<Loading />}><AdminPincodes /></Suspense>} />
         <Route path="/admin/settings" element={<Suspense fallback={<Loading />}><AdminSettings /></Suspense>} />
         <Route path="/admin/inventory/decorations" element={<Suspense fallback={<Loading />}><InvDecorations /></Suspense>} />
         <Route path="/admin/inventory/artists" element={<Suspense fallback={<Loading />}><InvArtists /></Suspense>} />
-        <Route path="/admin/inventory/livestations" element={<Suspense fallback={<Loading />}><InvLiveStations /></Suspense>} />
+        <Route path="/admin/inventory/live-stations" element={<Suspense fallback={<Loading />}><InvLiveStations /></Suspense>} />
+        <Route path="/admin/inventory/livestations" element={<Navigate to="/admin/inventory/live-stations" replace />} />
         <Route path="/admin/subscriptions/:id" element={<Suspense fallback={<Loading />}><SubDetails /></Suspense>} />
         <Route path="/admin/subscriptions/:id/active" element={<Suspense fallback={<Loading />}><SubActive /></Suspense>} />
       </Route>

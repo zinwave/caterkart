@@ -64,7 +64,7 @@
 
   &--accent {
     color: var(--ck-primary-dark, #c2350a);
-    border-color: rgba(236, 67, 13, 0.3);
+    border-color: rgba(249, 127, 26, 0.3);
     background: var(--ck-grad-soft, #fff3ec);
   }
   &--vendor {
@@ -95,7 +95,7 @@
   text-align: left;
   transition: border-color 0.15s ease, background 0.15s ease;
 
-  &.is-on { border-color: rgba(236, 67, 13, 0.4); background: var(--ck-grad-soft, #fff3ec); }
+  &.is-on { border-color: rgba(249, 127, 26, 0.4); background: var(--ck-grad-soft, #fff3ec); }
 
   &__check {
     flex: 0 0 auto;

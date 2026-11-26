@@ -24,11 +24,8 @@
     font-family: var(--ck-display, "Fredoka", sans-serif);
     font-weight: 700;
     font-size: 22px;
-    background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: #ff7a45;
+    color: var(--ck-ink);
+    letter-spacing: -0.5px;
   }
   &__tagline {
     margin: 8px 0 0;

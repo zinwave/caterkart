@@ -161,6 +161,11 @@ pids/
 # Agent / assistant local state
 .claude/settings.local.json
 
+# Figma Dev Mode MCP server — a localhost endpoint from the Figma desktop app.
+# Local tooling, and only useful to someone running Figma on this machine, so
+# it stays out of the repo rather than shipping a dead localhost URL to everyone.
+.mcp.json
+
 # ── Operating system ────────────────────────────────────────────────────────
 .DS_Store
 .DS_Store?

@@ -4,7 +4,7 @@
   border: 1.5px solid var(--ck-line, #ededf2);
   border-radius: var(--ck-radius, 16px);
   background: var(--ck-card, #fff);
-  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   overflow: hidden;
 
   &__head {
@@ -35,7 +35,7 @@
     font-weight: 700;
     padding: 2px 9px;
     border-radius: 999px;
-    color: #fff;
+    color: var(--ck-on-primary);
     background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
   }
 
@@ -72,7 +72,7 @@
   cursor: pointer;
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
 
-  &:hover { box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.08)); }
+  &:hover { box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.08)); }
   &:focus-visible { outline: 2px solid var(--ck-primary, #ec430d); outline-offset: 2px; }
 
   &__go { color: var(--ck-ink-faint, #c2c2cc); font-size: 12px; flex: none; }
@@ -195,5 +195,5 @@
 .subPanel__section--active .subPanel__sectionCount {
   color: var(--ck-primary-dark, #c2350a);
   background: var(--ck-grad-soft, #fff3ec);
-  border-color: rgba(236, 67, 13, 0.25);
+  border-color: rgba(249, 127, 26, 0.25);
 }

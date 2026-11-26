@@ -5,7 +5,7 @@
   background: var(--ck-card, #fff);
   border: 1.5px solid var(--ck-line, #ededf2);
   border-radius: var(--ck-radius, 16px);
-  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   overflow: hidden;
 
   &__head {
@@ -87,7 +87,7 @@
     font-size: 13px;
     font-weight: 800;
     line-height: 1;
-    color: #fff;
+    color: var(--ck-on-primary);
     background: var(--ck-primary, #ec430d);
   }
 
@@ -99,7 +99,7 @@
     text-transform: uppercase;
     color: var(--ck-primary-dark, #c2350a);
     background: var(--ck-grad-soft, #fff3ec);
-    border: 1px solid rgba(236, 67, 13, 0.25);
+    border: 1px solid rgba(249, 127, 26, 0.25);
     padding: 1px 6px;
     border-radius: 999px;
     vertical-align: middle;

@@ -4,7 +4,7 @@
 */
 
 /* ---------- Variables (local to this file) ---------- */
-$primary: #ec430d;
+$primary: var(--ck-primary);
 $text: #333;
 $muted: #666;
 $card-shadow: 0 8px 22px rgba(0,0,0,0.04);
@@ -50,7 +50,7 @@ $radius: 8px;
     background: #fff;
     cursor: pointer;
     font-family: var(--ck-font, inherit);
-    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
     transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 
     &__label {
@@ -72,11 +72,11 @@ $radius: 8px;
       place-items: center;
       border-radius: 999px;
       background: var(--ck-primary, #ec430d);
-      color: #fff;
+      color: var(--ck-on-primary);
       font-size: 10.5px;
       font-weight: 800;
       line-height: 1;
-      box-shadow: 0 2px 6px rgba(236, 67, 13, 0.4);
+      box-shadow: 0 2px 6px rgba(249, 127, 26, 0.4);
     }
 
     &:hover { border-color: #f3c4b3; }
@@ -84,7 +84,7 @@ $radius: 8px;
     &.is-active {
       border-color: var(--ck-primary, #ec430d);
       background: var(--ck-grad-soft, #fff6f2);
-      box-shadow: 0 8px 20px rgba(236, 67, 13, 0.14);
+      box-shadow: 0 8px 20px rgba(249, 127, 26, 0.14);
 
       .catTab__label { color: var(--ck-primary-dark, #c2350a); font-weight: 700; }
     }
@@ -118,7 +118,7 @@ $radius: 8px;
     background: var(--ck-card, #fff);
     border: 1.5px solid var(--ck-line, #ededf2);
     border-radius: var(--ck-radius, 16px);
-    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
     padding: 14px;
     text-align: left;
   }
@@ -210,7 +210,7 @@ $radius: 8px;
 
     .btn-primary {
       background: $primary;
-      color: #ec430d;
+      color: var(--ck-primary);
     }
   }
 }

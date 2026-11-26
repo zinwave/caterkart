@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { PincodesService } from './pincodes.service';
 import { CreatePincodeDto, UpdatePincodeDto } from './pincodes.dto';
-import { Public, Staff } from '../auth/decorators';
+import { FullAdmin, Public, Staff } from '../auth/decorators';
 
 @Controller('ck/pincodes')
 export class PincodesController {
@@ -28,19 +28,19 @@ export class PincodesController {
     return this.pincodes.serviceability(pincode);
   }
 
-  @Staff()
+  @FullAdmin()
   @Post()
   create(@Body() body: CreatePincodeDto) {
     return this.pincodes.create(body);
   }
 
-  @Staff()
+  @FullAdmin()
   @Put(':id')
   update(@Param('id') id: string, @Body() body: UpdatePincodeDto) {
     return this.pincodes.update(id, body);
   }
 
-  @Staff()
+  @FullAdmin()
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.pincodes.remove(id);

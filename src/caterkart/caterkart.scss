@@ -2,41 +2,68 @@
    every lazily-loaded page chunk has them regardless of entry route.
    Fonts are loaded via <link> in public/index.html. */
 
-$app-bg-color: #f4f4f9;
+/* The page ground behind every CaterKart route, admin included. Was a cool
+   grey-blue (#f4f4f9) from the original app; the new design language sits on
+   warm cream, and a cold ground under warm cards is the single most visible
+   thing that made the admin look like a different product. */
+$app-bg-color: #fff8f5;
 
+/*
+  CaterKart design tokens.
+
+  These are the whole caterkart half's theme — roughly 1,400 references across
+  the SCSS, admin pages included — so retheming happens HERE and nowhere else.
+  Values are taken from the same palette the new Figma frames use (and that
+  tailwind.config.js exposes as ck.*), so the Tailwind-styled screens and the
+  SCSS-styled ones finally agree instead of drifting a few degrees apart.
+*/
 :root {
   /* brand + design system */
-  --ck-primary: #ec430d;
-  --ck-primary-2: #ff7a45;
-  --ck-primary-dark: #c2350a;
-  --ck-grad: linear-gradient(135deg, #ff7a45 0%, #ec430d 100%);
-  --ck-grad-soft: linear-gradient(135deg, #fff3ec 0%, #ffe9df 100%);
+  --ck-primary: #f97f1a;       /* ck.planOrange — the action colour everywhere */
+  --ck-primary-2: #ffa96b;     /* ck.planAccent — gradient top stop */
+  --ck-primary-dark: #e06500;  /* the darker step, for text ON a tinted fill */
+  --ck-grad: linear-gradient(135deg, #ffa96b 0%, #f97f1a 100%);
+  --ck-grad-soft: linear-gradient(135deg, #fff8f5 0%, #fbe9e0 100%);
 
-  --ck-ink: #16161a;
-  --ck-ink-soft: #6b6b76;
-  --ck-ink-faint: #9a9aa5;
+  /*
+    Text on a brand-orange fill is DEEP BROWN, never white — a rule the Figma
+    frames call out explicitly, and a contrast requirement rather than a
+    preference: white on #f97f1a measures 2.60:1, well under the 4.5:1 AA
+    needs, while this brown measures 4.99:1 and passes. Named so the next
+    orange button gets it right without anyone remembering.
+  */
+  --ck-on-primary: #3a2f2a;
+
+  --ck-ink: #3a2f2a;           /* ck.planInk — headings */
+  --ck-ink-soft: #6b5f58;      /* ck.ocLabel — body and secondary copy */
+  --ck-ink-faint: #8c7f77;     /* ck.vdNote — captions, disabled, meta */
 
   --ck-bg: #ffffff;
-  --ck-bg-soft: #faf7f5;
+  --ck-bg-soft: #faf2ee;       /* ck.planWell — input fills, quiet strips */
   --ck-card: #ffffff;
-  --ck-line: #ededf2;
+  --ck-line: #e9e1dd;          /* ck.ocHair — hairlines and card borders */
 
-  --ck-radius-lg: 22px;
+  --ck-radius-lg: 24px;   /* matches the new frames' card radius */
   --ck-radius: 16px;
   --ck-radius-sm: 12px;
 
-  --ck-shadow-sm: 0 2px 10px rgba(20, 20, 35, 0.05);
-  --ck-shadow-md: 0 12px 32px rgba(20, 20, 35, 0.08);
-  --ck-shadow-pop: 0 16px 40px rgba(236, 67, 13, 0.18);
+  /* Warm-tinted, matching the frames: a cool shadow under a warm card reads
+     as grey haze rather than depth. */
+  --ck-shadow-sm: 0 1px 2px rgba(56, 47, 43, 0.06);
+  --ck-shadow-md: 0 16px 48px rgba(56, 47, 43, 0.12);
+  --ck-shadow-pop: 0 8px 24px -4px rgba(249, 127, 26, 0.35);
 
   --ck-maxw: 1120px;
-  --ck-font: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --ck-display: "Fredoka", "Poppins", system-ui, sans-serif;
+  /* Plus Jakarta Sans throughout — the typeface every new frame is drawn in,
+     and already the app's body font. Poppins/Fredoka were the original app's
+     faces and are what made the admin read as a separate product. */
+  --ck-font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --ck-display: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   /* native control helpers */
-  --ck-accent: #ec430d;
+  --ck-accent: #f97f1a;
   --ck-checkbox-size: 18px;
-  --ck-border: #dcdcdc;
+  --ck-border: #e9e1dd;
   --ck-disabled: #f2f2f2;
   --ck-focus-alpha: 0.12;
 }
@@ -72,7 +99,7 @@ input[type="checkbox"] {
 
 input[type="checkbox"]:focus {
   outline: none;
-  box-shadow: 0 0 0 4px rgba(236, 67, 13, var(--ck-focus-alpha));
+  box-shadow: 0 0 0 4px rgba(249, 127, 26, var(--ck-focus-alpha));
   border-radius: 6px;
 }
 
@@ -91,7 +118,7 @@ input[type="checkbox"]:disabled {
     background: #fff;
     position: relative;
   }
-  input[type="checkbox"]:hover { border-color: rgba(236, 67, 13, 0.16); }
+  input[type="checkbox"]:hover { border-color: rgba(249, 127, 26, 0.16); }
   input[type="checkbox"]:checked { background: var(--ck-accent); border-color: var(--ck-accent); }
   input[type="checkbox"]:checked::after {
     content: "";
@@ -125,7 +152,7 @@ input[type="radio"] {
 
 input[type="radio"]:focus {
   outline: none;
-  box-shadow: 0 0 0 4px rgba(236, 67, 13, var(--ck-focus-alpha));
+  box-shadow: 0 0 0 4px rgba(249, 127, 26, var(--ck-focus-alpha));
   border-radius: 50%;
 }
 
@@ -143,7 +170,7 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: 0.7; filter: graysc
     align-items: center;
     justify-content: center;
   }
-  input[type="radio"]:hover { border-color: rgba(236, 67, 13, 0.16); }
+  input[type="radio"]:hover { border-color: rgba(249, 127, 26, 0.16); }
   input[type="radio"]:checked { background: var(--ck-accent); border-color: var(--ck-accent); }
   input[type="radio"]:checked::after {
     content: "";

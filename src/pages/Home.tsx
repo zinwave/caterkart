@@ -1,333 +1,251 @@
-import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import {
-  IconCheck, IconArrowRight, IconLeaf,
-  IconSparkles, IconReceipt, IconChef, IconClock,
-  SwiggyMark,
-} from '../components/icons/Icons';
-import { SHOW_ADDONS_SECTION } from '../config/features';
+import { Link } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { faqJsonLd, organizationJsonLd, serviceJsonLd, websiteJsonLd } from '../lib/seo';
-import ckLogoWhite from '../caterkart/assets/logowhite.png';
+
+import dish1 from '../assets/home/dish-1-biryani.jpg';
+import dish2 from '../assets/home/dish-2-sliders.jpg';
+import dish3 from '../assets/home/dish-3-grazing.jpg';
+import dish4 from '../assets/home/dish-4-desserts.jpg';
+import pillNoFee from '../assets/home/pill-no-platform-fee.svg';
+import pillSynced from '../assets/home/pill-synced-delivery.svg';
+import pillPayOnDelivery from '../assets/home/pill-pay-on-delivery.svg';
+import iconRestaurants from '../assets/home/card-restaurants-icon.svg';
+import iconCaterbox from '../assets/home/card-caterbox-icon.svg';
+import iconCosts from '../assets/home/panel-what-it-costs.svg';
+import iconPackaging from '../assets/home/panel-packaging.svg';
+import tickLight from '../assets/home/tick-light.svg';
+import tickDark from '../assets/home/tick-dark.svg';
+import ctaArrow from '../assets/home/cta-arrow.svg';
+import trackArrow from '../assets/home/track-arrow.svg';
+import swiggyMark from '../assets/home/swiggy-mark.svg';
+import whyFees from '../assets/home/why-fees.svg';
+import whyTiming from '../assets/home/why-timing.svg';
+import whyExtras from '../assets/home/why-extras.svg';
+import whyVendors from '../assets/home/why-vendors.svg';
 
 // =====================================================
-// Landing — the menu of everything CaterKart can do.
+// Landing page — built from Figma.
 //
-// This page only OFFERS; it never asks. Every option links into the flow
-// that owns it, and the questions that flow needs (date, guest count,
-// pincode, address) are asked there where they can be validated.
+//   desktop  node 1:2    1280 wide, content max 1200
+//   mobile   node 1:342  430 wide
 //
-// The hero is a full-bleed orange band and the two option cards OVERLAP its
-// lower edge. That overlap is the layout doing the arguing: the headline
-// states there are two ways, and the cards are already breaking into the
-// same band rather than waiting below the fold, so the choice is visible
-// before any scrolling. Everything after it is support for a decision the
-// visitor has already been shown.
+// Every colour, radius, size and spacing below is the literal value from
+// those two frames; the named `ck-*` colours are the same hexes, declared
+// once in tailwind.config.js. Where the two frames disagree, mobile is the
+// base and `md:` carries the desktop value.
 //
-// Built on the app's own Swiggy design system — .wcard / .wbtn / .chip-*,
-// ink-primary navy, swiggy-orange, Plus Jakarta — so the front door looks
-// like the product behind it.
+// Two places where this is NOT a transcription of the frame, both flagged
+// to the team:
 //
-// ChromeShell hides the global Header on "/", so this page owns its nav.
+//  1. COPY. The frame says "OUR OWN KITCHEN", "cooked by us and our
+//     hand-picked vendors" and "Our own kitchen, our own vendors". CaterBox
+//     is cooked by independent FSSAI-licensed partner kitchens — confirmed by
+//     the owner, and now stated that way in the Terms. Repeating the frame's
+//     wording here would have the landing page contradict the site's own
+//     legal documents, so the three strings say "partner kitchens" instead.
+//     Layout and line counts are unchanged.
+//
+//  2. FOOTER LINKS. The frame lists Multi-Restaurant Cart, Synced Bill
+//     Splitting, Teams & Corporate, Swiggy Builders Club, News & Press and
+//     Help Center. None are routes. The footer is the shared component and
+//     keeps the pages that exist — see Footer.tsx.
 // =====================================================
 
-/** On-site buffet is paused; CaterBox is the only owned option for now. */
-const BUFFET_ENABLED = false;
-
-/**
- * The four shots in the hero.
- *
- * Drop a real photograph in `src` and it renders; until then each circle
- * falls back to a warm gradient carrying the dish name, which reads as
- * deliberate rather than as a broken <img>. The repository has no food
- * photography — only CaterBox packaging shots, which are pictures of empty
- * trays and would undersell the page badly.
- *
- * Replace all four together: a row where some circles are photographs and
- * others are gradients looks like a loading failure.
- */
-const HERO_SHOTS: Array<{ label: string; src?: string; tint: string }> = [
-  { label: 'Biryani', tint: 'linear-gradient(150deg,#C2410C,#7C2D12)' },
-  { label: 'Sliders', tint: 'linear-gradient(150deg,#EA8C2E,#B45309)' },
-  { label: 'Grazing table', tint: 'linear-gradient(150deg,#D97706,#92400E)' },
-  { label: 'Desserts', tint: 'linear-gradient(150deg,#F0A868,#C2410C)' },
+/** The hero's four circular photographs, in frame order. */
+const DISHES = [
+  { src: dish1, alt: 'Dum biryani served from a copper pot' },
+  { src: dish2, alt: 'Gourmet sliders stacked on a board' },
+  { src: dish3, alt: 'Grazing platter of cheeses, fruit and dips' },
+  { src: dish4, alt: 'Layered dessert shooters in glasses' },
 ];
 
 export default function Home() {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="bg-ck-creamWarm md:bg-ck-cream">
       {/*
-        The landing page is the only route with a real organic audience, so it
-        carries the full structured-data graph: who the business is, what it
-        offers, and the questions people actually ask. The same graph is also
-        inlined statically in index.html, because most AI crawlers never run
-        this component — see src/lib/seo.ts.
+        The only route with a real organic audience, so it carries the full
+        structured-data graph. The same graph is inlined statically in
+        index.html, because most AI crawlers never run this component.
       */}
-      <Seo
-        path="/"
-        jsonLd={[organizationJsonLd(), websiteJsonLd(), serviceJsonLd(), faqJsonLd()]}
-      />
+      <Seo path="/" jsonLd={[organizationJsonLd(), websiteJsonLd(), serviceJsonLd(), faqJsonLd()]} />
 
-      <main className="flex-1">
-        <Hero />
+      <Hero />
 
-        {/* ── The choice ──────────────────────────────────────────────
-             Pulled up into the orange band. The negative margin is the
-             whole point of the hero's bottom padding, so the two have to
-             change together. ── */}
-        <section id="order" className="relative z-10 -mt-24 sm:-mt-28 lg:-mt-32">
-          <div className="max-w-6xl mx-auto px-5">
-            <div className="grid md:grid-cols-2 gap-5">
-              <RestaurantsCard />
-              <CaterBoxCard />
-            </div>
-
-            {!BUFFET_ENABLED && (
-              <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-line-subtle bg-surface-secondary px-5 py-4">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-swiggy-orange">
-                  Buffet
-                </span>
-                <span className="text-[13.5px] text-ink-secondary">
-                  On-site buffet is paused — CaterBox covers the same menus, packed per guest.
-                </span>
-              </div>
-            )}
+      {/*
+        The cards break 80px up into the hero. In the frame that is an
+        absolutely-positioned section at top:-80; here it is a negative
+        margin, which does the same thing without taking the cards out of
+        flow and leaving a hole for everything below them to fall into.
+      */}
+      <section id="order" className="relative z-10 -mt-14 md:-mt-20">
+        <div className="mx-auto max-w-[1152px] px-5 md:px-6">
+          <div className="flex flex-col items-stretch gap-4 md:flex-row md:gap-6">
+            <RestaurantsCard />
+            <CaterBoxCard />
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* ── Add-ons ── hidden for now; /addons still works directly. */}
-        {SHOW_ADDONS_SECTION && (
-          <Section
-            id="addons"
-            eyebrow="Add to any order"
-            title="The part delivery can't bring"
-            sub="Ours, not the restaurant's — so they work on a CaterBox order and a Swiggy one alike."
-          >
-            <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(210px,1fr))]">
-              {/* Our own inventory is configured in the CaterBox flow; Instamart
-                  supplies come from Swiggy, so only that one goes to /addons. */}
-              {[
-                ['Live counters', 'Pizza · BBQ · Chats · Momo', 'from ₹5,000', '/caterbox'],
-                ['Artists', 'Magic · Joker · Cartoonist', 'from ₹3,200', '/caterbox'],
-                ['Photographer', 'Digital gallery included', 'from ₹4,000', '/caterbox'],
-                ['Décor & props', 'Balloon arches, backdrops', 'on request', '/caterbox'],
-                ['Party games', 'Board, console, racing rig', 'on request', '/caterbox'],
-                ['Instamart supplies', 'Plates, cups, ice, candles', 'lands early', '/addons'],
-              ].map(([name, detail, price, href]) => (
-                <Link key={name} to={href} className="wcard-link group p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="font-bold text-[15.5px] text-ink-primary tracking-tight">{name}</div>
-                    <IconArrowRight size={15} className="text-ink-disabled mt-0.5 shrink-0 transition-all group-hover:text-swiggy-orange group-hover:translate-x-0.5" />
-                  </div>
-                  <div className="mt-1.5 text-[13px] text-ink-tertiary leading-snug">{detail}</div>
-                  <div className="mt-3 text-[13px] font-bold text-swiggy-orange tabular-nums">{price}</div>
-                </Link>
-              ))}
-            </div>
-          </Section>
-        )}
-
-        {/* ── Why ───────────────────────────────────────── */}
-        {/* Every point here has to hold for BOTH options, so each names what
-            it means on each side rather than describing only one of them.
-            Numbered because they are four separate promises, not a set of
-            interchangeable feature tiles. */}
-        <Section id="why" eyebrow="Why CaterKart" title="True of whichever you pick">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <Why n={1} icon={<IconReceipt size={19} />} title="No fees, either way"
-              body="₹0 platform fee and ₹0 delivery fee on both. 5% GST shown on the bill and a proper tax invoice every time." />
-            <Why n={2} icon={<IconClock size={19} />} title="Everything lands together"
-              body="Restaurants are fired at staggered times so they converge; CaterBox is delivered to your hour. One doorbell either way." />
-            <Why n={3} icon={<IconSparkles size={19} />} title="More than the meal"
-              body="Live counters, artists, photographers and décor attach to either order — they're ours, not the restaurant's." />
-            <Why n={4} icon={<IconChef size={19} />} title="People you can check"
-              body="Every CaterBox kitchen is hand-picked, FSSAI-licensed and carries ratings you can read before you order." />
-          </div>
-        </Section>
-
-        {/* ── Track ─────────────────────────────────────── */}
-        <section className="max-w-6xl mx-auto px-5 pb-20">
-          <div
-            className="flex flex-wrap items-center gap-5 rounded-2xl px-7 py-7 sm:px-9"
-            style={{ background: 'linear-gradient(135deg,#FF7A45 0%,#FF5200 60%,#EC430D 100%)' }}
-          >
-            <div className="text-white">
-              <div className="font-display font-black text-[20px] sm:text-[22px] tracking-[-0.025em]">
-                Already placed an order?
-              </div>
-              <div className="mt-1 text-[14.5px] text-white/85">
-                Track it with the phone number you ordered on — no login required.
-              </div>
-            </div>
-            {/*
-              Tracking is the one job here that a signed-out visitor can
-              complete, so it goes to the phone-number lookup rather than the
-              account page, which would bounce them to sign-in first.
-            */}
-            <Link
-              to="/track-order"
-              className="group ml-auto inline-flex items-center gap-2 rounded-xl bg-ink-primary px-6 py-3.5 text-[14.5px] font-bold text-white shadow-lg transition-transform active:scale-[0.98]"
-            >
-              Track my order
-              <IconArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-            </Link>
-          </div>
-        </section>
-      </main>
+      <BuffetNotice />
+      <WhyCaterKart />
+      <TrackBanner />
     </div>
   );
 }
 
 /* ── Hero ─────────────────────────────────────────────── */
 
-/**
- * Full-bleed orange band.
- *
- * The headline sits in ink-primary navy rather than white: on #FF5200, white
- * at this weight and size vibrates badly, and the navy is the same ink used
- * everywhere else in the product. The bottom padding is sized for the cards
- * that overlap it — change one and the other needs changing too.
- */
 function Hero() {
   return (
     <section
-      className="relative overflow-hidden px-5 pt-12 pb-36 sm:pt-16 sm:pb-40 lg:pb-44"
-      style={{ background: 'linear-gradient(165deg,#FF6A1A 0%,#FF5200 55%,#F04A00 100%)' }}
+      className={[
+        'relative overflow-hidden px-5 md:px-6',
+        // Frame: pt-48 pb-128. The bottom padding is what the cards overlap
+        // into — changing it without changing the -mt above breaks the join.
+        'pt-8 pb-[104px] md:pt-11 md:pb-32',
+        'bg-gradient-to-b from-ck-orange via-ck-orange to-ck-orangeDeep',
+      ].join(' ')}
     >
-      {/* Soft bloom, echoing Swiggy's own app surfaces. Decorative. */}
+      {/* Ambient bursts. Decorative, and sized exactly as the frame. */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 h-[30rem] w-[30rem] -translate-x-1/2 rounded-full"
-        style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.22), transparent 62%)' }}
+        className="pointer-events-none absolute -left-20 -top-32 size-96 rounded-full bg-white/10 blur-[64px]"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-32 top-[calc(50%+250px)] size-[500px] -translate-y-1/2 rounded-full bg-[rgba(255,182,138,0.2)] blur-[64px]"
       />
 
-      <div className="relative mx-auto max-w-4xl text-center">
-        <span className="inline-flex items-center gap-2 rounded-full bg-ink-primary/90 px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-white">
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-swiggy-orange" />
-          Celebrations
+      <div className="relative mx-auto flex max-w-[1152px] flex-col items-center">
+        <span className="flex items-center gap-1 rounded-full bg-ck-espresso px-4 py-1.5 drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-ck-orange" />
+          <span className="text-[11px] md:text-[10px] font-extrabold uppercase leading-[16.5px] md:leading-[12px] tracking-[1.2px] text-ck-blush">
+            Celebrations
+          </span>
         </span>
 
-        <h1 className="mt-6 font-display font-black tracking-[-0.045em] leading-[0.98] text-ink-primary text-[clamp(40px,8.5vw,80px)] text-balance">
+        <h1
+          className={[
+            'mt-6 max-w-[896px] text-center font-extrabold text-ck-ink',
+            'text-[36px] leading-[40px] tracking-[-0.95px]',
+            'md:text-[64px] md:leading-[70px] md:tracking-[-1.9px]',
+          ].join(' ')}
+        >
           Order for any occasion
         </h1>
 
-        <p className="mx-auto mt-5 max-w-xl text-[16.5px] sm:text-[18px] font-medium leading-relaxed text-ink-primary/80 text-balance">
+        <p className="mt-3.5 max-w-[600px] text-center text-[14.5px] font-bold leading-[21px] text-ck-inkSoft md:mt-5 md:text-[17px] md:leading-[26px]">
           Two ways to feed the room — the restaurants everyone already loves, or a
           menu built dish by dish and cooked to order.
         </p>
-      </div>
 
-      <HeroShots />
+        <DishRow />
+      </div>
     </section>
   );
 }
 
 /**
- * The overlapping circle row, with the three claims floating around it.
+ * Four overlapping circles with three claim pills floating around them.
  *
- * Hidden from assistive technology entirely: the circles are decoration, and
- * each floating chip repeats a line that the option cards state properly a
- * screen-inch below. A screen reader hearing "No platform fee" twice before
- * reaching the card it belongs to is worse than not hearing it here at all.
+ * Hidden from assistive technology: the photographs are decorative and each
+ * pill repeats a line the cards state properly a few hundred pixels below.
+ * A screen reader hearing "No platform fee" before reaching the card it
+ * belongs to is worse than not hearing it here.
  */
-function HeroShots() {
+function DishRow() {
   return (
-    // `pb-9` reserves the lane the bottom chip sits in. Without it the chip is
-    // positioned against the circle row itself and lands on top of the images.
-    <div aria-hidden="true" className="relative mx-auto mt-10 max-w-3xl px-5 pb-9 sm:mt-12">
+    <div aria-hidden="true" className="relative mt-4 w-full max-w-[896px] pb-12 pt-4">
       <div className="flex items-center justify-center">
-        {HERO_SHOTS.map((shot, i) => (
-          <div
-            key={shot.label}
+        {DISHES.map((d, i) => (
+          <img
+            key={d.src}
+            src={d.src}
+            alt=""
             className={[
-              'relative grid shrink-0 place-items-center overflow-hidden rounded-full',
-              'h-[19vw] w-[19vw] max-h-[148px] max-w-[148px] min-h-[68px] min-w-[68px]',
-              'border-4 sm:border-[5px] border-white shadow-[0_12px_30px_-6px_rgba(0,0,0,0.3)]',
-              i > 0 ? '-ml-[3.5vw] sm:-ml-7' : '',
+              'shrink-0 rounded-full object-cover',
+              // Mobile 84px with a real 3px border; desktop 224px where the
+              // frame draws the white ring as a box-shadow spread instead, so
+              // it sits outside the circle and does not eat into the photo.
+              'size-[84px] border-[3px] border-white shadow-[0px_8px_20px_0px_rgba(58,50,45,0.22)]',
+              'md:size-[224px] md:border-0',
+              'md:shadow-[0px_0px_0px_6px_white,0px_12px_36px_0px_rgba(47,44,42,0.25)]',
+              // Frame overlap: -12px mobile, -48px desktop.
+              i > 0 ? '-ml-3 md:-ml-12' : '',
             ].join(' ')}
-            // Stack left-over-right so the row reads as one overlapping strip.
-            style={{ zIndex: HERO_SHOTS.length - i, background: shot.tint }}
-          >
-            {shot.src ? (
-              <img src={shot.src} alt="" loading="eager" className="h-full w-full object-cover" />
-            ) : (
-              <span className="px-1.5 text-center text-[9px] sm:text-[11px] font-bold uppercase leading-tight tracking-wider text-white/85">
-                {shot.label}
-              </span>
-            )}
-          </div>
+            style={{ zIndex: DISHES.length - i }}
+          />
         ))}
       </div>
 
-      {/*
-        The two side chips are desktop-only. At phone widths the circle row
-        already spans the viewport, so there is no clear margin to sit in —
-        they were overhanging both edges and getting clipped. Nothing is lost:
-        both claims appear again, in full, on the cards immediately below.
-      */}
-      <HeroChip className="hidden sm:inline-flex left-0 top-2" icon={<IconReceipt size={12} />}>
+      {/* Desktop-only: at phone widths the circles span the viewport and
+          these overhang both edges. Both claims appear on the cards below. */}
+      <HeroPill className="left-0 top-2 hidden md:flex" icon={pillNoFee} w="16.5px" h="15.75px">
         No platform fee
-      </HeroChip>
-      <HeroChip className="hidden sm:inline-flex right-0 top-6" icon={<IconCheck size={12} />}>
+      </HeroPill>
+      <HeroPill className="right-0 top-6 hidden md:flex" icon={pillPayOnDelivery} w="16.5px" h="12px">
         Pay on delivery
-      </HeroChip>
-      {/* Sits in the reserved lane below the circles, at every width. */}
-      <HeroChip className="left-1/2 bottom-0 -translate-x-1/2" icon={<IconClock size={12} />}>
+      </HeroPill>
+      <HeroPill className="bottom-0 left-1/2 flex -translate-x-1/2" icon={pillSynced} w="12px" h="12px">
         Synced delivery — all at once
-      </HeroChip>
+      </HeroPill>
     </div>
   );
 }
 
-function HeroChip({ className, icon, children }: { className: string; icon: ReactNode; children: ReactNode }) {
+function HeroPill({
+  className, icon, w, h, children,
+}: { className: string; icon: string; w: string; h: string; children: ReactNode }) {
   return (
     <span
-      className={`absolute inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[11.5px] sm:text-[12.5px] font-bold text-ink-primary shadow-[0_8px_20px_-4px_rgba(0,0,0,0.22)] ${className}`}
+      className={`absolute z-20 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[11px] md:text-[12px] font-extrabold text-ck-ink shadow-[0px_6px_18px_-4px_rgba(47,44,42,0.25)] ${className}`}
     >
-      <span className="text-swiggy-orange">{icon}</span>
+      <img src={icon} alt="" style={{ width: w, height: h }} />
       {children}
     </span>
   );
 }
 
-/* ── The two options ──────────────────────────────────── */
+/* ── The two option cards ─────────────────────────────── */
 
-/**
- * Option one — the restaurants.
- *
- * White, so it reads as the neutral default and lets the Swiggy mark carry
- * the association on its own. The card it sits beside is dark, and the pair
- * is the only real decision on this page; making them light and dark rather
- * than two shades of orange is what stops them blurring into one block.
- */
 function RestaurantsCard() {
   return (
     <Link
       to="/create?mode=restaurants"
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-line-subtle bg-white p-7 shadow-floating transition-all duration-200 hover:shadow-glow"
+      className="group relative flex flex-1 flex-col justify-between overflow-hidden rounded-[24px] bg-white p-[21px] py-[23px] shadow-[0px_14px_40px_-6px_rgba(74,63,55,0.12)] md:rounded-[30px] md:p-8"
     >
-      <div className="mb-5 flex items-start justify-between gap-3">
-        <span className="inline-flex items-center gap-2 rounded-full bg-orange-50 px-3 py-1.5 text-[10.5px] font-black uppercase tracking-[0.12em] text-swiggy-orange">
-          <SwiggyMark size={13} /> Powered by Swiggy
-        </span>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-secondary text-ink-tertiary">
-          <IconReceipt size={17} />
-        </span>
-      </div>
+      {/* Peach glow in the corner, per the frame. */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-[rgba(251,127,26,0.08)] blur-[48px]"
+      />
 
-      <h2 className="font-display font-black text-[25px] leading-[1.1] tracking-[-0.03em] text-ink-primary">
+      <CardHeader
+        tone="light"
+        tag="Powered by Swiggy"
+        tagIcon={swiggyMark}
+        icon={iconRestaurants}
+        iconW="20.09px"
+        iconH="18px"
+      />
+
+      <h2 className="relative mt-[7.2px] font-extrabold text-ck-inkMobile md:text-ck-ink text-[23px] leading-[27.6px] tracking-[-0.6px] md:text-[28px] md:leading-[38px] md:tracking-[-0.7px]">
         From multiple restaurants
       </h2>
-      <p className="mt-2.5 mb-6 text-[14.5px] leading-relaxed text-ink-secondary">
+      <p className="relative mt-2 text-[14px] font-medium leading-[22.75px] text-ck-body">
         Everyone&rsquo;s favourite place, in one go. Each kitchen is fired at its own
         time so the whole table lands together.
       </p>
 
       <CardCta tone="light">Choose restaurants</CardCta>
 
-      <IdealFor tone="light" items={['House party', 'Birthday', 'Team dinner', 'Friends catching up']} />
+      <IdealFor
+        tone="light"
+        items={['House party', 'Birthday', 'Team dinner', 'Friends catching up']}
+      />
 
-      <FeatureGrid
+      <Checklist
         tone="light"
         items={[
           'One order across many restaurants',
@@ -337,12 +255,9 @@ function RestaurantsCard() {
         ]}
       />
 
-      {/* Mirrors the packaging block on the other card. These are the claims
-          the old stat rail used to make, said where they apply rather than as
-          a row of figures floating under both options. */}
-      <DetailBox
+      <InfoPanel
         tone="light"
-        icon={<IconReceipt size={13} />}
+        icon={iconCosts}
         title="What it costs"
         rows={[
           ['No platform fee', 'we add nothing on top'],
@@ -354,50 +269,38 @@ function RestaurantsCard() {
   );
 }
 
-/**
- * Option two — CaterBox.
- *
- * Dark, carrying CaterKart's own wordmark: this is the menu we design and
- * the box that turns up with our name on it. The food itself is cooked by
- * hand-picked, FSSAI-licensed partner kitchens — the copy says so, because
- * the Terms say so and the two have to match.
- */
 function CaterBoxCard() {
   return (
     <Link
       to="/caterbox"
-      className="group relative flex flex-col overflow-hidden rounded-2xl p-7 shadow-floating transition-all duration-200 hover:shadow-[0_20px_46px_-8px_rgba(236,67,13,0.45)]"
-      style={{ background: 'linear-gradient(145deg,#231F22 0%,#2E2320 55%,#3A2A1E 100%)' }}
+      className="group relative flex flex-1 flex-col justify-between overflow-hidden rounded-[24px] bg-ck-espresso p-[21px] py-[23px] shadow-[0px_14px_40px_-6px_rgba(47,44,42,0.18)] md:rounded-[30px] md:p-8"
     >
+      {/* Warm brown corner glow, per the frame. */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -bottom-24 h-72 w-72 rounded-full"
-        style={{ background: 'radial-gradient(circle, rgba(236,67,13,0.45), transparent 68%)' }}
+        className="pointer-events-none absolute -bottom-20 -right-20 size-64 rounded-full bg-[rgba(251,127,26,0.18)] blur-[56px]"
       />
 
-      <div className="relative mb-5 flex items-start justify-between gap-3">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[10.5px] font-black uppercase tracking-[0.12em] text-white/80">
-          <img src={ckLogoWhite} alt="" className="h-3 w-auto object-contain" />
-          CaterBox kitchens
-        </span>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-white/70">
-          <IconChef size={17} />
-        </span>
-      </div>
+      {/* Frame reads "OUR OWN KITCHEN". Partner kitchens cook CaterBox and
+          hold the FSSAI licences — see the note at the top of this file. */}
+      <CardHeader tone="dark" tag="CaterBox kitchens" icon={iconCaterbox} iconW="11.67px" iconH="8.75px" />
 
-      <h2 className="relative font-fredoka font-semibold text-[25px] leading-[1.12] tracking-[-0.02em] text-white">
+      <h2 className="relative mt-[7.2px] font-extrabold text-white text-[23px] leading-[27.6px] tracking-[-0.6px] md:text-[28px] md:leading-[38px] md:tracking-[-0.7px]">
         CaterBox meal boxes
       </h2>
-      <p className="relative mt-2.5 mb-6 text-[14.5px] leading-relaxed text-white/70">
+      <p className="relative mt-2 text-[14px] font-medium leading-[22.75px] text-[rgba(254,238,229,0.7)]">
         A menu built dish by dish, cooked to order by our hand-picked partner
         kitchens, packed one box per guest.
       </p>
 
       <CardCta tone="dark">Build your menu</CardCta>
 
-      <IdealFor tone="dark" items={['Office party', 'Birthday', 'Housewarming', 'Wedding function']} />
+      <IdealFor
+        tone="dark"
+        items={['Office party', 'Birthday', 'Housewarming', 'Wedding function']}
+      />
 
-      <FeatureGrid
+      <Checklist
         tone="dark"
         items={[
           'Fully customisable menu',
@@ -407,9 +310,9 @@ function CaterBoxCard() {
         ]}
       />
 
-      <DetailBox
+      <InfoPanel
         tone="dark"
-        icon={<IconLeaf size={13} />}
+        icon={iconPackaging}
         title="Pick your packaging"
         rows={[
           ['Reusable carriers', 'collected the next day'],
@@ -422,28 +325,56 @@ function CaterBoxCard() {
 }
 
 /* ── Card pieces ──────────────────────────────────────── */
-// Shared by both option cards so the pair stays structurally identical and
-// only the palette differs. A visitor comparing them is scanning the same
-// rows on each side; if the two drift apart, that comparison gets harder.
+// Shared by both cards so the pair stays structurally identical and only the
+// palette differs. Someone comparing them is scanning the same rows on each
+// side; if the two drift apart, that comparison gets harder.
 
 type Tone = 'light' | 'dark';
+
+function CardHeader({
+  tone, tag, tagIcon, icon, iconW, iconH,
+}: { tone: Tone; tag: string; tagIcon?: string; icon: string; iconW: string; iconH: string }) {
+  const light = tone === 'light';
+  return (
+    <div className="relative flex w-full items-center justify-between">
+      <span
+        className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 ${
+          light ? 'bg-ck-peachDeep' : 'bg-ck-mocha'
+        }`}
+      >
+        {tagIcon && <img src={tagIcon} alt="" style={{ width: '16.67px', height: '15px' }} />}
+        <span
+          className={`text-[10px] font-extrabold uppercase leading-[12px] tracking-[1px] ${
+            light ? 'text-ck-rust' : 'text-ck-blush'
+          }`}
+        >
+          {tag}
+        </span>
+      </span>
+      <span
+        className={`grid size-12 shrink-0 place-items-center rounded-full ${
+          light
+            ? 'bg-ck-peachPale drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]'
+            : 'bg-[rgba(104,92,83,0.5)]'
+        }`}
+      >
+        <img src={icon} alt="" style={{ width: iconW, height: iconH }} />
+      </span>
+    </div>
+  );
+}
 
 function CardCta({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
     <span
       className={[
-        'relative flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5',
-        'text-[15px] font-bold text-white shadow-sm transition-transform group-active:scale-[0.98]',
+        'relative mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-ck-orange px-6 py-4',
+        'text-[15px] font-extrabold text-white drop-shadow-[0px_4px_7px_rgba(251,127,26,0.25)]',
+        'transition-transform group-active:scale-[0.99]',
       ].join(' ')}
-      style={{
-        background:
-          tone === 'light'
-            ? 'linear-gradient(135deg,#FF6A1A,#FF5200)'
-            : 'linear-gradient(135deg,#FF7A45,#EC430D)',
-      }}
     >
       {children}
-      <IconArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
+      <img src={ctaArrow} alt="" className="transition-transform group-hover:translate-x-0.5 w-[13.33px] h-[13.33px]" />
     </span>
   );
 }
@@ -451,20 +382,20 @@ function CardCta({ tone, children }: { tone: Tone; children: ReactNode }) {
 function IdealFor({ tone, items }: { tone: Tone; items: string[] }) {
   const light = tone === 'light';
   return (
-    <div className="relative mt-6">
-      <div
-        className={`mb-2.5 text-[10px] font-black uppercase tracking-[0.13em] ${
-          light ? 'text-ink-disabled' : 'text-white/45'
+    <div className="relative flex w-full flex-col items-start gap-2.5 pt-[12.6px]">
+      <span
+        className={`text-[10px] font-extrabold uppercase leading-[12px] tracking-[0.8px] ${
+          light ? 'text-[rgba(87,66,54,0.7)]' : 'text-[rgba(254,238,229,0.6)]'
         }`}
       >
-        Ideal for
-      </div>
+        Ideal for:
+      </span>
       <div className="flex flex-wrap gap-1.5">
         {items.map((o) => (
           <span
             key={o}
-            className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${
-              light ? 'bg-surface-secondary text-ink-secondary' : 'bg-white/10 text-white/85'
+            className={`rounded-full px-3 py-1 text-[12px] font-bold leading-[16px] ${
+              light ? 'bg-ck-peachDeep text-ck-body' : 'bg-[rgba(104,92,83,0.5)] text-[rgba(254,238,229,0.9)]'
             }`}
           >
             {o}
@@ -475,57 +406,57 @@ function IdealFor({ tone, items }: { tone: Tone; items: string[] }) {
   );
 }
 
-function FeatureGrid({ tone, items }: { tone: Tone; items: string[] }) {
+function Checklist({ tone, items }: { tone: Tone; items: string[] }) {
   const light = tone === 'light';
   return (
-    <ul className="relative mt-6 grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
+    <ul className="relative grid w-full grid-cols-1 gap-3.5 pt-[12.6px] sm:grid-cols-2">
       {items.map((f) => (
-        <li
-          key={f}
-          className={`flex items-start gap-2 text-[13px] font-medium leading-snug ${
-            light ? 'text-ink-secondary' : 'text-white/85'
-          }`}
-        >
+        <li key={f} className="flex items-start gap-2">
+          <span className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-[rgba(251,127,26,0.2)]">
+            <img src={light ? tickLight : tickDark} alt="" style={{ width: '11.19px', height: '8.53px' }} />
+          </span>
           <span
-            className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-[5px] ${
-              light ? 'bg-swiggy-orange' : 'bg-swiggy-orange'
+            className={`text-[12px] font-bold leading-[16px] ${
+              light ? 'text-ck-body' : 'text-[rgba(254,238,229,0.8)]'
             }`}
           >
-            <IconCheck size={9} className="text-white" />
+            {f}
           </span>
-          {f}
         </li>
       ))}
     </ul>
   );
 }
 
-function DetailBox({
+function InfoPanel({
   tone, icon, title, rows,
-}: {
-  tone: Tone; icon: ReactNode; title: string; rows: string[][];
-}) {
+}: { tone: Tone; icon: string; title: string; rows: string[][] }) {
   const light = tone === 'light';
   return (
     <div
-      className={`relative mt-6 rounded-xl border p-4 ${
-        light ? 'border-line-subtle bg-surface-secondary' : 'border-white/10 bg-white/[0.04]'
+      className={`relative mt-4 flex w-full flex-col gap-2.5 rounded-[18px] p-4 ${
+        light
+          ? 'bg-ck-peach'
+          : 'border border-[rgba(222,193,176,0.1)] bg-[rgba(104,92,83,0.4)] p-[17px] backdrop-blur-[12px]'
       }`}
     >
-      <div
-        className={`mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.13em] ${
-          light ? 'text-ink-tertiary' : 'text-white/45'
+      <span
+        className={`flex items-center gap-1.5 text-[10px] font-extrabold uppercase leading-[12px] tracking-[0.5px] ${
+          light ? 'text-ck-rust' : 'text-[rgba(254,238,229,0.6)]'
         }`}
       >
-        {icon} {title}
-      </div>
-      <dl className="flex flex-col gap-2">
+        <img src={icon} alt="" style={{ width: '13.33px', height: '13.33px' }} />
+        {title}
+      </span>
+      <dl className="flex flex-col gap-1.5">
         {rows.map(([name, note]) => (
-          <div key={name} className="flex items-baseline gap-2 text-[12.5px]">
-            <dt className={`shrink-0 font-bold ${light ? 'text-ink-primary' : 'text-white/90'}`}>
+          <div key={name} className="flex items-baseline gap-1.5 text-[12px] leading-[16px]">
+            <dt className={`shrink-0 font-extrabold ${light ? 'text-ck-ink' : 'text-[rgba(254,238,229,0.9)]'}`}>
               {name}
             </dt>
-            <dd className={`truncate ${light ? 'text-ink-tertiary' : 'text-white/45'}`}>— {note}</dd>
+            <dd className={`truncate font-medium ${light ? 'text-[rgba(87,66,54,0.75)]' : 'text-[rgba(254,238,229,0.55)]'}`}>
+              — {note}
+            </dd>
           </div>
         ))}
       </dl>
@@ -533,40 +464,122 @@ function DetailBox({
   );
 }
 
-/* ── Pieces ───────────────────────────────────────────── */
+/* ── Buffet notice ────────────────────────────────────── */
 
-function Section({
-  id, eyebrow, title, sub, children,
-}: {
-  id?: string; eyebrow: string; title: string; sub?: string; children: ReactNode;
-}) {
+function BuffetNotice() {
   return (
-    <section id={id} className="max-w-6xl mx-auto px-5 py-14 sm:py-16 scroll-mt-20">
-      <div className="mb-9 max-w-2xl">
-        <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-swiggy-orange mb-3">{eyebrow}</div>
-        <h2 className="font-display font-black text-[clamp(26px,3.6vw,38px)] leading-[1.1] tracking-[-0.028em] text-ink-primary text-balance">
-          {title}
-        </h2>
-        {sub && <p className="mt-3 text-[16.5px] leading-relaxed text-ink-secondary">{sub}</p>}
+    <section className="mx-auto max-w-[1152px] px-5 pt-10 md:px-6 md:pt-16">
+      <div className="flex flex-wrap items-center gap-3.5 rounded-[16px] border border-[rgba(222,193,176,0.3)] bg-ck-peach p-[21px] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
+        <span className="rounded-full bg-ck-butter px-3.5 py-1 text-[12px] font-extrabold uppercase leading-[16px] tracking-[0.3px] text-ck-inkSoft">
+          Buffet
+        </span>
+        <span className="text-[14px] font-medium leading-[20px] text-ck-ink">
+          On-site buffet is paused — CaterBox covers the same menus, packed per guest.
+        </span>
       </div>
-      {children}
     </section>
   );
 }
 
-function Why({ n, icon, title, body }: { n: number; icon: ReactNode; title: string; body: string }) {
+/* ── Why CaterKart ────────────────────────────────────── */
+
+/**
+ * Each icon ships with the size the frame draws it at.
+ *
+ * The exported SVGs are not square — 18x20, 20x20, 22x22, 16x20 — and Figma
+ * centres each at its natural size inside the 48px circle. Forcing them all
+ * into one square box either stretches them or letterboxes them smaller than
+ * the design, so the dimensions travel with the asset.
+ */
+const WHY = [
+  {
+    icon: whyFees, w: '18px', h: '20px',
+    title: 'No fees, either way',
+    body: '₹0 platform fee and ₹0 delivery fee on both. 5% GST shown on the bill and a proper tax invoice every time.',
+  },
+  {
+    icon: whyTiming, w: '20px', h: '20px',
+    title: 'Everything lands together',
+    body: 'Restaurants are fired at staggered times so they converge; CaterBox is delivered to your hour. One doorbell either way.',
+  },
+  {
+    icon: whyExtras, w: '22px', h: '22px',
+    title: 'More than the meal',
+    body: "Live counters, artists, photographers and décor attach to either order — they're ours, not the restaurant's.",
+  },
+  {
+    icon: whyVendors, w: '16px', h: '20px',
+    // Frame: "CaterBox is cooked in our own kitchen. Where we use vendors…".
+    // See the copy note at the top of this file.
+    title: 'People you can check',
+    body: 'Every CaterBox kitchen is hand-picked, FSSAI-licensed and carries ratings you can read before you order.',
+  },
+];
+
+function WhyCaterKart() {
   return (
-    <div className="wcard p-6">
-      <span className="grid h-11 w-11 place-items-center rounded-xl bg-orange-50 text-swiggy-orange mb-4">
-        {icon}
-      </span>
-      <h3 className="font-bold text-[15.5px] tracking-tight text-ink-primary mb-1.5">
-        {/* The number is presentational — the heading reads as a promise, not
-            as item n of four, and a screen reader announcing "1." adds nothing. */}
-        <span aria-hidden="true" className="text-ink-disabled">{n}. </span>
-        {title}
-      </h3>
-      <p className="text-[13.5px] leading-relaxed text-ink-secondary">{body}</p>
-    </div>
+    <section id="why" className="mx-auto max-w-[1152px] px-5 pt-16 md:px-6">
+      <div className="flex flex-col gap-1">
+        <span className="text-[10px] font-extrabold uppercase leading-[12px] tracking-[1.2px] text-ck-rust">
+          Why CaterKart
+        </span>
+        <h2 className="font-extrabold text-ck-inkMobile md:text-ck-inkSoft text-[28px] leading-[33px] tracking-[-0.7px] md:leading-[42px]">
+          True of whichever you pick
+        </h2>
+      </div>
+
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+        {WHY.map((w, i) => (
+          <article key={w.title} className="flex flex-col gap-4 rounded-[24px] bg-ck-peach p-6">
+            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-ck-peachDeep">
+              <img src={w.icon} alt="" style={{ width: w.w, height: w.h }} />
+            </span>
+            <div className="flex flex-col gap-2">
+              <h3 className="font-extrabold text-ck-inkMobile md:text-ck-ink text-[15.5px] leading-[20.15px] md:text-[18px] md:leading-[24px] md:tracking-[-0.18px]">
+                {/* Presentational: the heading is a promise, not item n of four. */}
+                <span aria-hidden="true">{i + 1}. </span>
+                {w.title}
+              </h3>
+              <p className="text-[14px] font-medium leading-[22.75px] text-ck-body">{w.body}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ── Track banner ─────────────────────────────────────── */
+
+function TrackBanner() {
+  return (
+    <section className="mx-auto max-w-[1152px] px-5 py-16 md:px-6">
+      <div className="relative flex flex-wrap items-center justify-between gap-6 overflow-hidden rounded-[32px] bg-gradient-to-r from-ck-orange via-ck-orange to-ck-orangeLift p-7 shadow-[0px_14px_40px_-6px_rgba(251,127,26,0.3)] md:p-10">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-10 top-1/2 size-72 -translate-y-1/2 rounded-full bg-white/15 blur-[64px]"
+        />
+        <div className="relative">
+          <h2 className="font-extrabold text-ck-inkSoft text-[21px] leading-[31.5px] tracking-[-0.5px] md:text-[28px] md:leading-[38px] md:tracking-[-0.7px]">
+            Already placed an order?
+          </h2>
+          <p className="mt-0.5 text-[14px] font-medium leading-[26px] text-ck-inkSoft md:text-[16px]">
+            Track it with the phone number you ordered on — no login required.
+          </p>
+        </div>
+        {/*
+          Goes to the phone-number lookup, not the account page: tracking is
+          the one job here a signed-out visitor can finish, and /orders would
+          bounce them to sign-in first.
+        */}
+        <Link
+          to="/caterbox/track"
+          className="group relative inline-flex items-center gap-2 rounded-full bg-ck-inkSoft px-8 py-4 text-[14px] font-extrabold text-white transition-transform active:scale-[0.99]"
+        >
+          Track my order
+          <img src={trackArrow} alt="" className="transition-transform group-hover:translate-x-0.5 w-[13.33px] h-[13.33px]" />
+        </Link>
+      </div>
+    </section>
   );
 }

@@ -107,10 +107,17 @@ export function SwiggyProvider({ children }: { children: ReactNode }) {
       if (err instanceof ApiError && err.needsSwiggyAuth) {
         setConnected(false); // genuinely expired — reconnect is the right answer
         setAddresses([]);
+      } else if (err instanceof ApiError && err.status === 429) {
+        /*
+          Swiggy is throttling us. This used to read "Retry in a moment",
+          which is the one thing that makes a rate limit worse — and the
+          API now says 429 explicitly, so there is no need to guess.
+        */
+        setError('Swiggy is limiting requests right now. It clears on its own.');
       } else {
         setError(
           err instanceof Error && /POSTing|fetch|network/i.test(err.message)
-            ? 'Swiggy did not respond just then. Retry in a moment.'
+            ? 'Swiggy did not answer.'
             : 'Could not load your Swiggy addresses.',
         );
       }

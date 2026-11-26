@@ -19,6 +19,142 @@ body {
 
 * { -webkit-tap-highlight-color: transparent; }
 
+/*
+  Icon normalisation, for every icon system in the app at once.
+
+  Four of them ship here — the custom set in components/icons/Icons.tsx,
+  react-icons across the CaterBox admin, a couple of @mui/icons-material, and
+  hand-written inline <svg>. Only the first can be fixed at its source, so the
+  two defects they ALL share are corrected here:
+
+    vertical-align  an inline <svg> sits on the text baseline, which leaves it
+                    a few px below the centre of the label beside it. This is
+                    why icons read as "not centred" next to text.
+    flex-shrink     an <svg> inside a flex row is a flex item, and the default
+                    `shrink: 1` lets a long label squeeze it — the glyph stops
+                    being square and the artwork distorts. It only ever applies
+                    when the svg IS a flex child, which is exactly the case we
+                    want to protect.
+
+  Width/height still come from each icon's own size prop, so this changes
+  alignment and never scale.
+*/
+svg {
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+/*
+  Honour the OS "reduce motion" setting.
+
+  The app leans on motion heavily — fade-ins, floats, shimmer, confetti, a
+  pulsing live dot — and none of it was gated. For a vestibular disorder that
+  is not a stylistic preference, it is a symptom trigger, and the setting
+  exists precisely so people do not have to avoid the product.
+
+  Motion is reduced to a near-instant step rather than removed outright, so
+  anything whose END STATE comes from an animation (`both`/`forwards` fills,
+  which several of ours use) still lands visible instead of staying stuck at
+  its starting opacity. Spinners opt out individually with
+  `motion-reduce:animate-none`, because a frozen spinner says nothing.
+*/
+/*
+  Skeleton loading surfaces.
+
+  `animate-pulse` blinks the whole block's opacity on and off, which reads as
+  something flickering rather than something arriving. A highlight travelling
+  across the surface instead gives the placeholder a light source — the block
+  sits still and the sheen moves over it, so a grid of cards reads as one
+  surface being lit rather than twenty things flashing independently.
+
+  `.skeleton-stagger > *` offsets each child so the sweep crosses the grid
+  rather than firing everywhere at once; that offset IS the parallax, and it
+  is what stops a loading grid looking like a strobe.
+*/
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--ck-bg-soft, #faf2ee);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.65) 50%,
+    transparent 100%
+  );
+  animation: skeleton-sweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes skeleton-sweep {
+  100% { transform: translateX(100%); }
+}
+
+/* Each card's sheen starts a beat after the one before it. */
+.skeleton-stagger > *:nth-child(2) .skeleton::after { animation-delay: 120ms; }
+.skeleton-stagger > *:nth-child(3) .skeleton::after { animation-delay: 240ms; }
+.skeleton-stagger > *:nth-child(4) .skeleton::after { animation-delay: 360ms; }
+.skeleton-stagger > *:nth-child(5) .skeleton::after { animation-delay: 480ms; }
+.skeleton-stagger > *:nth-child(6) .skeleton::after { animation-delay: 600ms; }
+
+/* A still placeholder is a perfectly good placeholder. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { display: none; }
+}
+
+/*
+  Press feedback, applied once instead of per button.
+
+  Every interactive control gets the same small, fast acknowledgement: a
+  settle on press, a quick colour transition otherwise. 110ms because a press
+  response has to feel like a consequence of the finger, not an animation
+  playing afterwards — anything slower reads as lag.
+
+  Scoped to the elements that are genuinely pressable, and it stands down for
+  anything disabled (nothing happened, so nothing should move) and for the
+  reduced-motion block below. Components that set their own `active:` scale
+  still win — this is the floor, not a ceiling.
+*/
+button:not(:disabled),
+[role='tab']:not([aria-disabled='true']),
+[role='button']:not([aria-disabled='true']),
+summary,
+a[href] {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    transform 110ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+button:not(:disabled):active,
+[role='tab']:not([aria-disabled='true']):active,
+[role='button']:not([aria-disabled='true']):active {
+  transform: scale(0.97);
+}
+
+/* A tab or option that becomes the selected one announces itself once. */
+[role='tab'][aria-selected='true'],
+[aria-pressed='true'],
+[data-state='active'] {
+  animation: pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @layer components {
   /* ── Unified buttons — shared by /create (personal) & /work (corporate).
      .wbtn/.wbtn-soft/.wbtn-ghost are aliases so no markup had to change. ── */
@@ -58,6 +194,22 @@ body {
   }
   .card-hover, .wcard-link {
     @apply hover:shadow-floating;
+  }
+
+  /*
+    The CaterKart card.
+
+    Deliberately separate from `.card`/`.wcard`, which the corporate console
+    and the Swiggy half share: those carry a cool border and a neutral shadow,
+    and warming them would restyle /work as a side effect. This is the warm
+    equivalent — the shadow had been inlined in four places before it earned a
+    name.
+  */
+  .ck-card {
+    @apply rounded-2xl bg-white shadow-[0_1px_2px_rgba(56,47,43,0.06)];
+  }
+  .ck-card-lifted {
+    @apply rounded-3xl bg-white shadow-[0_16px_48px_rgba(56,47,43,0.12)];
   }
 
   /* Co-brand badge */

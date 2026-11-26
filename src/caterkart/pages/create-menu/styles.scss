@@ -29,7 +29,7 @@ $radius-md: 10px;
   box-sizing: border-box;
   border-top-left-radius: 18px;
   border-top-right-radius: 18px;
-  box-shadow: 0 -8px 28px rgba(236, 67, 13, 0.22);
+  box-shadow: 0 -8px 28px rgba(249, 127, 26, 0.22);
   transition: transform 0.15s ease;
 
   .cmFooter__arrow { font-size: 13px; transition: transform 0.18s ease; }
@@ -100,7 +100,7 @@ $radius-md: 10px;
   &--accent {
     color: var(--ck-primary-dark, #c2350a);
     background: var(--ck-grad-soft, #fff3ec);
-    border-color: rgba(236, 67, 13, 0.18);
+    border-color: rgba(249, 127, 26, 0.18);
   }
 }
 
@@ -130,7 +130,7 @@ $radius-md: 10px;
   background: var(--ck-card, #fff);
   border: 1px solid var(--ck-line, #ededf2);
   border-radius: var(--ck-radius, 16px);
-  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   box-sizing: border-box;
 
   &__icon {
@@ -195,7 +195,7 @@ $radius-md: 10px;
     width: min(560px, calc(100% - 40px));
     bottom: 20px;
     border-radius: 18px;
-    box-shadow: var(--ck-shadow-pop, 0 16px 40px rgba(236, 67, 13, 0.18));
+    box-shadow: var(--ck-shadow-pop, 0 16px 40px rgba(249, 127, 26, 0.18));
   }
   .cmFooter:active { transform: translateX(-50%) translateY(1px); }
   .cmFooter.disabled,
@@ -224,15 +224,13 @@ $radius-md: 10px;
   .cmFooter { padding: 12px; font-size: 15px; }
 }
 
-/* Mobile: keep the page content off the screen edges (the customer shell is
-   full-bleed below 768px). Larger screens already sit in a padded column. */
-@media (max-width: 767px) {
-  .cmPage { padding: 0 14px; }
-}
+/* .cmPage is now the full-bleed #fff8f5 ground (Figma 1:2797) and must reach
+   the screen edges; the container inside it owns the horizontal padding at
+   every breakpoint, so the old mobile inset here would have gutters the band. */
 
 /* focus visibility */
 input:focus,
 button:focus {
-  outline: 3px solid rgba(236, 67, 13, 0.06);
+  outline: 3px solid rgba(249, 127, 26, 0.06);
   outline-offset: 2px;
 }

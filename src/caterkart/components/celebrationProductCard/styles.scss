@@ -1,7 +1,7 @@
 // component variables
-$product-bg-color: #f4f4f9;
+$product-bg-color: #fff8f5;
 $product-text-color: #000;
-$brand: #ec430d;
+$brand: var(--ck-primary);
 
 /* MOBILE-FIRST variables */
 :root {
@@ -32,7 +32,7 @@ $brand: #ec430d;
   background: var(--ck-card, #fff);
   border: 1.5px solid var(--ck-line, #ededf2);
   border-radius: var(--ck-radius, 16px);
-  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   font-family: var(--ck-font, "Fredoka", Arial, sans-serif);
   overflow: hidden;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -68,7 +68,7 @@ $brand: #ec430d;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: -0.1px;
-    box-shadow: 0 4px 12px rgba(20, 20, 35, 0.18);
+    box-shadow: 0 4px 12px rgba(56, 47, 43, 0.18);
     white-space: nowrap;
   }
 
@@ -266,12 +266,12 @@ $brand: #ec430d;
   background: var(--ck-card, #fff);
   border: 1.5px solid var(--ck-line, #ededf2);
   border-radius: var(--ck-radius, 16px);
-  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   overflow: hidden;
   cursor: pointer;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 
-  &:hover { border-color: #f3c4b3; box-shadow: var(--ck-shadow-md, 0 12px 32px rgba(20, 20, 35, 0.08)); }
+  &:hover { border-color: #f3c4b3; box-shadow: var(--ck-shadow-md, 0 12px 32px rgba(56, 47, 43, 0.08)); }
 }
 
 .sub-option-card-image {

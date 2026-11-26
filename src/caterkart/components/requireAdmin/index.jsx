@@ -1,22 +1,23 @@
 import Seo from "../../../components/Seo";
 import { Outlet } from "react-router-dom";
-import AdminHeader from "../adminHeader";
 import LoginForm from "../adminAuth/LoginForm";
 import { useAdminAuth } from "../adminAuth/context";
 import "./styles.scss";
 
 /**
- * Gate for all /admin routes. Verifies the phone is a registered admin (DB),
- * then a real OTP via SMS. Auth lives only in memory (refresh = re-login).
+ * Gate for all /admin routes. Authenticates with a phone number and a password
+ * (scrypt-hashed server-side) — not an OTP, because this console reads every
+ * order and vendor payout. Auth lives only in memory (refresh = re-login).
  * Both full admins and vendor-admins enter here; the UI is restricted by role.
  */
 export default function RequireAdmin() {
-  const { profile, setProfile, logout } = useAdminAuth();
+  const { profile, setProfile } = useAdminAuth();
 
   if (profile?.isAdmin) {
+    // No header here any more. The app's own header carries the admin nav —
+    // this used to render a second one directly beneath it.
     return (
       <div className="admin-shell">
-        <AdminHeader onLogout={logout} profile={profile} />
         <Outlet />
       </div>
     );

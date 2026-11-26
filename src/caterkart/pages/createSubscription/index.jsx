@@ -15,7 +15,7 @@ import { carrierSavingPerBox, CO_BRAND_PRICE, BIODEGRADABLE_PRICE } from "../../
 import { createSubscription } from "../../services/subscriptions";
 import { fetchCombos } from "../../services/combos";
 import { checkServiceability } from "../../services/pincodes";
-import { sendOTP, verifyOTP } from "../../services/otp";
+import { sendOTP, verifyOTP, isBypassed } from "../../services/otp";
 
 const MEALS = ["Breakfast", "Lunch/Dinner", "Snacks"];
 const BOXES = [3, 8]; // 5-item box paused for now — we serve 3 & 8
@@ -120,9 +120,32 @@ export default function CreateSubscriptionPage() {
 
   const carrierOff = carrierSavingPerBox(box); // ₹ off per box by size when reusable
   const cleanPhone = () => phone.replace(/\D/g, "").slice(-10);
-  const toggleCombo = (name) =>
+  /*
+    Clear a field's error as soon as it is edited.
+
+    Validation runs on submit and wrote the whole error object, but nothing
+    ever took an entry back out — so "Please enter your name." stayed on
+    screen under a filled-in name until the next submit, and the field kept
+    its red border while reading as valid. Every onChange below routes
+    through this; the identity check means an already-clean field does not
+    trigger a re-render on every keystroke.
+  */
+  const clearError = (field) =>
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: "" } : prev));
+
+  const toggleCombo = (name) => {
+    clearError("combos");
     setPreferredCombos((prev) =>
       prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]);
+  };
+
+  // The write itself, shared by the verified and the bypassed path.
+  const submitEnquiry = async () => {
+    await createSubscription(pendingRef.current);
+    setShowOtp(false);
+    setDone(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // Step 1 — validate, then send an OTP to the contact number.
   const requestOtp = async (e) => {
@@ -174,11 +197,16 @@ export default function CreateSubscriptionPage() {
 
     setSubmitting(true);
     try {
-      await sendOTP(cleanPhone());
+      const res = await sendOTP(cleanPhone());
+      // Bypassed server-side: no code is coming, so don't ask for one.
+      if (isBypassed(res)) {
+        await submitEnquiry();
+        return;
+      }
       setShowOtp(true);
     } catch (err) {
-      console.error("subscription OTP send failed", err);
-      setSubmitError(err?.response?.data?.message || err?.message || "Couldn't send OTP. Please try again.");
+      console.error("subscription submit failed", err);
+      setSubmitError(err?.response?.data?.message || err?.message || "Couldn't submit your enquiry. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -191,10 +219,7 @@ export default function CreateSubscriptionPage() {
     setSubmitError("");
     try {
       await verifyOTP(cleanPhone(), otp);
-      await createSubscription(pendingRef.current);
-      setShowOtp(false);
-      setDone(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      await submitEnquiry();
     } catch (err) {
       console.error("subscription verify/submit failed", err);
       setShowOtp(false);
@@ -209,21 +234,21 @@ export default function CreateSubscriptionPage() {
   /* ── Success ───────────────────────────────────────── */
   if (done) {
     return (
-      <div className="min-h-screen bg-surface-secondary">
+      <div className="min-h-screen bg-ck-cream">
         <Seo
           title="CaterBox Meal Box Subscription"
           description="Subscribe to CaterBox — fresh, chef-prepared meal boxes delivered on a schedule that suits you, in reusable carriers across Bangalore."
-          path="/caterbox-subscription"
+          path="/caterbox/subscription"
         />
         <div className="mx-auto grid min-h-[70vh] max-w-md place-items-center px-5 py-16">
-          <div className="wcard w-full p-7 text-center">
+          <div className="ck-card w-full p-7 text-center">
             <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-green-50 text-swiggy-green">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
             </span>
-            <h1 className="font-display text-[22px] font-black tracking-tight text-ink-primary">Request received</h1>
-            <p className="mt-2.5 text-[14.5px] leading-relaxed text-ink-secondary">
+            <h1 className="font-display text-[22px] font-black tracking-tight text-ck-planInk">Request received</h1>
+            <p className="mt-2.5 text-[14.5px] leading-relaxed text-ck-ocLabel">
               Thanks{firstName ? `, ${firstName}` : ""} — our team will call you on{" "}
-              <strong className="text-ink-primary">+91 {cleanPhone()}</strong> to confirm the plan
+              <strong className="text-ck-planInk">+91 {cleanPhone()}</strong> to confirm the plan
               and send a tailored quote.
             </p>
             <Link to="/" className="wbtn mt-6 w-full py-3.5 text-[15px]">Back to home</Link>
@@ -235,39 +260,39 @@ export default function CreateSubscriptionPage() {
 
   /* ── Form ──────────────────────────────────────────── */
   return (
-    <div className="min-h-screen bg-surface-secondary">
+    <div className="min-h-screen bg-ck-cream">
       <Seo
         title="CaterBox Meal Box Subscription"
         description="Subscribe to CaterBox — fresh, chef-prepared meal boxes delivered on a schedule that suits you, in reusable carriers across Bangalore."
-        path="/caterbox-subscription"
+        path="/caterbox/subscription"
         keywords="meal box subscription Bangalore, CaterBox, daily meal delivery, tiffin subscription Bengaluru"
       />
 
       {/* Inner page, arrived at from CaterBox — a back-link, not a hero. */}
-      <div className="sticky top-0 z-40 border-b border-line-subtle bg-white/90 backdrop-blur-xl">
+      <div className="sticky top-0 z-40 border-b border-ck-ocHair/60 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-5">
-          <Link to="/caterbox" className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink-secondary transition hover:text-swiggy-orange">
+          <Link to="/caterbox" className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ck-ocLabel transition hover:text-ck-planOrange">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
             CaterBox
           </Link>
-          <span className="text-line-default">/</span>
-          <span className="text-[13.5px] font-bold text-ink-primary">Subscription</span>
+          <span className="text-ck-ocHair">/</span>
+          <span className="text-[13.5px] font-bold text-ck-planInk">Subscription</span>
           <span className="chip chip-green ml-auto hidden sm:inline-flex">Weekly billing</span>
         </div>
       </div>
 
       <form onSubmit={requestOtp} className="mx-auto max-w-6xl px-4 pb-28 pt-7 sm:px-5 lg:pb-16">
         <header className="mb-7 max-w-2xl">
-          <h1 className="font-display text-[clamp(24px,5vw,34px)] font-black leading-[1.12] tracking-[-0.028em] text-ink-primary">
+          <h1 className="font-display text-[clamp(24px,5vw,34px)] font-black leading-[1.12] tracking-[-0.028em] text-ck-planInk">
             CaterBox subscription
           </h1>
-          <p className="mt-2.5 text-[15.5px] leading-relaxed text-ink-secondary">
+          <p className="mt-2.5 text-[15.5px] leading-relaxed text-ck-ocLabel">
             The same box on a regular schedule. Tell us a few details and we&rsquo;ll come back with
             a tailored quote at bulk pricing.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {[["💸", "Bulk pricing"], ["🗓️", "Weekly billing"], ["✋", "Cancel anytime"]].map(([i, t]) => (
-              <span key={t} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-semibold text-ink-secondary shadow-card">
+              <span key={t} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-semibold text-ck-ocLabel shadow-card">
                 <span aria-hidden="true">{i}</span> {t}
               </span>
             ))}
@@ -282,26 +307,29 @@ export default function CreateSubscriptionPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <SubField label="Name" required error={errors.contactName}>
                   <input className={subInput(errors.contactName)} placeholder="Full name"
-                    value={contactName} onChange={(e) => setContactName(e.target.value)} />
+                    value={contactName}
+                    onChange={(e) => { setContactName(e.target.value); clearError("contactName"); }} />
                 </SubField>
 
                 <SubField label="Phone" required error={errors.phone}>
-                  <div className={`flex items-stretch overflow-hidden rounded-xl border-[1.5px] bg-white transition focus-within:border-swiggy-orange ${errors.phone ? "border-swiggy-red" : "border-line-default"}`}>
-                    <span className="grid place-items-center border-r border-line-subtle bg-surface-secondary px-3 text-[14px] font-bold text-ink-secondary">+91</span>
+                  <div className={`flex items-stretch overflow-hidden rounded-xl border-[1.5px] bg-white transition focus-within:border-ck-planOrange ${errors.phone ? "border-swiggy-red" : "border-ck-ocHair"}`}>
+                    <span className="grid place-items-center border-r border-ck-ocHair/60 bg-ck-cream px-3 text-[14px] font-bold text-ck-ocLabel">+91</span>
                     <input type="tel" inputMode="numeric" maxLength={10} placeholder="10-digit mobile"
                       className="w-full bg-transparent px-3.5 py-3 text-[15px] tabular-nums outline-none"
-                      value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} />
+                      value={phone}
+                      onChange={(e) => { setPhone(e.target.value.replace(/\D/g, "").slice(0, 10)); clearError("phone"); }} />
                   </div>
                 </SubField>
 
                 <SubField label="Delivery pincode" required error={errors.pincode}>
                   <input type="tel" inputMode="numeric" maxLength={6} placeholder="560001"
                     className={`${subInput(errors.pincode)} tabular-nums`}
-                    value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+                    value={pincode}
+                    onChange={(e) => { setPincode(e.target.value.replace(/\D/g, "").slice(0, 6)); clearError("pincode"); }} />
                   <div className="mt-2 min-h-[18px] text-[12.5px]">
                     {pinCheck?.checking && (
-                      <span className="inline-flex items-center gap-1.5 text-ink-tertiary">
-                        <span className="h-3 w-3 animate-spin rounded-full border-2 border-line-default border-t-swiggy-orange" />
+                      <span className="inline-flex items-center gap-1.5 text-ck-vdNote">
+                        <span className="h-3 w-3 animate-spin rounded-full border-2 border-ck-ocHair border-t-swiggy-orange" />
                         Checking serviceability…
                       </span>
                     )}
@@ -341,7 +369,7 @@ export default function CreateSubscriptionPage() {
                   return (
                     <button key={b} type="button" aria-pressed={active} onClick={() => setBox(b)}
                       className={`relative flex items-center gap-3.5 rounded-xl border-2 p-3.5 text-left transition active:scale-[0.98] ${
-                        active ? "border-swiggy-orange bg-orange-50/60 shadow-pop" : "border-line-default bg-white hover:border-orange-200"
+                        active ? "border-ck-planOrange bg-orange-50/60 shadow-pop" : "border-ck-ocHair bg-white hover:border-orange-200"
                       }`}>
                       {!reusableCarrier && (
                         <span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-white">
@@ -351,10 +379,10 @@ export default function CreateSubscriptionPage() {
                         </span>
                       )}
                       <span className="min-w-0">
-                        <span className="block text-[14.5px] font-bold text-ink-primary">
+                        <span className="block text-[14.5px] font-bold text-ck-planInk">
                           {reusableCarrier ? `${b} items` : `${b}-item box`}
                         </span>
-                        <span className="block text-[12.5px] text-ink-tertiary">
+                        <span className="block text-[12.5px] text-ck-vdNote">
                           {b === 3 ? "Two mains and a side" : "A full spread per guest"}
                         </span>
                       </span>
@@ -375,20 +403,20 @@ export default function CreateSubscriptionPage() {
 
             {/* 3 — Combos */}
             <SubCard n={3} title="Combos you'd like" required id="subComboSection">
-              <p className="mb-4 text-[13px] leading-relaxed text-ink-secondary">
+              <p className="mb-4 text-[13px] leading-relaxed text-ck-ocLabel">
                 Pick the boxes you&rsquo;d like. This isn&rsquo;t final — our team will confirm with you,
                 then rotate through your favourites across deliveries.
                 {reusableCarrier && carrierOff > 0 && <strong className="text-swiggy-green"> ₹{carrierOff} off each with reusable carriers.</strong>}
-                {coBranded && <strong className="text-ink-primary"> +₹{CO_BRAND_PRICE}/box for customized packaging.</strong>}
-                {biodegradable && <strong className="text-ink-primary"> +₹{BIODEGRADABLE_PRICE}/box for biodegradable packaging.</strong>}
+                {coBranded && <strong className="text-ck-planInk"> +₹{CO_BRAND_PRICE}/box for customized packaging.</strong>}
+                {biodegradable && <strong className="text-ck-planInk"> +₹{BIODEGRADABLE_PRICE}/box for biodegradable packaging.</strong>}
               </p>
 
               {combosLoading ? (
                 <div className="flex flex-col gap-2.5">
-                  {[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-xl bg-surface-tertiary" />)}
+                  {[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-xl bg-ck-planWell" />)}
                 </div>
               ) : combos.length === 0 ? (
-                <div className="rounded-xl border border-line-default bg-surface-secondary px-4 py-3.5 text-[13.5px] text-ink-secondary">
+                <div className="rounded-xl border border-ck-ocHair bg-ck-cream px-4 py-3.5 text-[13.5px] text-ck-ocLabel">
                   No combos to show for {meal || "this meal"}{box ? ` · ${box}-item box` : ""} yet.
                   You can continue and we&rsquo;ll suggest options.
                 </div>
@@ -402,15 +430,15 @@ export default function CreateSubscriptionPage() {
                     return (
                       <button key={c._id || name} type="button" aria-pressed={active} onClick={() => toggleCombo(name)}
                         className={`relative rounded-xl border-2 p-3.5 text-left transition active:scale-[0.99] ${
-                          active ? "border-swiggy-orange bg-orange-50/60 shadow-pop" : "border-line-default bg-white hover:border-orange-200"
+                          active ? "border-ck-planOrange bg-orange-50/60 shadow-pop" : "border-ck-ocHair bg-white hover:border-orange-200"
                         }`}>
                         <span className="flex items-start justify-between gap-2">
-                          <span className="text-[14px] font-bold leading-snug text-ink-primary">{name}</span>
+                          <span className="text-[14px] font-bold leading-snug text-ck-planInk">{name}</span>
                           {c.price ? (
-                            <span className="shrink-0 text-[13.5px] font-bold tabular-nums text-ink-primary">
+                            <span className="shrink-0 text-[13.5px] font-bold tabular-nums text-ck-planInk">
                               {reusableCarrier && carrierOff > 0 ? (
                                 <>
-                                  <s className="mr-1 font-medium text-ink-disabled">₹{c.price}</s>
+                                  <s className="mr-1 font-medium text-ck-vdNote/60">₹{c.price}</s>
                                   <span className="text-swiggy-green">₹{Math.max(0, c.price - carrierOff)}</span>
                                 </>
                               ) : coBranded ? `₹${c.price + CO_BRAND_PRICE}`
@@ -419,16 +447,16 @@ export default function CreateSubscriptionPage() {
                             </span>
                           ) : null}
                         </span>
-                        <span className="mt-1 block text-[12px] text-ink-tertiary">
+                        <span className="mt-1 block text-[12px] text-ck-vdNote">
                           {[c.boxType ? `${c.boxType}-item box` : "", c.mealSlot, c.vendor].filter(Boolean).join(" · ")}
                         </span>
                         {dishes.length > 0 && (
-                          <span className="mt-1.5 block text-[12.5px] leading-snug text-ink-secondary">
+                          <span className="mt-1.5 block text-[12.5px] leading-snug text-ck-ocLabel">
                             {dishes.slice(0, 5).join(", ")}{dishes.length > 5 ? ` +${dishes.length - 5} more` : ""}
                           </span>
                         )}
                         {extras.length > 0 && (
-                          <span className="mt-1 block text-[12px] text-ink-tertiary">Includes: {extras.slice(0, 4).join(", ")}</span>
+                          <span className="mt-1 block text-[12px] text-ck-vdNote">Includes: {extras.slice(0, 4).join(", ")}</span>
                         )}
                         {active && <SubTick className="absolute -right-1.5 -top-1.5" />}
                       </button>
@@ -467,7 +495,8 @@ export default function CreateSubscriptionPage() {
                   hint={`Earliest is ${fmtDate(minStartDate)} — we need ~1 week to schedule.`}
                 >
                   <input type="date" min={minStartDate} className={subInput(errors.startDate)}
-                    value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                    value={startDate}
+                    onChange={(e) => { setStartDate(e.target.value); clearError("startDate"); clearError("endDate"); }} />
                 </SubField>
 
                 <SubField
@@ -475,11 +504,12 @@ export default function CreateSubscriptionPage() {
                   hint={ongoing ? "Leave blank — runs until you cancel." : "Plan ends on this date."}
                 >
                   <input type="date" min={startDate || minStartDate} className={subInput(errors.endDate)}
-                    value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                    value={endDate}
+                    onChange={(e) => { setEndDate(e.target.value); clearError("endDate"); }} />
                 </SubField>
               </div>
 
-              <p className="mt-4 rounded-xl bg-surface-secondary px-4 py-3 text-[12.5px] leading-relaxed text-ink-secondary">
+              <p className="mt-4 rounded-xl bg-ck-cream px-4 py-3 text-[12.5px] leading-relaxed text-ck-ocLabel">
                 Billed weekly — one invoice per week.{" "}
                 {ongoing ? "No end date: it continues until you cancel." : "Runs from the start until the end date you picked."}
               </p>
@@ -495,8 +525,8 @@ export default function CreateSubscriptionPage() {
 
           {/* Summary rail */}
           <aside className="lg:sticky lg:top-20">
-            <div className="wcard p-5">
-              <div className="mb-4 font-display text-[17px] font-bold tracking-tight text-ink-primary">
+            <div className="ck-card p-5">
+              <div className="mb-4 font-display text-[17px] font-bold tracking-tight text-ck-planInk">
                 Your plan
               </div>
               <dl className="flex flex-col gap-2.5 text-[13.5px]">
@@ -517,21 +547,21 @@ export default function CreateSubscriptionPage() {
               )}
 
               <button type="submit" disabled={submitting} className="wbtn mt-5 hidden w-full py-3.5 text-[15px] lg:flex">
-                {submitting ? "Sending OTP…" : "Get quote"}
+                {submitting ? "Submitting…" : "Get quote"}
               </button>
-              <p className="mt-3 text-center text-[12px] leading-relaxed text-ink-tertiary">
-                No payment now — we verify your number with an OTP, then send a tailored quote.
+              <p className="mt-3 text-center text-[12px] leading-relaxed text-ck-vdNote">
+                No payment now — we'll review your request and send a tailored quote.
               </p>
             </div>
           </aside>
         </div>
 
         {/* Docked action bar — the rail is far below the form on a phone. */}
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line-subtle bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ck-ocHair/60 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
           <div className="mx-auto flex max-w-6xl items-center gap-3">
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-bold text-ink-primary">{meal} · {box} items</div>
-              <div className="truncate text-[12px] text-ink-tertiary">
+              <div className="truncate text-[13px] font-bold text-ck-planInk">{meal} · {box} items</div>
+              <div className="truncate text-[12px] text-ck-vdNote">
                 {FREQUENCIES.find((f) => f.id === frequency)?.label}
                 {startDate ? ` · from ${fmtDate(startDate)}` : ""}
               </div>
@@ -557,18 +587,18 @@ export default function CreateSubscriptionPage() {
 /* ── pieces ───────────────────────────────────────────── */
 
 const subInput = (err) =>
-  `w-full rounded-xl border-[1.5px] bg-white px-3.5 py-3 text-[15px] text-ink-primary outline-none transition ${
-    err ? "border-swiggy-red" : "border-line-default focus:border-swiggy-orange"
+  `w-full rounded-xl border-[1.5px] bg-white px-3.5 py-3 text-[15px] text-ck-planInk outline-none transition ${
+    err ? "border-swiggy-red" : "border-ck-ocHair focus:border-ck-planOrange"
   }`;
 
 function SubCard({ n, title, required, optional, id, children }) {
   return (
-    <section id={id} className="wcard p-5 sm:p-6">
+    <section id={id} className="ck-card p-5 sm:p-6">
       <div className="mb-4 flex items-center gap-3">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-swiggy-orange text-[12.5px] font-bold text-white">
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ck-planOrange text-[12.5px] font-bold text-white">
           {n}
         </span>
-        <h2 className="font-display text-[16.5px] font-bold tracking-tight text-ink-primary">
+        <h2 className="font-display text-[16.5px] font-bold tracking-tight text-ck-planInk">
           {title}{required && <span className="ml-1 text-swiggy-red">*</span>}
         </h2>
         {optional && <span className="chip">Optional</span>}
@@ -579,21 +609,21 @@ function SubCard({ n, title, required, optional, id, children }) {
 }
 
 function SubLabel({ children }) {
-  return <span className="mb-2 block text-[12.5px] font-semibold text-ink-secondary">{children}</span>;
+  return <span className="mb-2 block text-[12.5px] font-semibold text-ck-ocLabel">{children}</span>;
 }
 
 function SubField({ label, required, optional, hint, error, className = "", children }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1.5 block text-[12.5px] font-semibold text-ink-secondary">
+      <span className="mb-1.5 block text-[12.5px] font-semibold text-ck-ocLabel">
         {label}
         {required && <span className="ml-0.5 text-swiggy-red">*</span>}
-        {optional && <span className="ml-1 font-medium text-ink-disabled">(optional)</span>}
+        {optional && <span className="ml-1 font-medium text-ck-vdNote/60">(optional)</span>}
       </span>
       {children}
       {error
         ? <span className="mt-1.5 block text-[12px] font-medium text-swiggy-red">{error}</span>
-        : hint ? <span className="mt-1.5 block text-[12px] text-ink-tertiary">{hint}</span> : null}
+        : hint ? <span className="mt-1.5 block text-[12px] text-ck-vdNote">{hint}</span> : null}
     </label>
   );
 }
@@ -602,8 +632,8 @@ function SubChip({ on, onClick, children }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
       className={`rounded-full border-[1.5px] px-4 py-2.5 text-[14px] transition active:scale-[0.96] ${
-        on ? "border-swiggy-orange bg-orange-50 font-bold text-swiggy-orange"
-           : "border-line-default font-medium text-ink-secondary hover:border-orange-200 hover:text-ink-primary"
+        on ? "border-ck-planOrange bg-orange-50 font-bold text-ck-planOrange"
+           : "border-ck-ocHair font-medium text-ck-ocLabel hover:border-orange-200 hover:text-ck-planInk"
       }`}>
       {children}
     </button>
@@ -612,7 +642,7 @@ function SubChip({ on, onClick, children }) {
 
 function SubTick({ className = "" }) {
   return (
-    <span className={`grid h-5 w-5 place-items-center rounded-full bg-swiggy-orange text-white ${className}`}>
+    <span className={`grid h-5 w-5 place-items-center rounded-full bg-ck-planOrange text-white ${className}`}>
       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
     </span>
   );
@@ -621,8 +651,8 @@ function SubTick({ className = "" }) {
 function SubRow({ k, v }) {
   return (
     <div className="flex items-baseline gap-3">
-      <dt className="text-ink-tertiary">{k}</dt>
-      <dd className="ml-auto text-right font-semibold text-ink-primary">{v}</dd>
+      <dt className="text-ck-vdNote">{k}</dt>
+      <dd className="ml-auto text-right font-semibold text-ck-planInk">{v}</dd>
     </div>
   );
 }

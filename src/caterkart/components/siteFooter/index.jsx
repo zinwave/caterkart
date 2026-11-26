@@ -25,7 +25,7 @@ export default function SiteFooter() {
             <Link to="/contact">Contact us</Link>
             {/* Hiring is run by the parent company, so this leaves the app. */}
             <a href={COMPANY.careersUrl} target="_blank" rel="noreferrer">Careers</a>
-            <Link to="/track-order">Track order</Link>
+            <Link to="/caterbox/track">Track order</Link>
             <a href={WHATSAPP_URL} target="_blank" rel="noreferrer">WhatsApp us</a>
             <a href={`tel:${PHONE}`}>Call us</a>
           </nav>

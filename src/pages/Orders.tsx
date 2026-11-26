@@ -106,7 +106,7 @@ export default function Orders() {
             className="btn-ghost text-sm disabled:opacity-40"
             aria-label="Refresh orders"
           >
-            <IconRefresh size={15} className={loading ? 'animate-spin-slow' : ''} /> Refresh
+            <IconRefresh size={15} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} /> Refresh
           </button>
           <Link to="/create" className="btn-primary text-sm">+ New celebration</Link>
         </div>

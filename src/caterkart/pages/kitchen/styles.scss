@@ -57,13 +57,13 @@
     background: var(--ck-card, #fff);
     border: 1px solid var(--ck-line, #ededf2);
     border-radius: var(--ck-radius, 16px);
-    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
     overflow: hidden;
     transition: transform 0.16s ease, box-shadow 0.16s ease;
 
     &:hover {
       transform: translateY(-3px);
-      box-shadow: 0 16px 36px rgba(20, 20, 35, 0.12);
+      box-shadow: 0 16px 36px rgba(56, 47, 43, 0.12);
     }
   }
 
@@ -83,6 +83,44 @@
   }
 
   &__card:hover &__media img { transform: scale(1.05); }
+
+  /* Shown when assets/kitchen is still empty. Same centred measure as the
+     hero above it, so the page reads as finished rather than truncated. */
+  &__empty {
+    margin: 26px auto 0;
+    max-width: 560px;
+    padding: 34px 26px;
+    text-align: center;
+    background: var(--ck-card, #fff);
+    border: 1.5px dashed var(--ck-line, #ededf2);
+    border-radius: var(--ck-radius-lg, 22px);
+  }
+  &__emptyTitle {
+    margin: 0;
+    font-family: var(--ck-display, "Fredoka", sans-serif);
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--ck-ink, #16161a);
+  }
+  &__emptyBody {
+    margin: 10px auto 0;
+    max-width: 440px;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--ck-ink-soft, #6b6b76);
+    text-wrap: balance;
+  }
+  &__emptyCta {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 18px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ck-primary, #ec430d);
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
 
   &__caption {
     padding: 14px 16px;

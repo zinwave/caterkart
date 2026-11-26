@@ -23,7 +23,7 @@
   background: var(--ck-card, #fff);
   border: 1.5px solid var(--ck-line, #ededf2);
   border-radius: var(--ck-radius-lg, 22px);
-  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   padding: 24px 22px;
   margin-top: 8px;
 
@@ -50,7 +50,7 @@
   overflow: hidden;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
-  &:focus-within { border-color: var(--ck-primary, #ec430d); box-shadow: 0 0 0 3px rgba(236, 67, 13, 0.12); }
+  &:focus-within { border-color: var(--ck-primary, #ec430d); box-shadow: 0 0 0 3px rgba(249, 127, 26, 0.12); }
 
   .to-cc {
     padding: 12px;
@@ -87,7 +87,7 @@
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
-  &:focus { border-color: var(--ck-primary, #ec430d); box-shadow: 0 0 0 3px rgba(236, 67, 13, 0.12); }
+  &:focus { border-color: var(--ck-primary, #ec430d); box-shadow: 0 0 0 3px rgba(249, 127, 26, 0.12); }
 }
 
 .to-error {
@@ -109,7 +109,7 @@
   font-weight: 700;
   font-size: 15px;
   cursor: pointer;
-  box-shadow: var(--ck-shadow-pop, 0 16px 40px rgba(236, 67, 13, 0.18));
+  box-shadow: var(--ck-shadow-pop, 0 16px 40px rgba(249, 127, 26, 0.18));
   transition: filter 0.15s ease, transform 0.1s ease;
 
   &:hover:not(:disabled) { filter: brightness(1.03); }
@@ -154,10 +154,10 @@
   background: var(--ck-card, #fff);
   border: 1.5px solid var(--ck-line, #ededf2);
   border-radius: var(--ck-radius, 16px);
-  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   overflow: hidden;
 
-  &.is-open { border-color: rgba(236, 67, 13, 0.35); }
+  &.is-open { border-color: rgba(249, 127, 26, 0.35); }
 
   &__head {
     display: flex;
@@ -190,7 +190,7 @@
     text-transform: capitalize;
     color: var(--ck-primary-dark, #c2350a);
     background: var(--ck-grad-soft, #fff3ec);
-    border: 1px solid rgba(236, 67, 13, 0.25);
+    border: 1px solid rgba(249, 127, 26, 0.25);
     padding: 2px 9px;
     border-radius: 999px;
     vertical-align: middle;
@@ -331,7 +331,7 @@
     place-items: center;
     border-radius: 50%;
     background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
-    color: #fff;
+    color: var(--ck-on-primary);
     font-family: var(--ck-display, "Fredoka", sans-serif);
     font-weight: 700;
     font-size: 17px;
@@ -353,7 +353,7 @@
   font-weight: 700;
   font-size: 13px;
   text-decoration: none;
-  box-shadow: var(--ck-shadow-pop, 0 16px 40px rgba(236, 67, 13, 0.18));
+  box-shadow: var(--ck-shadow-pop, 0 16px 40px rgba(249, 127, 26, 0.18));
 
   svg { font-size: 12px; }
   &:active { transform: translateY(1px); }
@@ -405,7 +405,7 @@
   font-weight: 700;
   font-size: 13.5px;
   cursor: pointer;
-  box-shadow: 0 8px 18px rgba(236, 67, 13, 0.22);
+  box-shadow: 0 8px 18px rgba(249, 127, 26, 0.22);
   transition: filter 0.15s ease;
   &:hover:not(:disabled) { filter: brightness(1.04); }
   &:disabled { opacity: 0.6; cursor: not-allowed; }

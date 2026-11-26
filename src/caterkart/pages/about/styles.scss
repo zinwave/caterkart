@@ -73,7 +73,7 @@
     background: var(--ck-card, #fff);
     border: 1px solid var(--ck-line, #ededf2);
     border-radius: var(--ck-radius, 16px);
-    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   }
   &__cardIcon {
     width: 46px; height: 46px;
@@ -99,7 +99,7 @@
     background: var(--ck-card, #fff);
     border: 1px solid var(--ck-line, #ededf2);
     border-radius: var(--ck-radius, 16px);
-    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+    box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   }
   &__stepNo {
     flex: 0 0 auto;
@@ -107,10 +107,10 @@
     display: grid; place-items: center;
     border-radius: 50%;
     background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
-    color: #fff;
+    color: var(--ck-on-primary);
     font-family: var(--ck-display, "Fredoka", sans-serif);
     font-weight: 700;
-    box-shadow: 0 0 0 4px rgba(236, 67, 13, 0.1);
+    box-shadow: 0 0 0 4px rgba(249, 127, 26, 0.1);
   }
   &__stepTitle { font-family: var(--ck-display, "Fredoka", sans-serif); font-weight: 600; font-size: 16px; margin-bottom: 3px; }
 
@@ -150,9 +150,9 @@
     border-radius: var(--ck-radius-lg, 22px);
     background:
       radial-gradient(120% 160% at 0% 0%, rgba(255, 255, 255, 0.25), transparent 45%),
-      linear-gradient(135deg, #ff8a4c 0%, #ec430d 60%, #cf3a0b 100%);
-    color: #fff;
-    box-shadow: 0 16px 40px rgba(236, 67, 13, 0.26);
+      linear-gradient(135deg, #ff8a4c 0%, var(--ck-primary) 60%, #cf3a0b 100%);
+    color: var(--ck-on-primary);
+    box-shadow: 0 16px 40px rgba(249, 127, 26, 0.26);
   }
   &__ctaTitle { font-family: var(--ck-display, "Fredoka", sans-serif); font-weight: 700; font-size: 20px; }
   &__ctaSub { margin: 4px 0 0; font-size: 13.5px; color: rgba(255, 255, 255, 0.9); }

@@ -18,9 +18,26 @@ different people against different systems.
 | Surface | Credential | Carried in |
 |---|---|---|
 | `/api/celebrations/*`, `/api/swiggy/*` | Swiggy OAuth 2.1 + PKCE | `ck_session` cookie — `httpOnly`, `Secure`, `SameSite=Lax`, HMAC-signed |
-| `/api/ck/*` (CaterBox) | Phone + OTP (Twilio Verify) | Bearer JWT in `Authorization` |
+| `/api/ck/*` (CaterBox customers) | Phone + OTP (MSG91) | Bearer JWT in `Authorization` |
+| `/api/ck/staff/*` (admin & vendor console) | Phone + password, scrypt-hashed | Bearer JWT in `Authorization` |
 | `/api/invites/:token/*` | A 144-bit invite token | The URL path |
 | `/api/ck/payments/webhook` | HMAC-SHA256 over the raw body | `x-razorpay-signature` |
+
+### While `OTP_BYPASS` is set
+
+Phone verification is switched off during MSG91 and DLT onboarding: no code is
+sent and any code is accepted, so a caller can claim any phone number. Two
+things keep that from being an admin takeover, and both are enforced in code
+rather than by convention:
+
+- `OTPController.issueToken` pins tokens minted through the OTP flow to customer
+  claims — `isAdmin` is never set from an unverified number, even one that is a
+  registered admin (and one admin number is a constant in `admins.service.ts`).
+- Staff authenticate only at `/api/ck/staff/login`, against a scrypt hash. That
+  path ignores the bypass entirely.
+
+The bypass is reported as a warning on every boot, by both `validateEnvironment`
+and `OTPService`, so it cannot be left on unnoticed.
 
 Swiggy access and refresh tokens **never reach the browser**. They are
 encrypted at rest with AES-256-GCM (`CryptoService`) and decrypted only inside

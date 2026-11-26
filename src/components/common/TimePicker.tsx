@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Popover, FieldTrigger } from './Popover';
+import { Popover, FieldTrigger, FieldVariant } from './Popover';
 import { IconClock } from '../icons/Icons';
 
 /** "20:30" → { h: 8, m: 30, pm: true } */
@@ -40,11 +40,14 @@ export default function TimePicker({
   onChange,
   disabled,
   className,
+  variant,
 }: {
   value: string;
   onChange: (v: string) => void;
   disabled?: boolean;
   className?: string;
+  /** `soft` is the planning-flow field; see FieldTrigger. */
+  variant?: FieldVariant;
 }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -61,6 +64,7 @@ export default function TimePicker({
         open={open}
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
+        variant={variant}
       />
 
       <Popover

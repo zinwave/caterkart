@@ -204,9 +204,9 @@ const ProductCard = ({
   const renderSubOptionsModal = () => {
     if (!showSubOptions) return null;
     return (
-      <div className="sub-options-modal-backdrop" onClick={handleCancel}>
+      <div className="sub-options-modal-backdrop animate-fade-in" onClick={handleCancel}>
         <div
-          className="sub-options-panel modal"
+          className="sub-options-panel modal animate-pop"
           role="dialog"
           aria-modal="true"
           onClick={(e) => e.stopPropagation()}

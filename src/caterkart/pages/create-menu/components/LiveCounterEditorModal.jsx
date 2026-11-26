@@ -212,8 +212,8 @@ const LiveCounterEditorModal = ({ product, guests, onSave, onCancel }) => {
   const plates = Number(state.plates) || 0;
 
   return (
-    <div className="lcmBackdrop" role="dialog" aria-modal="true" onClick={onCancel}>
-      <div className="lcmModal" onClick={(e) => e.stopPropagation()}>
+    <div className="lcmBackdrop animate-fade-in" role="dialog" aria-modal="true" onClick={onCancel}>
+      <div className="lcmModal animate-pop" onClick={(e) => e.stopPropagation()}>
         <header className="lcmHead">
           <div className="lcmHead__text">
             <h3 className="lcmHead__title">{product.title}</h3>

@@ -1,14 +1,17 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import '../inventory.scss';
 import '../vendors/styles.scss';
-import { FaRegTrashAlt, FaUserShield, FaTimes } from 'react-icons/fa';
+import { FaRegTrashAlt, FaUserShield, FaTimes, FaKey } from 'react-icons/fa';
 import { fetchAdmins, createAdmin, deleteAdmin } from '../../../services/admins';
+import { setStaffPassword } from '../../../services/staffAuth';
 
 export default function AdminSettingsPage() {
   const [admins, setAdmins] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [form, setForm] = useState({ name: '', phone: '' });
+  const [form, setForm] = useState({ name: '', phone: '', password: '' });
+  // Resetting an existing admin's password: { phone, name, value }
+  const [reset, setReset] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
 
   const load = useCallback(async () => {
@@ -30,13 +33,31 @@ export default function AdminSettingsPage() {
     e.preventDefault();
     const phone = (form.phone || '').replace(/\D/g, '');
     if (phone.length !== 10) { alert('Enter a valid 10-digit phone number'); return; }
+    if (form.password.length < 10) { alert('Set a password of at least 10 characters'); return; }
     setBusy(true);
     try {
+      // Two calls on purpose: the admin record and the credential are separate
+      // concerns server-side, and an admin created without a password could not
+      // sign in at all now that the console is password-gated.
       await createAdmin({ name: form.name.trim(), phone });
-      setForm({ name: '', phone: '' });
+      await setStaffPassword(phone, form.password);
+      setForm({ name: '', phone: '', password: '' });
       await load();
     } catch (err) {
       alert(err?.response?.data?.message || 'Failed to add admin');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveReset = async () => {
+    if (!reset || reset.value.length < 10) { alert('Set a password of at least 10 characters'); return; }
+    setBusy(true);
+    try {
+      await setStaffPassword(reset.phone, reset.value);
+      setReset(null);
+    } catch (err) {
+      alert(err?.response?.data?.message || 'Failed to change the password');
     } finally {
       setBusy(false);
     }
@@ -71,7 +92,7 @@ export default function AdminSettingsPage() {
           <span className="adminAdd__icon" aria-hidden="true"><FaUserShield /></span>
           <div>
             <div className="adminAdd__title">Add an admin</div>
-            <p className="adminAdd__hint">They'll sign in securely with a one-time password sent to their phone.</p>
+            <p className="adminAdd__hint">They sign in with this phone number and password. Share the password with them directly — it is never shown again.</p>
           </div>
         </div>
 
@@ -99,6 +120,16 @@ export default function AdminSettingsPage() {
               />
             </div>
           </label>
+          <label className="adminField">
+            <div className="adminField__label">Password <span className="fi-label-note">min 10 characters</span></div>
+            <input
+              type="text"
+              autoComplete="new-password"
+              placeholder="Password for this admin"
+              value={form.password}
+              onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+            />
+          </label>
         </div>
 
         <button type="submit" className="fi-btn fi-btn-primary adminAdd__btn" disabled={busy}>+ Add admin</button>
@@ -119,13 +150,21 @@ export default function AdminSettingsPage() {
                   </div>
                   <div className="vendorRow__meta">+91 {a.phone}</div>
                 </div>
-                {!a.core && (
-                  <div className="fi-actions">
+                <div className="fi-actions">
+                  <button
+                    className="iconButton"
+                    aria-label={`Change password for ${a.name || a.phone}`}
+                    title="Change password"
+                    onClick={() => setReset({ phone: a.phone, name: a.name, value: '' })}
+                  >
+                    <FaKey />
+                  </button>
+                  {!a.core && (
                     <button className="iconButton iconButton--danger" aria-label="Remove" onClick={() => setConfirmDelete(a)}>
                       <FaRegTrashAlt />
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -140,6 +179,39 @@ export default function AdminSettingsPage() {
             <div className="fi-modal-footer">
               <button className="fi-btn" onClick={() => setConfirmDelete(null)}>Cancel</button>
               <button className="fi-btn fi-btn-delete" onClick={() => remove(confirmDelete._id)} disabled={busy}>Remove</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {reset && (
+        <div className="fi-modal-overlay">
+          <div className="fi-modal">
+            <div className="fi-modal-header">
+              <h3>Change password</h3>
+              <button className="fi-close-btn" onClick={() => setReset(null)}><FaTimes /></button>
+            </div>
+            <div className="fi-modal-body">
+              <p>
+                Set a new password for <strong>{reset.name || 'this admin'}</strong> (+91 {reset.phone}).
+                Share it with them directly — it cannot be read back afterwards.
+              </p>
+              <label className="adminField">
+                <div className="adminField__label">New password <span className="fi-label-note">min 10 characters</span></div>
+                <input
+                  type="text"
+                  autoComplete="new-password"
+                  placeholder="New password"
+                  value={reset.value}
+                  autoFocus
+                  onChange={(e) => setReset((r) => ({ ...r, value: e.target.value }))}
+                  onKeyDown={(e) => e.key === 'Enter' && saveReset()}
+                />
+              </label>
+            </div>
+            <div className="fi-modal-footer">
+              <button className="fi-btn" onClick={() => setReset(null)}>Cancel</button>
+              <button className="fi-btn fi-btn-primary" onClick={saveReset} disabled={busy}>Save password</button>
             </div>
           </div>
         </div>

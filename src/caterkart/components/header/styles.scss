@@ -5,8 +5,8 @@
     left: 0;
     top: 0;
     z-index: 100;
-    background: linear-gradient(135deg, #ff7a45 0%, #ec430d 58%, #e23f0b 100%);
-    box-shadow: 0 2px 18px rgba(236, 67, 13, 0.3);
+    background: linear-gradient(135deg, var(--ck-primary-2) 0%, var(--ck-primary) 58%, #e23f0b 100%);
+    box-shadow: 0 2px 18px rgba(249, 127, 26, 0.3);
 
     /* subtle bottom hairline for crispness */
     &::after {

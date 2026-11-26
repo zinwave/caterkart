@@ -28,12 +28,49 @@ import type {
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string) || 'http://localhost:4000';
 
+/**
+ * GET requests currently in flight, keyed by URL.
+ *
+ * StrictMode mounts every component twice in development, so each fetching
+ * effect fires twice and the network tab shows every call doubled. The fix is
+ * NOT to drop StrictMode — the double invoke is there to surface effects that
+ * are not safe to run twice, and removing it would hide that class of bug
+ * while changing nothing in production.
+ *
+ * Instead, concurrent identical GETs share one request. That is honest in
+ * production too: two components asking for the same thing at the same moment
+ * is one question, and these answers are a round trip to Swiggy behind our API.
+ *
+ * Only GETs, and only while in flight — there is no TTL, so nothing is ever
+ * served stale. Writes are never shared: two deliberate POSTs are two
+ * intentions, and collapsing them would lose one.
+ */
+const inFlight = new Map<string, Promise<unknown>>();
+
 // Identity travels in an httpOnly session cookie set by the Swiggy OAuth
 // callback, so `credentials: 'include'` below is the whole mechanism. This used
 // to send an `x-user-id` header the client chose for itself, which let any
 // caller name someone else's account and spend their Swiggy grant.
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}/api${path}`, {
+  const method = (init?.method ?? 'GET').toUpperCase();
+  const url = `${API_BASE}/api${path}`;
+
+  if (method !== 'GET') return send<T>(url, init);
+
+  const joined = inFlight.get(url);
+  if (joined) {
+    // A later caller must not be handed the same object the first one is about
+    // to put into state — one mutating it would silently change the other's.
+    return (joined as Promise<T>).then(copyOf);
+  }
+
+  const run = send<T>(url, init).finally(() => inFlight.delete(url));
+  inFlight.set(url, run);
+  return run;
+}
+
+async function send<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
     ...init,
     headers: {
       'content-type': 'application/json',
@@ -46,6 +83,16 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(res.status, body || res.statusText);
   }
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+}
+
+/** A defensive copy for callers that joined an in-flight request. */
+function copyOf<T>(value: T): T {
+  if (value === null || typeof value !== 'object') return value;
+  try {
+    return structuredClone(value);
+  } catch {
+    return value; // non-cloneable payloads are shared, as they were before
+  }
 }
 
 export class ApiError extends Error {

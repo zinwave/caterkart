@@ -17,6 +17,7 @@ import {
   IconTruck, IconBolt, IconUsers, IconTag, IconGift, IconArrowRight, IconWallet,
 } from '../components/icons/Icons';
 import { BEFORE_CONFIRM, SHOW_INSTAMART_STEP } from '../config/features';
+import Spinner from '../components/Spinner';
 
 /**
  * Swiggy's OWN restriction, quoted from the place_food_order tool description:
@@ -449,7 +450,7 @@ export default function Confirm() {
                 </div>
                 {pricing && (
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-tertiary shrink-0">
-                    <span className="w-3.5 h-3.5 rounded-full border-2 border-line-default border-t-swiggy-orange animate-spin-slow" />
+                    <Spinner size={12} />
                     Pricing…
                   </span>
                 )}
@@ -936,7 +937,7 @@ function PlacingOverlay({
 
           {placing && !holding && (
             <div className="flex items-center justify-center gap-2 text-[12px] font-semibold text-ink-tertiary py-2">
-              <span className="w-4 h-4 rounded-full border-2 border-line-default border-t-swiggy-orange animate-spin-slow" />
+              <Spinner />
               Placing {count} order{count === 1 ? '' : 's'}…
             </div>
           )}
@@ -1006,7 +1007,7 @@ function PlacingOverlay({
 
           {results?.some((o) => o.orderId) && (
             <div className="pt-3 flex items-center justify-center gap-2 text-[12px] font-semibold text-ink-tertiary">
-              <span className="w-4 h-4 rounded-full border-2 border-line-default border-t-swiggy-orange animate-spin-slow" />
+              <Spinner />
               Opening your event…
             </div>
           )}

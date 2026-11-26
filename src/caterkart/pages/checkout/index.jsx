@@ -1,5 +1,6 @@
 // src/pages/checkout/index.jsx
 import React, { useCallback, useState, useEffect, useMemo } from "react";
+import { IconCalendar, IconInfo, IconPencil, IconUser } from "../../../components/icons/Icons";
 import { useLocation } from "react-router-dom";
 import Seo from "../../../components/Seo";
 import { calculateProductPrice, toINR } from "../../utils/util";
@@ -8,16 +9,23 @@ import { gstOn, PLATFORM_FEE, DELIVERY_FEE, carrierSavingPerBox } from "../../se
 import Wrapper from "../../components/wrapper";
 import ContactUs from "../../components/contactUs";
 import Textarea from "../../components/textArea";
-import Pricing from "../../components/pricing";
-import MenuItemsSection from "./components/MenuItemsSection";
 import ServiceBreakdown from "./components/ServiceBreakdown";
 import NonLiveServicesList from "./components/NonLiveServicesList";
-import EventSummary from "./components/EventSummary";
-import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
+import DateTimePicker from "./components/DateTimePicker";
+import OrderRail from "./components/OrderRail";
+import box3 from "../../assets/box3.png";
+import box5 from "../../assets/box5.png";
+import box8 from "../../assets/box8.png";
+import cobrand3 from "../../assets/cobrand3.png";
+import cobrand5 from "../../assets/cobrand5.png";
+import cobrand8 from "../../assets/cobrand8.png";
+import carrierImg from "../../assets/carrier.png";
+import biodegradableImg from "../../assets/biodegradable.png";
+import bottleImg from "../../assets/bottle.png";
+import tissueImg from "../../assets/tissue.png";
+import cutleryImg from "../../assets/cutlery.png";
 import "./styles.scss";
 
-const pad = (n) => String(n).padStart(2, "0");
 /** Earliest selectable event datetime: start of day, 7 days from now. */
 const getMinEventDate = () => {
   const d = new Date();
@@ -25,18 +33,16 @@ const getMinEventDate = () => {
   d.setDate(d.getDate() + 7);
   return d;
 };
-/** Convert between a Date and the "YYYY-MM-DDTHH:MM" string the order persists. */
-const dateToString = (date) =>
-  date
-    ? `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-    : null;
-const stringToDate = (s) => {
-  if (!s) return null;
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? null : d;
-};
-
 const STORAGE_KEY = "celebration-services";
+
+const PLAIN_IMG = { 3: box3, 5: box5, 8: box8 };
+const COBRAND_IMG = { 3: cobrand3, 5: cobrand5, 8: cobrand8 };
+/** Add-on name → the render we have for it, for the rail's second photo. */
+const ADDON_IMG = [
+  [/water|bottle/i, bottleImg],
+  [/tissue|napkin/i, tissueImg],
+  [/cutlery|spoon|fork/i, cutleryImg],
+];
 
 /* helpers */
 const makeId = (prefix = "ms", idx = 0) => `${prefix}-${idx}`;
@@ -138,6 +144,27 @@ const ensurePriceObject = (p) => {
   }
   return { ...copy, price: { min: 0, max: 0 } };
 };
+
+/** The white card the three left-column sections share (Figma 1:3399). */
+const CARD =
+  "flex flex-col rounded-[28px] bg-white p-6 shadow-[0_4px_20px_-2px_rgba(58,47,42,0.06),0_2px_6px_-1px_rgba(58,47,42,0.03)] md:p-8";
+
+/** Icon tile + 20px heading, with an optional right-aligned pill. */
+const CardHead = ({ icon, title, chip }) => (
+  <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center gap-2">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ck-signBadge text-ck-planOrange">
+        {icon}
+      </span>
+      <h2 className="text-xl font-bold leading-7 tracking-[-0.3px] text-ck-signInk">{title}</h2>
+    </div>
+    {chip && (
+      <span className="shrink-0 rounded-full bg-ck-coChip px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.55px] text-ck-signBody">
+        {chip}
+      </span>
+    )}
+  </div>
+);
 
 const Checkout = () => {
   const location = useLocation();
@@ -460,7 +487,6 @@ const Checkout = () => {
     return normalizedCelebrationProducts.filter((p) => !isLiveCounter(p));
   }, [normalizedCelebrationProducts, isLiveCounter]);
 
-  const hasMenuItems = Array.isArray(selectedItemsFromState?.Items) && selectedItemsFromState.Items.length > 0;
   const hasNonLiveServices = nonLiveProducts.length > 0;
 
   /* For CaterBox, show the packaging choice instead of an event type. */
@@ -479,88 +505,157 @@ const Checkout = () => {
       ? "CaterBox order"
       : "order";
 
+  /**
+   * The rail's collage (Figma 1:3168) — a wide shot of the box beside a
+   * narrow one of an extra. Both come from the packaging and add-on renders
+   * the order actually carries, so the card shows THIS order rather than
+   * stock photography.
+   */
+  const railPhotos = useMemo(() => {
+    if (mealTypeFromState !== "caterbox") return [];
+    const items = Array.isArray(selectedItemsFromState?.Items) ? selectedItemsFromState.Items : [];
+    const combo = items.find((it) => it && it.isCombo) || {};
+    const size = Number(dietConfigFromState?.boxType) || 3;
+    const main = combo.coBranded
+      ? COBRAND_IMG[size] || cobrand5
+      : combo.biodegradable
+        ? biodegradableImg
+        : (reusableCarrierFromState || combo.reusableCarrier)
+          ? carrierImg
+          : PLAIN_IMG[size] || box5;
+    const addOn = items.find((it) => it && it.isAddOn);
+    const extra = addOn
+      ? (ADDON_IMG.find(([re]) => re.test(addOn.name || ""))  || [])[1]
+      : null;
+    return extra ? [main, extra] : [main];
+  }, [mealTypeFromState, selectedItemsFromState, dietConfigFromState, reusableCarrierFromState]);
+
+  /** Full meal-type label for the rail's "Meal type" row (Figma 1:3188). */
+  const mealTypeLabel =
+    mealTypeFromState === "caterbox"
+      ? "CaterBox (boxed catering)"
+      : mealTypeFromState === "buffet"
+        ? "Buffet (with service staff)"
+        : null;
+
+  /** The ordered lines, shaped for the rail's FOOD MENU block. */
+  const railItems = useMemo(() => {
+    const items = Array.isArray(selectedItemsFromState?.Items) ? selectedItemsFromState.Items : [];
+    return items.map((it, i) => ({
+      id: it.id || `ri-${i}`,
+      name: it.name || "Item",
+      quantity: Number(it.quantity || 0),
+      price: toINR(Number(it.price || 0)),
+      isAddOn: !!it.isAddOn,
+    }));
+  }, [selectedItemsFromState]);
+
+  /** Every figure on the rail, pre-formatted. Same arithmetic the order
+   *  payload uses — recomputed here rather than parsed back out of `pricing`,
+   *  whose values are display strings. */
+  const railBill = useMemo(() => {
+    const food = Number(foodTotalNumeric || 0);
+    const discount = Number(getDiscountPrice(food) || 0) + Number(carrierDiscountNumeric || 0);
+    const services = Number(productPricing.finalPrice || 0);
+    const taxable = Math.max(0, food - discount) + services;
+    const gst = gstOn(taxable);
+    const total = taxable + gst + PLATFORM_FEE + DELIVERY_FEE;
+    const perHead = (n) => (guests > 0 ? toINR(Math.round(n / guests)) : null);
+    return {
+      food: toINR(food),
+      perGuest: perHead(food),
+      services: services > 0 ? toINR(services) : null,
+      discount: discount > 0 ? toINR(discount) : null,
+      platformFee: toINR(PLATFORM_FEE),
+      delivery: toINR(DELIVERY_FEE),
+      deliveryFree: Number(DELIVERY_FEE) === 0,
+      subtotal: toINR(taxable),
+      gst: toINR(gst),
+      total: toINR(total),
+      perGuestTotal: perHead(total),
+    };
+  }, [foodTotalNumeric, getDiscountPrice, carrierDiscountNumeric, productPricing, guests]);
+
   return (
     <>
       <Seo
         title="Confirm Your Order"
         description="Review your event summary, menu, live counters and pricing, then confirm your CaterKart catering order."
-        path="/checkout"
+        path="/caterbox/checkout"
         noindex
       />
-      <Wrapper headertext="Confirm your order" footer={false}>
-      <div className="checkoutPage">
-        <div className="coIntro">
-          <h1 className="coIntro__title">You're almost done 🎊</h1>
-          <p className="coIntro__sub">
-            Review your {orderKindLabel} below, choose a date, and add your details to place it.
-          </p>
-        </div>
+      <Wrapper headertext="Confirm your order" footer={false} bleed>
+        {/* Figma 1:3163/1:3164 — #fff8f5 ground, 112px top, 1120 of content. */}
+        <div className="checkoutPage font-sans min-h-[720px] bg-ck-cream pb-12 pt-6 md:pt-10">
+          <div className="mx-auto w-full max-w-[1200px] px-5 md:px-10">
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_453px]">
+              {/* ── Left: heading + the three cards ── */}
+              <div className="flex min-w-0 flex-col gap-6">
+                <div className="flex flex-col gap-1 pb-1">
+                  <h1 className="text-[24px] font-extrabold leading-[32px] tracking-[-0.72px] text-ck-signInk sm:text-[28px] lg:text-[32px] lg:leading-10 lg:tracking-[-0.8px]">
+                    You&apos;re almost done 🎉
+                  </h1>
+                  <p className="max-w-[576px] text-base leading-6 text-ck-body">
+                    Review your {orderKindLabel} below, choose a date, and add your details to
+                    place it.
+                  </p>
+                </div>
 
-        <EventSummary
-          eventType={eventTypeFromState}
-          // show date from location if present, otherwise show the user-picked date
-          date={dateFromState ? dateFromState : selectedDate}
-          guests={guestsFromState}
-          vegGuests={dietConfigFromState?.vegGuests}
-          nonVegGuests={dietConfigFromState?.nonVegGuests}
-          dietMode={dietConfigFromState?.dietMode}
-          mealType={mealTypeFromState}
-          packaging={packagingLabel}
-        />
+                {/* 1. Event date & time — only when the route didn't supply one */}
+                {!dateFromState && (
+                  <section className={`${CARD} gap-4`} aria-label="Select event date and time">
+                    <CardHead icon={<IconCalendar size={17} />} title="Event date & time" />
+                    <DateTimePicker
+                      value={selectedDate}
+                      onChange={setSelectedDate}
+                      minDate={getMinEventDate()}
+                    />
+                    <p className="flex items-start gap-2 text-[13px] leading-[18px] text-ck-signBody">
+                      <IconInfo size={14} className="mt-0.5 shrink-0 text-ck-planOrange" />
+                      <span>
+                        Orders need at least <strong className="font-bold text-ck-planOrange">7 days</strong> lead
+                        time — the earliest selectable date is 7 days from today.
+                      </span>
+                    </p>
+                  </section>
+                )}
 
-        {(hasMenuItems || hasNonLiveServices) && (
-          <section className="menuSection menuSection--stack">
-            <MenuItemsSection selectedItemsCategory={Object.keys(selectedItemsFromState || {})} selectedItemsFromState={selectedItemsFromState} toINR={toINR} />
-            <NonLiveServicesList products={nonLiveProducts} />
-          </section>
-        )}
+                {/* 2. Special requests */}
+                <section className={`${CARD} gap-4`}>
+                  <CardHead
+                    icon={<IconPencil size={14} />}
+                    title="Special requests"
+                    chip="Optional"
+                  />
+                  <Textarea onChange={(e) => onContentChange(e.target.value)} />
+                </section>
 
-        <ServiceBreakdown serviceBreakdown={serviceBreakdown} toINR={toINR} />
+                {/* Live-counter breakdown has no home in the frame's rail; it
+                    only ever renders for buffet orders with live counters. */}
+                <ServiceBreakdown serviceBreakdown={serviceBreakdown} toINR={toINR} />
+                {hasNonLiveServices && <NonLiveServicesList products={nonLiveProducts} />}
 
-        {/* Date picker — only when the route didn't already supply a date */}
-        {!dateFromState && (
-          <section className="coCard datePickerSection" aria-label="Select event date and time">
-            <header className="coCard__head">
-              <span className="coCard__icon" aria-hidden="true">📅</span>
-              <h3 className="coCard__title">Event date &amp; time</h3>
-            </header>
-            <div className="ckDateWrap">
-              <DatePicker
-                selected={stringToDate(selectedDate)}
-                onChange={(date) => setSelectedDate(dateToString(date))}
-                inline
-                showTimeSelect
-                timeIntervals={30}
-                timeCaption="Time"
-                minDate={getMinEventDate()}
-                dateFormat="EEE, dd MMM yyyy · h:mm aa"
-                calendarClassName="ckCal"
-              />
+                {/* 3. Your details */}
+                <section className={`${CARD} gap-6`}>
+                  <CardHead icon={<IconUser size={14} />} title="Your details" />
+                  <ContactUs orderData={orderData} />
+                </section>
+              </div>
+
+              {/* ── Right: sticky order summary ── */}
+              <aside className="lg:sticky lg:top-24">
+                <OrderRail
+                  photos={railPhotos}
+                  packaging={packagingLabel}
+                  mealTypeLabel={mealTypeLabel}
+                  guests={guests || null}
+                  items={railItems}
+                  bill={railBill}
+                />
+              </aside>
             </div>
-            <p className="datePickerHelp">
-              Orders need at least <strong>7 days</strong> lead time — the earliest selectable date is 7 days from today.
-            </p>
-          </section>
-        )}
-
-        <section className="coCard">
-          <header className="coCard__head">
-            <span className="coCard__icon" aria-hidden="true">📝</span>
-            <h3 className="coCard__title">Special requests <span className="coCard__opt">Optional</span></h3>
-          </header>
-          <Textarea onChange={(e) => onContentChange(e.target.value)} />
-        </section>
-
-        <Pricing type="bulk" productPricing={productPricing} pricing={pricing} guests={guests || 0} foodTotalNumeric={foodTotalNumeric} />
-
-        <section className="coCard contactSection">
-          <header className="coCard__head">
-            <span className="coCard__icon" aria-hidden="true">👤</span>
-            <h3 className="coCard__title">Your details</h3>
-          </header>
-          <ContactUs orderData={orderData} />
-        </section>
-      </div>
+          </div>
+        </div>
       </Wrapper>
     </>
   );

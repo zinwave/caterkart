@@ -3,7 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { AuthService } from '../auth/auth.service';
-import { NeedsReauthError, PlacementFailedError, ToolError } from './mcp.errors';
+import { NeedsReauthError, PlacementFailedError, RateLimitedError, ToolError } from './mcp.errors';
+import { McpCacheService } from './mcp-cache.service';
 import type { ServerKey } from './mcp.types';
 
 export interface CallOpts {
@@ -46,6 +47,7 @@ export class McpClientService implements OnModuleDestroy {
   constructor(
     private readonly config: ConfigService,
     private readonly auth: AuthService,
+    private readonly cache: McpCacheService,
   ) {
     this.sweeper = setInterval(() => this.sweepIdle(), 60_000);
     this.sweeper.unref?.();
@@ -66,6 +68,45 @@ export class McpClientService implements OnModuleDestroy {
     const idempotent = opts.idempotent ?? true;
     const maxAttempts = idempotent ? opts.maxAttempts ?? 3 : 1;
 
+    // A mutation makes some cached reads wrong the moment it succeeds, so the
+    // drop happens here rather than in each service that might forget.
+    const run = async (): Promise<T> => {
+      // Swiggy told us to stop. Refuse locally rather than spend a request
+      // proving it again — each one renews the window we are waiting out.
+      const waitMs = this.cache.rateLimitedFor(userId, server);
+      if (waitMs > 0) {
+        this.cache.countShortCircuit();
+        throw new RateLimitedError(toolName, Math.ceil(waitMs / 1000));
+      }
+
+      try {
+        const out = await this.attempt<T>(server, userId, toolName, params, idempotent, maxAttempts);
+        this.cache.clearRateLimit(userId, server); // it answered — window is over
+        this.cache.invalidateFor(userId, toolName);
+        return out;
+      } catch (err) {
+        if (err instanceof RateLimitedError) {
+          this.cache.markRateLimited(userId, server, err.retryAfterSec);
+        }
+        throw err;
+      }
+    };
+
+    // Reads go through the cache; writes never do. Non-cacheable reads still
+    // get single-flight, which is what collapses a double-mounted component.
+    if (opts.idempotent === false) return run();
+    return this.cache.through<T>(userId, server, toolName, params, run);
+  }
+
+  /** The retry loop. Separated so the cache wraps one coherent operation. */
+  private async attempt<T>(
+    server: ServerKey,
+    userId: string,
+    toolName: string,
+    params: Record<string, unknown>,
+    idempotent: boolean,
+    maxAttempts: number,
+  ): Promise<T> {
     let lastErr: unknown;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
@@ -73,6 +114,10 @@ export class McpClientService implements OnModuleDestroy {
       } catch (err) {
         lastErr = err;
         if (err instanceof NeedsReauthError) throw err; // re-auth, never retry
+        // Retrying a rate limit is what produced it. Stop immediately and let
+        // the caller surface a 429, rather than spending two more requests
+        // deepening the window.
+        if (err instanceof RateLimitedError) throw err;
         // A ToolError is Swiggy deliberately refusing (bad coupon, cart too small).
         // Retrying just repeats the same refusal — surface it immediately.
         if (err instanceof ToolError) throw err;
@@ -115,6 +160,7 @@ export class McpClientService implements OnModuleDestroy {
       // Anything else means the session may be dead: drop it so the next call
       // (or retry) reconnects instead of hammering a broken session.
       await this.evict(key);
+      if (isRateLimited(err)) throw new RateLimitedError(toolName, retryAfterOf(err));
       if (isUnauthorized(err)) throw new NeedsReauthError(userId);
       throw err;
     }
@@ -222,10 +268,40 @@ function sleep(ms: number): Promise<void> {
  * item described as "expired stock", was enough to make a working session look
  * revoked and push the user through a pointless re-authorisation.
  */
-function isUnauthorized(err: unknown): boolean {
+/**
+ * The HTTP status behind a transport failure.
+ *
+ * The MCP SDK throws `StreamableHTTPError(status, message)` and puts the status
+ * on `.code` — the message it builds is often just
+ * "Error POSTing to endpoint: " with an empty body after it. Matching on the
+ * text therefore saw nothing, which is why a 401 never produced a re-auth
+ * prompt and a 429 looked like a generic outage. Read the property first and
+ * keep the text match only as a fallback for errors from elsewhere.
+ */
+function httpStatusOf(err: unknown): number | undefined {
+  const code = (err as { code?: unknown })?.code;
+  if (typeof code === 'number') return code;
   const first = String((err as { message?: string })?.message ?? err).split('\n')[0].slice(0, 200);
-  return (
-    /\b(401|403)\b/.test(first) ||
-    /\b(unauthorized|unauthorised|forbidden|invalid_token|invalid_grant|token[ _-]?expired)\b/i.test(first)
+  const m = /\b(4\d\d|5\d\d)\b/.exec(first);
+  return m ? Number(m[1]) : undefined;
+}
+
+function isRateLimited(err: unknown): boolean {
+  return httpStatusOf(err) === 429;
+}
+
+/** Seconds from a Retry-After, when the error carries one. */
+function retryAfterOf(err: unknown): number | undefined {
+  const raw = (err as { retryAfter?: unknown })?.retryAfter;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+function isUnauthorized(err: unknown): boolean {
+  const status = httpStatusOf(err);
+  if (status === 401 || status === 403) return true;
+  const first = String((err as { message?: string })?.message ?? err).split('\n')[0].slice(0, 200);
+  return /\b(unauthorized|unauthorised|forbidden|invalid_token|invalid_grant|token[ _-]?expired)\b/i.test(
+    first,
   );
 }

@@ -35,3 +35,24 @@ export class ToolError extends Error {
     this.name = 'ToolError';
   }
 }
+
+/**
+ * Swiggy answered 429. Distinct from a transient failure because the correct
+ * response is the opposite one: a retry is what caused it. Never retried here,
+ * and surfaced as HTTP 429 so the client can say "slow down" rather than
+ * "Swiggy hiccuped, try again" — which is what sent us round this loop.
+ */
+export class RateLimitedError extends Error {
+  constructor(
+    public readonly toolName: string,
+    /** Seconds Swiggy asked us to wait, when it says. */
+    public readonly retryAfterSec?: number,
+  ) {
+    super(
+      retryAfterSec
+        ? `Swiggy is rate-limiting ${toolName}; retry after ${retryAfterSec}s`
+        : `Swiggy is rate-limiting ${toolName}`,
+    );
+    this.name = 'RateLimitedError';
+  }
+}

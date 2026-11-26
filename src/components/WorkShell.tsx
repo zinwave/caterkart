@@ -4,6 +4,7 @@ import { useCorporate } from '../state/CorporateContext';
 import { useWorkAuth } from '../state/WorkAuthContext';
 import { ModeSwitch, ProfileMenu, type ProfileMenuItem } from './common';
 import { LogoMark, IconHome, IconReceipt, IconUsers, IconStore, IconShield, IconBolt, IconBuilding, SwiggyMark } from './icons/Icons';
+import Spinner from './Spinner';
 
 // =====================================================
 // CaterKart for Work — corporate console shell.
@@ -15,9 +16,9 @@ const ALL_TABS = [
   { to: '/work', label: 'Overview', icon: IconHome, end: true, adminOnly: false },
   { to: '/work/order', label: 'New order', icon: IconStore, end: false, adminOnly: false },
   { to: '/work/invoices', label: 'Invoices', icon: IconReceipt, end: false, adminOnly: false },
-  { to: '/work/org', label: 'Organization', icon: IconUsers, end: false, adminOnly: false },
+  { to: '/work/organization', label: 'Organization', icon: IconUsers, end: false, adminOnly: false },
   { to: '/work/settings', label: 'Teams & budgets', icon: IconShield, end: false, adminOnly: true },
-  { to: '/work/ops', label: 'Ops', icon: IconBolt, end: false, adminOnly: true },
+  { to: '/work/operations', label: 'Ops', icon: IconBolt, end: false, adminOnly: true },
 ];
 
 export default function WorkShell({ children }: { children: ReactNode }) {
@@ -30,7 +31,7 @@ export default function WorkShell({ children }: { children: ReactNode }) {
     return (
       <div className="min-h-screen bg-surface-secondary grid place-items-center">
         <div className="flex items-center gap-2 text-ink-tertiary text-sm font-semibold">
-          <span className="w-4 h-4 rounded-full border-2 border-line-default border-t-swiggy-orange animate-spin-slow" />
+          <Spinner />
           Loading workspace…
         </div>
       </div>
@@ -95,7 +96,7 @@ export default function WorkShell({ children }: { children: ReactNode }) {
                     key: 'org',
                     label: 'Organization & members',
                     sublabel: isAdmin ? 'Add people · set roles' : 'View roster',
-                    to: '/work/org',
+                    to: '/work/organization',
                     leading: <span className="w-6 h-6 rounded-md bg-ink-primary text-white grid place-items-center shrink-0"><IconBuilding size={13} /></span>,
                   } as ProfileMenuItem,
                   { key: 'signout', label: 'Sign out', danger: true, onClick: () => { signOut(); nav('/work/login'); } },

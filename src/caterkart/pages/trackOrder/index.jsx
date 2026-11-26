@@ -2,7 +2,7 @@ import { useState } from "react";
 import Seo from "../../../components/Seo";
 import { FaPhoneAlt } from "react-icons/fa";
 import Wrapper from "../../components/wrapper";
-import { sendOTP, verifyOTP } from "../../services/otp";
+import { sendOTP, verifyOTP, isBypassed } from "../../services/otp";
 import { fetchOrdersByPhone, assignOrderInvoice } from "../../services/order";
 import { formatDateShort } from "../../utils/util";
 import { liveCounterOptions, calculateLiveCounterPrice } from "../../data/services/celebrationsData";
@@ -203,15 +203,31 @@ export default function TrackOrder() {
     }
   };
 
+  // Fetching this number's orders — shared by the verified and bypassed paths.
+  const loadOrders = async () => {
+    const list = await fetchOrdersByPhone(phone.trim());
+    const arr = Array.isArray(list) ? list : (list?.data || []);
+    setOrders(arr);
+    setExpanded(arr.length === 1 ? (orderNoOf(arr[0]) || 0) : null);
+    setStep("orders");
+  };
+
   const handleSend = async (e) => {
     e.preventDefault();
     if (!/^\d{10}$/.test(phone.trim())) { setError("Enter a valid 10-digit phone number."); return; }
     setError(""); setBusy(true);
     try {
-      await sendOTP(phone.trim());
+      // Always call this: GET /ck/order/track needs the token it returns, and
+      // checks the number against it. Bypassed server-side it sends no SMS, so
+      // there is no code screen worth showing.
+      const res = await sendOTP(phone.trim());
+      if (isBypassed(res)) {
+        await loadOrders();
+        return;
+      }
       setOtp(""); setStep("otp");
     } catch (err) {
-      setError(err?.response?.data?.message || "Couldn't send the OTP. Please try again.");
+      setError(err?.response?.data?.message || "Couldn't load your orders. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -225,11 +241,7 @@ export default function TrackOrder() {
       const res = await verifyOTP(phone.trim(), otp.trim());
       const status = res?.status ?? res;
       if (status !== "approved") { setError("Incorrect or expired code. Please try again."); return; }
-      const list = await fetchOrdersByPhone(phone.trim());
-      const arr = Array.isArray(list) ? list : (list?.data || []);
-      setOrders(arr);
-      setExpanded(arr.length === 1 ? (orderNoOf(arr[0]) || 0) : null);
-      setStep("orders");
+      await loadOrders();
     } catch (err) {
       setError(err?.response?.data?.message || "Verification failed. Please try again.");
     } finally {
@@ -243,8 +255,8 @@ export default function TrackOrder() {
     <Wrapper headerLeftType="home" headertext="Track your order" footer={false}>
       <Seo
         title="Track Your Order"
-        description="Track your CaterKart catering orders — verify your phone number to view order status, menu and payment details."
-        path="/track-order"
+        description="Track your CaterKart catering orders — view order status, menu and payment details."
+        path="/caterbox/track"
         noindex
       />
 
@@ -252,7 +264,7 @@ export default function TrackOrder() {
         {step === "phone" && (
           <form className="to-card" onSubmit={handleSend}>
             <h1 className="to-title">Track your order</h1>
-            <p className="to-sub">Enter the phone number you used to place the order. We'll send a one-time code to verify it.</p>
+            <p className="to-sub">Enter the phone number you used to place the order.</p>
             <label className="to-label">
               Phone number
               <div className="to-phone">
@@ -263,7 +275,7 @@ export default function TrackOrder() {
               </div>
             </label>
             {error && <div className="to-error">{error}</div>}
-            <button type="submit" className="to-btn" disabled={busy}>{busy ? "Sending…" : "Send OTP"}</button>
+            <button type="submit" className="to-btn" disabled={busy}>{busy ? "Loading…" : "View my orders"}</button>
           </form>
         )}
 

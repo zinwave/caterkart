@@ -8,7 +8,12 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { Request, Response } from 'express';
-import { NeedsReauthError, PlacementFailedError, ToolError } from '../mcp/mcp.errors';
+import {
+  NeedsReauthError,
+  PlacementFailedError,
+  RateLimitedError,
+  ToolError,
+} from '../mcp/mcp.errors';
 import { currentRequestId } from './request-context';
 
 /** What the client gets. Identical shape for every failure, success or not. */
@@ -75,6 +80,18 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
   private classify(exception: unknown): { status: number; code: string; message: string | string[] } {
     // ── Swiggy MCP domain errors ────────────────────────────────────────────
+    // Swiggy is throttling us. 429 and not 500, because the two call for
+    // opposite behaviour from the client: back off, rather than retry.
+    if (exception instanceof RateLimitedError) {
+      return {
+        status: HttpStatus.TOO_MANY_REQUESTS,
+        code: 'RATE_LIMITED',
+        message: exception.retryAfterSec
+          ? `Swiggy is busy right now. Try again in about ${exception.retryAfterSec}s.`
+          : 'Swiggy is limiting requests right now. Give it a minute before retrying.',
+      };
+    }
+
     if (exception instanceof NeedsReauthError) {
       // The error's own message embeds the internal user id — never echo it.
       return {

@@ -49,7 +49,8 @@ api/worker requires a Redis pub/sub adapter first — see
 | Surface | Auth | Why |
 |---|---|---|
 | `/api/*` | Swiggy OAuth 2.1 + PKCE → signed `httpOnly` cookie | Swiggy already authenticates by phone + OTP; asking twice collects a number we cannot verify |
-| `/api/ck/*` | Phone + OTP (Twilio) → Bearer JWT | CaterBox has nothing to do with Swiggy; requiring a Swiggy login to buy a meal box would make no sense |
+| `/api/ck/*` customers | Phone + OTP (MSG91) → Bearer JWT | CaterBox has nothing to do with Swiggy; requiring a Swiggy login to buy a meal box would make no sense |
+| `/api/ck/staff/login` | Phone + password (scrypt) → Bearer JWT | The console reads every order and vendor payout — a stronger gate than an SMS code, and one that stands while `OTP_BYPASS` is on |
 | `/api/invites/:token/*` | A 144-bit token in the URL | A guest has no account at all |
 
 ## The Swiggy integration
@@ -109,7 +110,8 @@ openssl rand -hex 32   # TOKEN_ENC_KEY, APP_JWT_SECRET, JWT_SECRET
 |---|---|
 | Celebrations / Swiggy | `DATABASE_URL`, `TOKEN_ENC_KEY`, `APP_JWT_SECRET`, a Swiggy OAuth redirect registered with `builders@swiggy.in` |
 | Scheduled placement | the above + `REDIS_URL` and `ENABLE_QUEUES=true` |
-| CaterBox | `MONGO_URI`, `JWT_SECRET`, `TWILLIO_*`, `RAZORPAY_*` |
+| CaterBox | `MONGO_URI`, `JWT_SECRET`, `MSG91_*`, `RAZORPAY_*` |
+| CaterBox before MSG91 is live | the above with `OTP_BYPASS=true` (no `MSG91_*`) + `ADMIN_BOOTSTRAP_PASSWORD` |
 
 `VITE_MOCK_ORDERS=true` (or the toggle on `/confirm`) mocks **placement only** —
 browsing, live pricing, coupons and settlement stay real, and no Swiggy order is

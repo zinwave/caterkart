@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Popover, FieldTrigger } from './Popover';
+import { Popover, FieldTrigger, FieldVariant } from './Popover';
 import { IconCalendar, IconChevronRight } from '../icons/Icons';
 
 const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -49,12 +49,15 @@ export default function DatePicker({
   min = toKey(new Date()),
   disabled,
   className,
+  variant,
 }: {
   value: string;
   onChange: (v: string) => void;
   min?: string;
   disabled?: boolean;
   className?: string;
+  /** `soft` is the planning-flow field; see FieldTrigger. */
+  variant?: FieldVariant;
 }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -101,6 +104,7 @@ export default function DatePicker({
         open={open}
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
+        variant={variant}
       />
 
       <Popover

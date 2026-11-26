@@ -120,9 +120,24 @@ async function bootstrap() {
 }
 
 bootstrap().catch((err) => {
-  // NestFactory.create rejects on a bad module graph or a failed env check.
-  // Print it plainly and exit non-zero so the orchestrator restarts (or, for a
-  // config error, stops) instead of leaving a dead container reported healthy.
-  new Logger('Bootstrap').error(`Failed to start: ${(err as Error)?.message}`, (err as Error)?.stack);
+  // NestFactory.create rejects on a bad module graph or a failed env check, and
+  // app.listen rejects when the port is already taken. Print it plainly and
+  // exit non-zero so the orchestrator restarts (or, for a config error, stops)
+  // instead of leaving a dead container reported healthy.
+  //
+  // This writes to stderr directly rather than through a Logger: `bufferLogs`
+  // holds every log line until the app finishes initialising, so a failure
+  // BEFORE that point would be written into a buffer that is never flushed —
+  // the process then died in complete silence, which is how an EADDRINUSE on
+  // :4000 looked like "nest start printed a config warning and stopped".
+  const error = err as NodeJS.ErrnoException;
+  console.error(`[Bootstrap] Failed to start: ${error?.message ?? err}`);
+  if (error?.code === 'EADDRINUSE') {
+    console.error(
+      `[Bootstrap] Port ${process.env.PORT ?? 4000} is already in use by another process. ` +
+        `Find it with \`lsof -nP -iTCP:${process.env.PORT ?? 4000} -sTCP:LISTEN\`, then stop it or set PORT to a free port.`,
+    );
+  }
+  if (error?.stack) console.error(error.stack);
   process.exit(1);
 });

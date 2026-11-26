@@ -105,11 +105,32 @@ export default function AdminVendorsPage() {
                     {v.name || 'Unnamed vendor'}
                     {v.active === false && <span className="vendorRow__badge">Inactive</span>}
                   </div>
+                  {/*
+                    Each fact is its own item in a flex row rather than one text
+                    run with icons pushed into it. Built as a string, JSX ate the
+                    spaces around the separators ("·5 areas ·CaterBox 15%") and
+                    the icons sat on the text baseline — the row never lined up.
+                    A gap and an aria-hidden separator per item fixes both, and
+                    lets the row wrap cleanly on a narrow screen.
+                  */}
                   <div className="vendorRow__meta">
-                    {[v.phone, v.email].filter(Boolean).join(' · ') || 'No contact details'}
-                    {(v.serviceAreas || []).length > 0 && <> · <FaMapMarkerAlt /> {v.serviceAreas.length} area{v.serviceAreas.length > 1 ? 's' : ''}</>}
+                    <span className="vendorRow__fact">
+                      {[v.phone, v.email].filter(Boolean).join(' · ') || 'No contact details'}
+                    </span>
+                    {(v.serviceAreas || []).length > 0 && (
+                      <span className="vendorRow__fact">
+                        <i className="vendorRow__sep" aria-hidden="true">·</i>
+                        <FaMapMarkerAlt />
+                        {v.serviceAreas.length} area{v.serviceAreas.length > 1 ? 's' : ''}
+                      </span>
+                    )}
                     {(Number(v.caterboxCommissionPct) > 0 || Number(v.buffetCommissionPct) > 0) && (
-                      <> · <FaBriefcase /> CaterBox {Number(v.caterboxCommissionPct) || 0}% / Buffet {Number(v.buffetCommissionPct) || 0}%</>
+                      <span className="vendorRow__fact">
+                        <i className="vendorRow__sep" aria-hidden="true">·</i>
+                        <FaBriefcase />
+                        CaterBox {Number(v.caterboxCommissionPct) || 0}% / Buffet{' '}
+                        {Number(v.buffetCommissionPct) || 0}%
+                      </span>
                     )}
                   </div>
                 </div>

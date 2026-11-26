@@ -3,19 +3,15 @@
    component stylesheets; this file owns the page shell + the inline sections
    (date picker, special requests, your details). */
 
-$brand: #ec430d;
+$brand: var(--ck-primary);
 $muted: #777;
 
+/* .checkoutPage is now the full-bleed #fff8f5 ground (Figma 1:3163), exactly
+   like .cmPage on the menu builder: it must reach the screen edges, and the
+   1200/px-10 container inside it owns the width and padding. It used to be a
+   760px centred reading column with its own flex stack — which squeezed the
+   two-column layout and made this page narrower than /create-menu. */
 .checkoutPage {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 14px 14px 36px;
-
-  /* even spacing between every section */
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-
   .ckBill { padding: 18px; }
   .ckMenu,
   .serviceBreakdown { padding: 0; }
@@ -67,7 +63,7 @@ $muted: #777;
   background: var(--ck-card, #fff);
   border: 1.5px solid var(--ck-line, #ededf2);
   border-radius: var(--ck-radius, 16px);
-  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
 
   &__head {
     display: flex;
@@ -135,7 +131,7 @@ $muted: #777;
   font-family: var(--ck-font, inherit);
   border: 1px solid var(--ck-line, #ededf2);
   border-radius: 16px;
-  box-shadow: var(--ck-shadow-md, 0 12px 32px rgba(20, 20, 35, 0.12));
+  box-shadow: var(--ck-shadow-md, 0 12px 32px rgba(56, 47, 43, 0.12));
   overflow: hidden;
   background: #fff;
   color: var(--ck-ink, #16161a);
@@ -199,7 +195,7 @@ $muted: #777;
 }
 .ckCal .react-datepicker__time-list-item--selected {
   background: var(--ck-primary, #ec430d) !important;
-  color: #fff !important;
+  color: var(--ck-on-primary) !important;
   font-weight: 700;
 }
 

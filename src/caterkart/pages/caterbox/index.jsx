@@ -1,10 +1,18 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Seo from "../../../components/Seo";
-import PackagingOptions from "../../components/packagingOptions";
+import { IconMinus, IconPlus } from "../../../components/icons/Icons";
 import box3Img from "../../assets/box3.png";
 import box8Img from "../../assets/box8.png";
 import { checkServiceability } from "../../services/pincodes";
+import { carrierSavingPerBox, CO_BRAND_PRICE, BIODEGRADABLE_PRICE } from "../../services/pricing";
+import biodegradableImg from "../../assets/biodegradable.png";
+import carrierImg from "../../assets/carrier.png";
+// Real food photography from the frame. The 3-item source was a screenshot of
+// a web page with browser chrome baked in, so it is cropped to the food —
+// worth replacing with a clean shot when one exists.
+import box3Photo from "../../../assets/home/box-3-item.jpg";
+import box8Photo from "../../../assets/home/box-8-item.jpg";
 
 // =====================================================
 // CaterBox — configure the order.
@@ -52,8 +60,8 @@ const OCCASIONS = [
 ];
 /** 5-item box is paused; we serve 3 and 8. */
 const BOX_OPTIONS = [
-  { n: 3, blurb: "Two mains and a side", save: 7, img: box3Img },
-  { n: 8, blurb: "A full spread per guest", save: 15, img: box8Img },
+  { n: 3, blurb: "Two mains and a side", save: 7, img: box3Photo },
+  { n: 8, blurb: "A full spread per guest", save: 15, img: box8Photo },
 ];
 
 const PACKAGING_LABEL = {
@@ -61,6 +69,31 @@ const PACKAGING_LABEL = {
   biodegradable: "Biodegradable",
   cobrand: "Customised",
   carrier: "Reusable carriers",
+};
+
+/**
+ * The four packaging choices, priced from the pricing service.
+ *
+ * The Figma frame prints "+₹10/box" and "−₹7/box" as literals. The carrier
+ * saving is a function of box size, so a literal would be wrong as soon as
+ * somebody picks the 8-item box — these read the same constants the menu
+ * step and checkout use, so the number quoted here is the number charged.
+ */
+const PACKAGING_OPTIONS = (boxType) => {
+  const carrierOff = carrierSavingPerBox(boxType);
+  return [
+    { id: "plain", img: box3Img, title: "Standard packaging", price: "Included",
+      desc: "Individually sealed disposable boxes — included, no extra cost." },
+    { id: "biodegradable", img: biodegradableImg, title: "Biodegradable packaging",
+      price: `+₹${BIODEGRADABLE_PRICE}/box`, eco: true,
+      desc: "Compostable, plant-based boxes & wooden cutlery — better for the planet." },
+    { id: "cobrand", img: box8Img, title: "Customized packaging",
+      price: `+₹${CO_BRAND_PRICE}/box`,
+      desc: "Add your brand or event details to every box's sleeve." },
+    { id: "carrier", img: carrierImg, title: "Reusable carriers",
+      price: carrierOff > 0 ? `−₹${carrierOff}/box` : null, eco: true,
+      desc: "Returnable carriers instead of disposables — lowers your per-box cost." },
+  ];
 };
 
 const MIN_GUESTS = 30;
@@ -193,7 +226,7 @@ export default function CaterBoxConfigure() {
 
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* quota */ }
 
-    navigate("/create-menu", {
+    navigate("/caterbox/menu", {
       state: {
         products: [],
         guests: Number(guests),
@@ -221,392 +254,474 @@ export default function CaterBoxConfigure() {
 
   const blocked = !!validateGuests(guests) || !!validatePincode(pincode);
 
+
+  /** Figma renders all six open with a chevron; mobile can collapse them. */
+  const [open, setOpen] = useState({ 1: true, 2: true, 3: true, 4: true, 5: true, 6: true });
+  const toggle = (n) => setOpen((o) => ({ ...o, [n]: !o[n] }));
+
+  const occasionLabel =
+    OCCASIONS.find((o) => o.v === selectedEvent)?.label ?? selectedEvent;
+
   return (
-    <div className="min-h-screen bg-surface-secondary">
+    <div className="min-h-screen bg-ck-cream pb-24 lg:pb-16">
       <Seo
         title="CaterBox meal boxes"
         description="Individually packed meal boxes for 30 to 500 guests across Bengaluru — pick your box, add live counters and artists, and we cook and deliver."
         path="/caterbox"
       />
 
-      {/* ── Sub-header: this is an inner page, not a front door ── */}
-      <div className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-line-subtle">
-        <div className="max-w-6xl mx-auto px-5 h-14 flex items-center gap-3">
+      {/*
+        Page header, from the frame (node 1:1441). Distinct from the global
+        one: this route is the CaterBox product surface and carries its own
+        nav, so App.tsx stands the shared header down for /caterbox rather
+        than stacking two bars.
+      */}
+      <header className="sticky top-0 z-50 bg-[rgba(255,248,245,0.9)] shadow-[0px_1px_8px_0px_rgba(58,50,45,0.05)] backdrop-blur-[24px]">
+        <div className="mx-auto flex h-16 max-w-[1152px] items-center gap-4 px-5 md:px-6">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5">
+            <span className="grid size-9 place-items-center rounded-full bg-ck-orange text-[17px]" aria-hidden="true">🍱</span>
+            <span className="leading-tight">
+              <span className="block text-[17px] font-bold tracking-[-0.425px] text-ck-inkDeep">CaterKart</span>
+              <span className="block text-[9px] font-extrabold uppercase leading-[10px] tracking-[0.5px] text-ck-rustDeep">
+                Bulk &amp; events
+              </span>
+            </span>
+          </Link>
+
+          <nav aria-label="CaterBox" className="ml-6 hidden items-center gap-1 md:flex">
+            {[
+              ['Packages', '/caterbox'],
+              ['Menu Builder', '/caterbox/menu'],
+              ['Live Tracker', '/caterbox/track'],
+            ].map(([label, to]) => {
+              // "Menu Builder" is the step this page leads into, and the frame
+              // shows it as the active pill.
+              const active = label === 'Menu Builder';
+              return (
+                <Link
+                  key={label}
+                  to={to}
+                  aria-current={active ? 'page' : undefined}
+                  className={
+                    active
+                      ? 'rounded-full bg-ck-clay px-4 py-1 text-[16px] text-[#6c6158]'
+                      : 'rounded-full px-4 py-1 text-[14px] font-bold tracking-[0.14px] text-[#554338] transition hover:bg-ck-chipIdle'
+                  }
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <Link
+              to="/contact"
+              aria-label="Help and support"
+              className="grid size-10 place-items-center rounded-full bg-ck-chipIdle text-ck-body transition hover:bg-ck-clay"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>
+            </Link>
+            <span className="flex items-center gap-2 rounded-full bg-[#fef1ea] p-1 pr-3">
+              <span className="grid size-8 place-items-center rounded-full bg-ck-rustDeep text-[11px] font-extrabold text-white drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
+                SU
+              </span>
+              <span className="hidden text-[12px] tracking-[0.12px] text-[#554338] sm:inline">Swiggy User</span>
+            </span>
+          </div>
+        </div>
+      </header>
+
+      {/* ── Breadcrumb bar ── */}
+      <div className="sticky top-16 z-40 border-b border-[rgba(222,193,176,0.3)] bg-ck-cream/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-[1152px] items-center gap-2 px-5 md:px-6">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink-secondary hover:text-swiggy-orange transition"
+            className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ck-body transition hover:text-ck-orange"
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
             All options
           </Link>
-          <span className="text-line-default">/</span>
-          <span className="text-[13.5px] font-bold text-ink-primary">CaterBox</span>
-          <span className="chip chip-navy ml-auto hidden sm:inline-flex">Delivered by our kitchen</span>
+          <span className="text-[rgba(87,66,54,0.35)]">/</span>
+          <span className="text-[13px] font-extrabold text-ck-inkDeep">CaterBox</span>
+          <span className="ml-auto hidden items-center gap-1.5 rounded-full bg-ck-chipIdle px-3 py-1 text-[11px] font-extrabold text-ck-rustDeep sm:inline-flex">
+            Delivered by our kitchen
+          </span>
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-5 pt-8 pb-16">
-        <header className="mb-8 max-w-2xl">
-          <h1 className="font-display font-black text-[clamp(26px,3.6vw,36px)] leading-[1.12] tracking-[-0.028em] text-ink-primary">
+      <div className="mx-auto max-w-[1152px] px-5 pt-8 md:px-6 lg:pt-16">
+        {/* ── Page intro + stepper ── */}
+        <header className="max-w-[640px]">
+          <h1 className="text-[26px] font-extrabold leading-[32px] tracking-[-0.8px] text-ck-inkDeep lg:text-[32px] lg:leading-[38px]">
             Configure your meal boxes
           </h1>
-          <p className="mt-2.5 text-[16px] text-ink-secondary leading-relaxed">
-            Individually packed, cooked by us, delivered across Bengaluru. You&rsquo;ll pick the
-            actual dishes on the next screen.
+          <p className="mt-2 text-[14px] font-medium leading-[22px] text-ck-body lg:text-[15px]">
+            Individually packed, cooked by our partner kitchens, delivered across Bengaluru.
+            You&rsquo;ll pick the actual dishes on the next screen.
           </p>
+          <div className="mt-4 flex items-center gap-2">
+            <span className="text-[12px] font-extrabold uppercase leading-[16px] tracking-[0.6px] text-ck-rustDeep">
+              Step 1 of 6
+            </span>
+            <span className="text-[rgba(87,66,54,0.4)]">·</span>
+            <span className="text-[12px] font-medium text-ck-body">
+              Occasion, volume &amp; packaging setup
+            </span>
+          </div>
+          {/* Figma shows a thin progress rail under the stepper. */}
+          <div className="mt-3 h-1 w-full max-w-[280px] overflow-hidden rounded-full bg-ck-chipIdle">
+            <div className="h-full w-1/6 rounded-full bg-ck-orange" />
+          </div>
         </header>
 
-        <div className="grid lg:grid-cols-[1fr_340px] gap-6 items-start">
-          {/* ══ LEFT: choices ══ */}
-          <div className="flex flex-col gap-5">
-
-            {/* Occasion */}
-            <Card n={1} title="What's the occasion?">
-              {/* Compact inline chips rather than a tile grid: twelve tiles
-                  wrapped to four rows and pushed the rest of the form down.
-                  These sit on two. */}
+        <div className="mt-7 grid grid-cols-1 gap-7 lg:grid-cols-12">
+          {/* ══ LEFT: the six steps ══ */}
+          <div className="flex flex-col gap-5 lg:col-span-8 lg:gap-7">
+            <Step n={1} title="What's the occasion?" open={open[1]} onToggle={() => toggle(1)}>
               <div className="flex flex-wrap gap-2">
-                {OCCASIONS.map((o) => {
-                  const on = selectedEvent === o.v;
-                  return (
-                    <button
-                      key={o.v} type="button" onClick={() => setSelectedEvent(o.v)} aria-pressed={on}
-                      title={o.v}
-                      className={`group inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] px-3 py-2 transition-all duration-150 active:scale-[0.96] ${
-                        on
-                          ? "border-swiggy-orange bg-orange-50 shadow-pop"
-                          : "border-line-default bg-white hover:border-orange-200 hover:shadow-card"
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`text-[16px] leading-none transition-transform duration-150 ${on ? "scale-110" : "group-hover:scale-110"}`}
-                      >
-                        {o.icon}
-                      </span>
-                      <span className={`text-[13px] font-semibold leading-none ${on ? "text-swiggy-orange" : "text-ink-secondary"}`}>
-                        {o.label}
-                      </span>
-                    </button>
-                  );
-                })}
+                {OCCASIONS.map((o) => (
+                  <button
+                    key={o.v}
+                    type="button"
+                    onClick={() => setSelectedEvent(o.v)}
+                    aria-pressed={selectedEvent === o.v}
+                    className={`flex items-center gap-1.5 rounded-full px-4 py-1 text-[13px] font-bold transition ${
+                      selectedEvent === o.v
+                        ? 'bg-ck-panel text-ck-chipIdle drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]'
+                        : 'bg-ck-chipIdle text-ck-body hover:bg-ck-clay'
+                    }`}
+                  >
+                    <span aria-hidden="true">{o.icon}</span>
+                    {o.label}
+                  </button>
+                ))}
               </div>
-            </Card>
+            </Step>
 
-            <Card n={2} title="Guests & delivery">
-              <div className="grid sm:grid-cols-2 gap-4">
-                <Field label="Number of guests" error={errors.guests}>
-                  {/* A stepper rather than a bare number field: headcount gets
-                      nudged up and down far more often than it gets typed. */}
-                  <div className="flex items-stretch gap-2">
-                    <Stepper
-                      label="Fewer guests"
-                      onClick={() => setGuestCount((Number(guests) || MIN_GUESTS) - 10)}
-                      disabled={(Number(guests) || 0) <= MIN_GUESTS}
-                    >−</Stepper>
+            <Step n={2} title="Guests & delivery" open={open[2]} onToggle={() => toggle(2)}>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <FieldLabel>Number of guests</FieldLabel>
+                  <div className="mt-2 flex items-center justify-between rounded-[14px] border border-[rgba(222,193,176,0.6)] bg-white px-2 py-1.5">
+                    <StepperBtn onClick={() => setGuestCount(Number(guests || 0) - 10)} label="Decrease guests">
+                      <IconMinus size={16} />
+                    </StepperBtn>
                     <input
-                      type="number" min={MIN_GUESTS} max={MAX_GUESTS} inputMode="numeric"
                       value={guests}
-                      onChange={(e) => setGuestCount(e.target.value === "" ? "" : Number(e.target.value))}
-                      className={`${inputCls(errors.guests)} text-center font-bold tabular-nums`}
+                      onChange={(e) => setGuestCount(e.target.value)}
+                      inputMode="numeric"
+                      aria-label="Number of guests"
+                      className="w-full bg-transparent text-center text-[24px] font-extrabold leading-[30px] tracking-[-0.48px] text-ck-inkDeep outline-none"
                     />
-                    <Stepper
-                      label="More guests"
-                      onClick={() => setGuestCount((Number(guests) || MIN_GUESTS) + 10)}
-                      disabled={(Number(guests) || 0) >= MAX_GUESTS}
-                    >+</Stepper>
+                    <StepperBtn onClick={() => setGuestCount(Number(guests || 0) + 10)} label="Increase guests">
+                      <IconPlus size={16} />
+                    </StepperBtn>
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
+                  <div className="mt-2 flex gap-1.5">
                     {[50, 100, 200, 350].map((n) => (
                       <button
-                        key={n} type="button" onClick={() => setGuestCount(n)}
-                        aria-pressed={Number(guests) === n}
-                        className={`rounded-full px-3 py-1 text-[12px] font-semibold transition ${
-                          Number(guests) === n
-                            ? "bg-swiggy-orange text-white"
-                            : "bg-surface-tertiary text-ink-secondary hover:bg-orange-50 hover:text-swiggy-orange"
+                        key={n}
+                        type="button"
+                        onClick={() => setGuestCount(n)}
+                        className={`rounded-full px-3 py-1 text-[12px] font-bold transition ${
+                          Number(guests) === n ? 'bg-ck-panel text-ck-chipIdle' : 'bg-ck-chipIdle text-ck-body hover:bg-ck-clay'
                         }`}
                       >
                         {n}
                       </button>
                     ))}
                   </div>
-                </Field>
+                  {errors.guests ? (
+                    <p className="mt-2 text-[12px] font-bold text-swiggy-red">{errors.guests}</p>
+                  ) : (
+                    <p className="mt-2 text-[12px] text-ck-body/70">
+                      That&rsquo;s {guests || 0} individually packed boxes.
+                    </p>
+                  )}
+                </div>
 
-                <Field label="Delivery pincode" error={errors.pincode}>
+                <div>
+                  <FieldLabel>Delivery pincode</FieldLabel>
                   <input
-                    inputMode="numeric" maxLength={6} placeholder="560038"
                     value={pincode}
                     onChange={(e) => {
-                      const v = e.target.value.replace(/\D/g, "").slice(0, 6);
-                      setPincode(v);
-                      setErrors((p) => ({ ...p, pincode: validatePincode(v) }));
+                      setPincode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      // Same bug the subscription form had: the submit-time
+                      // error stayed under a pincode the user had since fixed.
+                      setErrors((p) => (p.pincode ? { ...p, pincode: '' } : p));
                     }}
-                    className={`${inputCls(errors.pincode)} tabular-nums`}
+                    inputMode="numeric"
+                    placeholder="560038"
+                    aria-label="Delivery pincode"
+                    className="mt-2 w-full rounded-[14px] border border-[rgba(222,193,176,0.6)] bg-white px-4 py-3 text-[15px] font-bold text-ck-inkDeep outline-none placeholder:font-medium placeholder:text-ck-body/40 focus:border-ck-orange"
                   />
-                  {/* Answers "do you even deliver here?" while they type. */}
-                  <div className="mt-2 min-h-[20px] text-[12.5px]">
-                    {pinCheck.status === "checking" && (
-                      <span className="inline-flex items-center gap-1.5 text-ink-tertiary">
-                        <span className="h-3 w-3 animate-spin rounded-full border-2 border-line-default border-t-swiggy-orange" />
-                        Checking your area…
+                  {/* Live serviceability — the check already runs on debounce. */}
+                  <p className="mt-2 text-[12px]">
+                    {errors.pincode ? (
+                      <span className="font-bold text-swiggy-red">{errors.pincode}</span>
+                    ) : pinCheck.status === 'checking' ? (
+                      <span className="text-ck-body/70">Checking coverage…</span>
+                    ) : pinCheck.status === 'ok' ? (
+                      <span className="font-bold text-swiggy-green">
+                        We deliver here{pinCheck.area ? ` — ${pinCheck.area}` : ''}.
                       </span>
+                    ) : pinCheck.status === 'no' ? (
+                      <span className="font-bold text-swiggy-red">Sorry, we don&rsquo;t deliver to this pincode yet.</span>
+                    ) : (
+                      <span className="text-ck-body/70">Bengaluru service coverage check</span>
                     )}
-                    {pinCheck.status === "ok" && (
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-swiggy-green">
-                        <IconTick small /> We deliver to {pinCheck.area}
-                        {pinCheck.vendors ? ` · ${pinCheck.vendors} kitchen${pinCheck.vendors === 1 ? "" : "s"}` : ""}
-                      </span>
-                    )}
-                    {pinCheck.status === "no" && (
-                      <span className="font-semibold text-swiggy-red">
-                        We don&rsquo;t deliver to this pincode yet.
-                      </span>
-                    )}
-                  </div>
-                </Field>
+                  </p>
+                </div>
               </div>
+            </Step>
 
-              {/* Reacts to the number above instead of restating the rules. */}
-              <p className="mt-3 text-[12.5px] text-ink-tertiary">
-                {Number(guests) >= MIN_GUESTS && Number(guests) <= MAX_GUESTS
-                  ? `That's ${guests} individually packed boxes.`
-                  : `We cook for ${MIN_GUESTS}–${MAX_GUESTS} guests, with at least 7 days' notice. Bengaluru only for now.`}
-              </p>
-            </Card>
-
-            {/* Meal slot */}
-            <Card n={3} title="Which meal?">
-              <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Meal slot">
-                {MEALS.map((m) => {
-                  const on = mealSlot === m.v;
-                  return (
-                    <button
-                      key={m.v} type="button" role="radio" aria-checked={on}
-                      onClick={() => setMealSlot(m.v)}
-                      className={`relative flex items-center gap-3 rounded-xl border-[1.5px] p-3.5 text-left transition-all duration-150 active:scale-[0.98] ${
-                        on
-                          ? "border-swiggy-orange bg-orange-50 shadow-pop"
-                          : "border-line-default bg-white hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-card"
-                      }`}
-                    >
-                      <span aria-hidden="true" className={`text-[24px] leading-none transition-transform duration-150 ${on ? "scale-110" : ""}`}>
-                        {m.icon}
-                      </span>
-                      <span className="min-w-0">
-                        <span className={`block text-[14.5px] font-bold ${on ? "text-swiggy-orange" : "text-ink-primary"}`}>
-                          {m.v}
-                        </span>
-                        <span className="block text-[12px] text-ink-tertiary">{m.hint}</span>
-                      </span>
-                      {on && <span className="absolute right-2.5 top-2.5"><IconTick /></span>}
-                    </button>
-                  );
-                })}
+            <Step n={3} title="Which meal?" open={open[3]} onToggle={() => toggle(3)}>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {MEALS.map((m) => (
+                  <button
+                    key={m.v}
+                    type="button"
+                    onClick={() => setMealSlot(m.v)}
+                    aria-pressed={mealSlot === m.v}
+                    className={`flex h-[128px] flex-col items-start justify-between rounded-[20px] p-4 text-left transition ${
+                      mealSlot === m.v
+                        ? 'bg-ck-clay ring-2 ring-ck-orange'
+                        : 'bg-ck-chipIdle hover:bg-ck-clay'
+                    }`}
+                  >
+                    <span className="text-[22px]" aria-hidden="true">{m.icon}</span>
+                    <span>
+                      <span className="block text-[15px] font-extrabold text-ck-inkDeep">{m.v}</span>
+                      <span className="block text-[12px] text-ck-body/70">{m.hint}</span>
+                    </span>
+                  </button>
+                ))}
               </div>
-            </Card>
+            </Step>
 
-            <Card n={4} title="Pick your box">
-              <div className="grid sm:grid-cols-2 gap-3">
-                {BOX_OPTIONS.map((b) => {
-                  const on = boxType === b.n;
-                  return (
-                    <button
-                      key={b.n} type="button" onClick={() => setBoxType(b.n)} aria-pressed={on}
-                      className={`relative flex items-center gap-4 rounded-xl border-2 p-3.5 text-left transition ${
-                        on ? "border-swiggy-orange bg-orange-50/60 shadow-pop" : "border-line-default bg-white hover:border-orange-200"
-                      }`}
-                    >
-                      {/* The box you actually receive — decorative, since the
-                          name beside it already says which one this is. */}
-                      <img
-                        src={b.img}
-                        alt=""
-                        aria-hidden="true"
-                        loading="lazy"
-                        decoding="async"
-                        className="h-20 w-20 shrink-0 rounded-lg bg-white object-contain"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-bold text-[15px] text-ink-primary">{b.n}-item box</span>
-                        <span className="mt-0.5 block text-[13px] leading-snug text-ink-secondary">{b.blurb}</span>
+            <Step n={4} title="Pick your box" open={open[4]} onToggle={() => toggle(4)}>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {BOX_OPTIONS.map((b) => (
+                  <button
+                    key={b.n}
+                    type="button"
+                    onClick={() => setBoxType(b.n)}
+                    aria-pressed={boxType === b.n}
+                    className={`overflow-hidden rounded-[20px] text-left transition ${
+                      boxType === b.n ? 'bg-ck-clay ring-2 ring-ck-orange' : 'bg-ck-chipIdle hover:bg-ck-clay'
+                    }`}
+                  >
+                    <span className="relative block">
+                      <img src={b.img} alt="" className="h-[150px] w-full object-cover" />
+                      <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-extrabold text-ck-rustDeep">
+                        {b.n === 3 ? 'Popular Choice' : 'Banquet Thali'}
                       </span>
-                      {on && <span className="absolute right-3 top-3"><IconTick /></span>}
-                    </button>
-                  );
-                })}
+                    </span>
+                    <span className="block p-4">
+                      <span className="block text-[15px] font-extrabold text-ck-inkDeep">{b.n}-item box</span>
+                      <span className="block text-[12px] text-ck-body/70">{b.blurb}</span>
+                      <span className="mt-2 block text-[11px] font-bold text-ck-rustDeep">
+                        {b.n === 3 ? 'Portioned perfectly for seated dining' : 'Includes starters, desserts & breads'}
+                      </span>
+                    </span>
+                  </button>
+                ))}
               </div>
-              <p className="mt-3 text-[12.5px] text-ink-tertiary">
+              <p className="mt-3 flex items-center gap-2 rounded-[14px] bg-ck-chipIdle px-4 py-2.5 text-[12px] font-medium text-ck-body">
+                <span aria-hidden="true">ⓘ</span>
                 The 5-item box is paused while we tighten the menu.
               </p>
-            </Card>
+            </Step>
 
-            {/* Diet split */}
-            {/* Packaging — the same chooser the menu step and the subscription
-                flow use, so the four options and their prices stay in one
-                place instead of being restated here. */}
-            <Card n={5} title="Pick your packaging">
-              <PackagingOptions
-                value={packaging}
-                onChange={setPackaging}
-                boxType={boxType}
-                label=""
-              />
-            </Card>
+            <Step n={5} title="Pick your packaging" open={open[5]} onToggle={() => toggle(5)}>
+              {/*
+                Prices come from services/pricing, not from the Figma labels:
+                the carrier saving is a function of box size, so a hardcoded
+                "−₹7/box" would be wrong the moment someone picks the 8-item box.
+              */}
+              <div className="flex flex-col gap-2.5">
+                {PACKAGING_OPTIONS(boxType).map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => setPackaging(o.id)}
+                    aria-pressed={packaging === o.id}
+                    className={`flex items-center gap-3.5 rounded-[18px] p-3.5 text-left transition ${
+                      packaging === o.id ? 'bg-ck-clay ring-2 ring-ck-orange' : 'bg-ck-chipIdle hover:bg-ck-clay'
+                    }`}
+                  >
+                    <img src={o.img} alt="" className="size-12 shrink-0 rounded-[12px] bg-white object-contain p-1" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-[14px] font-extrabold text-ck-inkDeep">{o.title}</span>
+                        {o.price && <span className="text-[11px] font-extrabold text-ck-rustDeep">{o.price}</span>}
+                        {o.eco && (
+                          <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-swiggy-green">
+                            Eco-friendly
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-0.5 block text-[12px] leading-[17px] text-ck-body/80">{o.desc}</span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${
+                        packaging === o.id ? 'border-ck-orange' : 'border-[rgba(87,66,54,0.25)]'
+                      }`}
+                    >
+                      {packaging === o.id && <span className="size-2.5 rounded-full bg-ck-orange" />}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </Step>
 
-            <Card n={6} title="Veg or mixed?">
-              <div className="flex flex-wrap gap-2 mb-4">
-                <Pill on={dietConfig.dietMode === "veg-only"}
-                  onClick={() => setDietConfig((c) => ({ ...c, dietMode: "veg-only" }))}>
-                  Pure veg
-                </Pill>
-                <Pill on={dietConfig.dietMode === "veg+nonveg"}
-                  onClick={() => setDietConfig((c) => ({ ...c, dietMode: "veg+nonveg" }))}>
-                  Veg + non-veg
-                </Pill>
+            <Step n={6} title="Veg or mixed?" open={open[6]} onToggle={() => toggle(6)}>
+              {/*
+                Non-veg is not on the menu yet. Shown rather than hidden, and
+                disabled with the reason on it: a visitor who came looking for
+                it learns we know it is missing, instead of silently not
+                finding it and assuming we only ever do veg.
+              */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                {[
+                  ['veg-only', '🟢 Pure veg', false],
+                  ['veg+nonveg', '🔴 Veg + non-veg', true],
+                ].map(([mode, label, soon]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    disabled={soon}
+                    onClick={() => !soon && setDietConfig((c) => ({ ...c, dietMode: mode }))}
+                    aria-pressed={!soon && dietConfig.dietMode === mode}
+                    title={soon ? 'Non-veg menu coming soon' : undefined}
+                    className={`rounded-full px-5 py-2.5 text-[14px] font-bold transition ${
+                      soon
+                        ? 'cursor-not-allowed bg-ck-chipIdle/50 text-ck-body/40'
+                        : dietConfig.dietMode === mode
+                          ? 'bg-ck-clay text-ck-inkDeep ring-2 ring-ck-orange'
+                          : 'bg-ck-chipIdle text-ck-body hover:bg-ck-clay'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <span className="rounded-full bg-ck-butter px-3 py-1 text-[11px] font-bold uppercase tracking-[0.4px] text-ck-rust">
+                  Non-veg coming soon
+                </span>
               </div>
 
-              {dietConfig.dietMode === "veg+nonveg" && (
-                <>
-                  <div className="grid sm:grid-cols-3 gap-4">
-                    <Field label="Veg guests">
-                      <input inputMode="numeric" value={dietConfig.vegGuests}
-                        onChange={(e) => setSplit("vegGuests", e.target.value)}
-                        className={`${inputCls()} tabular-nums`} />
-                    </Field>
-                    <Field label="Non-veg guests">
-                      <input inputMode="numeric" value={dietConfig.nonVegGuests}
-                        onChange={(e) => setSplit("nonVegGuests", e.target.value)}
-                        className={`${inputCls()} tabular-nums`} />
-                    </Field>
-                    <Field label="Kids (optional)">
-                      <input inputMode="numeric" value={dietConfig.kidsCount}
-                        onChange={(e) => setDietConfig((c) => ({ ...c, kidsCount: e.target.value.replace(/\D/g, "") }))}
-                        className={`${inputCls()} tabular-nums`} />
-                    </Field>
+              {/* The split only appears once it is needed, and each side fills
+                  the other so nobody has to do the arithmetic. */}
+              {dietConfig.dietMode === 'veg+nonveg' && (
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <FieldLabel>Veg guests</FieldLabel>
+                    <input
+                      value={dietConfig.vegGuests}
+                      onChange={(e) => setSplit('vegGuests', e.target.value)}
+                      inputMode="numeric"
+                      className="mt-1.5 w-full rounded-[14px] border border-[rgba(222,193,176,0.6)] bg-white px-4 py-2.5 text-[15px] font-bold text-ck-inkDeep outline-none focus:border-ck-orange"
+                    />
                   </div>
-
-                  {/* The split has to total the headcount, so show it adding
-                      up as they type instead of failing on Continue. */}
-                  <div className="mt-4">
-                    <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-tertiary">
-                      <div className="bg-swiggy-green transition-all duration-300" style={{ width: `${splitPct.veg}%` }} />
-                      <div className="bg-swiggy-red transition-all duration-300" style={{ width: `${splitPct.nonVeg}%` }} />
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px]">
-                      <span className="inline-flex items-center gap-1.5 text-ink-secondary">
-                        <span className="h-2 w-2 rounded-full bg-swiggy-green" />
-                        {Number(dietConfig.vegGuests) || 0} veg
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 text-ink-secondary">
-                        <span className="h-2 w-2 rounded-full bg-swiggy-red" />
-                        {Number(dietConfig.nonVegGuests) || 0} non-veg
-                      </span>
-                      <span className={`ml-auto font-semibold ${splitRemaining === 0 ? "text-swiggy-green" : "text-ink-tertiary"}`}>
-                        {splitRemaining === 0
-                          ? "Adds up ✓"
-                          : splitRemaining > 0
-                            ? `${splitRemaining} left to place`
-                            : `${Math.abs(splitRemaining)} over headcount`}
-                      </span>
-                    </div>
+                  <div>
+                    <FieldLabel>Non-veg guests</FieldLabel>
+                    <input
+                      value={dietConfig.nonVegGuests}
+                      onChange={(e) => setSplit('nonVegGuests', e.target.value)}
+                      inputMode="numeric"
+                      className="mt-1.5 w-full rounded-[14px] border border-[rgba(222,193,176,0.6)] bg-white px-4 py-2.5 text-[15px] font-bold text-ck-inkDeep outline-none focus:border-ck-orange"
+                    />
                   </div>
-                </>
-              )}
-            </Card>
-
-
-          </div>
-
-          {/* ══ RIGHT: sticky summary ══ */}
-          <aside className="lg:sticky lg:top-20">
-            <div className="wcard p-5">
-              <div className="font-display font-bold text-[17px] tracking-tight text-ink-primary mb-4">
-                Your order
-              </div>
-
-              <dl className="flex flex-col gap-2.5 text-[13.5px]">
-                <Row k="Occasion" v={selectedEvent} />
-                <Row k="Guests" v={guests === "" ? "—" : `${guests}`} />
-                <Row k="Meal" v={mealSlot} />
-                <Row k="Box" v={`${boxType}-item`} />
-                <Row k="Diet" v={dietConfig.dietMode === "veg-only" ? "Pure veg" : "Veg + non-veg"} />
-                <Row k="Pincode" v={pincode || "—"} />
-                <Row k="Packaging" v={PACKAGING_LABEL[packaging] || "Standard"} />
-              </dl>
-
-              {(mealError || errors.guests || errors.pincode) && (
-                <div className="mt-4 rounded-xl bg-rose-50 border border-rose-100 px-3.5 py-3 text-[13px] text-swiggy-red font-medium">
-                  {mealError || errors.guests || errors.pincode}
+                  {splitRemaining !== 0 && (
+                    <p className="text-[12px] font-bold text-swiggy-red sm:col-span-2">
+                      {splitRemaining > 0
+                        ? `${splitRemaining} guest${splitRemaining === 1 ? '' : 's'} still to assign.`
+                        : `${-splitRemaining} too many — the split must total ${guests}.`}
+                    </p>
+                  )}
                 </div>
               )}
+              {mealError && <p className="mt-3 text-[12px] font-bold text-swiggy-red">{mealError}</p>}
+            </Step>
+          </div>
+
+          {/* ══ RIGHT: live order summary ══ */}
+          <aside className="flex flex-col gap-5 lg:col-span-4 lg:sticky lg:top-32 lg:self-start">
+            <div className="rounded-[24px] bg-ck-panel p-5 shadow-[0px_16px_18px_rgba(54,47,43,0.22)]">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[20px] font-extrabold leading-[30px] tracking-[-0.48px] text-ck-cream2 lg:text-[24px]">
+                  Your order
+                </h2>
+                <span className="rounded-full bg-ck-orange px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-white">
+                  Live estimate
+                </span>
+              </div>
+
+              <dl className="mt-4 flex flex-col gap-2.5">
+                <SummaryRow k="Occasion" v={occasionLabel} />
+                <SummaryRow k="Guests" v={guests || '—'} />
+                <SummaryRow k="Meal" v={mealSlot} />
+                <SummaryRow k="Box" v={`${boxType}-item`} />
+                <SummaryRow k="Diet" v={dietConfig.dietMode === 'veg-only' ? 'Pure veg' : 'Veg + non-veg'} />
+                <SummaryRow k="Pincode" v={pincode || '—'} />
+                <SummaryRow k="Packaging" v={PACKAGING_LABEL[packaging]} />
+              </dl>
+
+              <p className="mt-4 text-[12px] leading-[17px] text-ck-mute">
+                No payment yet — 50% advance is taken at checkout.
+              </p>
+              <p className="mt-2 rounded-full bg-[rgba(248,235,228,0.08)] px-3 py-1.5 text-center text-[11px] font-bold text-ck-mute">
+                ₹0 platform fee · ₹0 delivery fee · GST invoice
+              </p>
 
               <button
                 type="button"
                 onClick={proceed}
                 disabled={blocked}
-                className="wbtn mt-5 hidden w-full py-3.5 text-[15px] lg:flex"
+                className="mt-4 w-full rounded-full bg-ck-orange px-6 py-3.5 text-[17px] font-bold tracking-[-0.17px] text-white transition disabled:cursor-not-allowed disabled:bg-[rgba(248,235,228,0.12)] disabled:text-ck-mute"
               >
-                Choose your dishes
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                Continue to menu selection →
               </button>
-
-              <p className="mt-3 text-[12px] text-ink-tertiary text-center">
-                No payment yet — 50% advance is taken at checkout.
-              </p>
             </div>
 
-            {/* Same boxes, every week. Carries the meal and box already chosen
-                so the subscription screen opens pre-filled. */}
-            <Link
-              to="/caterbox-subscription"
-              state={{ mealSlot, boxType }}
-              className="wcard mt-4 block p-5 transition hover:shadow-floating"
-            >
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="chip chip-green">CaterBox subscription</span>
-              </div>
-              <div className="font-bold text-[15px] text-ink-primary">
-                Feeding the same people every week?
-              </div>
-              <p className="mt-1 text-[13px] leading-relaxed text-ink-secondary">
-                Set it up once and we deliver on a schedule — weekly invoices, a
-                negotiated rate, and the menu can change week to week.
-              </p>
-              <span className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] font-bold text-swiggy-orange">
-                Set up a subscription
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            <div className="rounded-[20px] bg-ck-clay p-5">
+              <span className="inline-flex rounded-full bg-ck-panel px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-ck-chipIdle">
+                CaterBox subscription
               </span>
-            </Link>
-            <div className="mt-4 flex items-center gap-2.5 px-1 text-[12.5px] text-ink-tertiary">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
-              ₹0 platform fee · ₹0 delivery fee · GST invoice
+              <h3 className="mt-2.5 text-[17px] font-extrabold leading-[23px] text-ck-inkDeep">
+                Feeding the same people every week?
+              </h3>
+              <p className="mt-1.5 text-[13px] leading-[19px] text-ck-body">
+                Set it up once and we deliver on a schedule — weekly invoices, a negotiated
+                rate, and the menu can change week to week.
+              </p>
+              <Link
+                to="/caterbox/subscription"
+                className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-extrabold text-ck-rustDeep hover:underline"
+              >
+                Set up a subscription →
+              </Link>
             </div>
           </aside>
         </div>
       </div>
 
-      {/* Docked action bar — on a phone the summary rail sits far below the
-          form, so without this the only way to continue is to scroll past
-          every step. Mirrors the rail so the two can never disagree. */}
-      <div className="sticky bottom-0 z-30 border-t border-line-subtle bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+      {/* ── Mobile sticky action bar ── */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[rgba(222,193,176,0.4)] bg-white/95 px-5 py-3 backdrop-blur-xl lg:hidden">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[13px] font-bold text-ink-primary">
-              {guests || 0} guests · {boxType}-item box
-            </div>
-            <div className="truncate text-[12px] text-ink-tertiary">
-              {mealSlot} · {PACKAGING_LABEL[packaging] || "Standard"}
-            </div>
+            <div className="truncate text-[14px] font-extrabold text-ck-inkDeep">{boxType}-item box</div>
+            <div className="text-[12px] text-ck-body/70">{guests || 0} boxes planned</div>
           </div>
           <button
             type="button"
             onClick={proceed}
             disabled={blocked}
-            className="wbtn shrink-0 px-5 py-3 text-[14.5px]"
+            className="shrink-0 rounded-full bg-ck-orange px-6 py-3 text-[14px] font-extrabold text-white disabled:bg-ck-chipIdle disabled:text-ck-body/50"
           >
-            Choose dishes
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            Continue →
           </button>
         </div>
       </div>
@@ -614,86 +729,67 @@ export default function CaterBoxConfigure() {
   );
 }
 
-/* ── pieces ───────────────────────────────────────────── */
+/* ── Pieces ───────────────────────────────────────────── */
 
-const inputCls = (err) =>
-  `w-full text-[15px] px-3.5 py-3 rounded-xl border-[1.5px] bg-white text-ink-primary outline-none transition ${
-    err ? "border-swiggy-red" : "border-line-default focus:border-swiggy-orange"
-  }`;
-
-function Card({ n, title, optional, children }) {
+/**
+ * One numbered step card.
+ *
+ * Collapsible, because the mobile frame gives every section a chevron and
+ * the page is six steps long on a 390px screen. Always expanded from `lg`
+ * up, where the whole form fits and collapsing it would only hide work.
+ */
+function Step({ n, title, open, onToggle, children }) {
   return (
-    <section className="wcard p-5 sm:p-6">
-      <div className="flex items-center gap-3 mb-4">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-swiggy-orange text-white font-bold text-[12.5px]">
+    <section className="rounded-[22px] bg-white p-5 drop-shadow-[0px_4px_10px_rgba(58,50,45,0.03)]">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 text-left lg:cursor-default"
+      >
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ck-amber text-[14px] font-extrabold text-white drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
           {n}
         </span>
-        <h2 className="font-display font-bold text-[16.5px] tracking-tight text-ink-primary">{title}</h2>
-        {optional && <span className="chip">Optional</span>}
-      </div>
-      {children}
+        <h2 className="flex-1 text-[17px] font-extrabold text-ck-inkDeep lg:text-[18px]">{title}</h2>
+        <svg
+          aria-hidden="true"
+          className={`size-4 text-ck-body transition-transform lg:hidden ${open ? 'rotate-180' : ''}`}
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      <div className={`${open ? 'block' : 'hidden'} mt-4 lg:block`}>{children}</div>
     </section>
   );
 }
 
-function Pill({ on, onClick, children }) {
+function FieldLabel({ children }) {
   return (
-    <button
-      type="button" onClick={onClick} aria-pressed={on}
-      className={`text-[14px] px-4 py-2.5 rounded-full border-[1.5px] font-medium transition ${
-        on
-          ? "border-swiggy-orange bg-orange-50 text-swiggy-orange font-bold"
-          : "border-line-default text-ink-secondary hover:border-orange-200 hover:text-ink-primary"
-      }`}
-    >
+    <span className="text-[14px] font-bold leading-[18px] tracking-[0.14px] text-ck-inkDeep">
       {children}
-    </button>
-  );
-}
-
-function Field({ label, error, children }) {
-  return (
-    <label className="block">
-      <span className="block text-[12.5px] font-semibold text-ink-secondary mb-1.5">{label}</span>
-      {children}
-      {error && <span className="block mt-1.5 text-[12px] font-medium text-swiggy-red">{error}</span>}
-    </label>
-  );
-}
-
-function Row({ k, v }) {
-  return (
-    <div className="flex items-baseline gap-3">
-      <dt className="text-ink-tertiary">{k}</dt>
-      <dd className="ml-auto font-semibold text-ink-primary text-right">{v}</dd>
-    </div>
-  );
-}
-
-function Stepper({ children, label, onClick, disabled }) {
-  return (
-    <button
-      type="button" onClick={onClick} disabled={disabled} aria-label={label}
-      className="grid h-[46px] w-11 shrink-0 place-items-center rounded-xl border-[1.5px] border-line-default bg-white text-[18px] font-bold text-ink-secondary transition hover:border-swiggy-orange hover:text-swiggy-orange active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-line-default disabled:hover:text-ink-secondary"
-    >
-      {children}
-    </button>
-  );
-}
-
-function IconTick({ small }) {
-  if (small) {
-    return (
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-    );
-  }
-  return <IconTickFull />;
-}
-
-function IconTickFull() {
-  return (
-    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-swiggy-orange text-white">
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
     </span>
+  );
+}
+
+function StepperBtn({ onClick, label, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="grid size-9 shrink-0 place-items-center rounded-full bg-ck-chipIdle text-ck-inkDeep transition hover:bg-ck-clay active:scale-95"
+    >
+      {children}
+    </button>
+  );
+}
+
+function SummaryRow({ k, v }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-[14px] leading-[20px] text-ck-mute">{k}</dt>
+      <dd className="text-[14px] font-extrabold leading-[20px] text-ck-cream2">{v}</dd>
+    </div>
   );
 }

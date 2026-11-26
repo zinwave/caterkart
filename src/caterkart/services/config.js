@@ -6,6 +6,7 @@
 export const api_base = `${import.meta.env.VITE_API_BASE || 'http://localhost:4000'}/api/ck`;
 
 export const verify_api_base = `${api_base}/verify`;
+export const staff_api_base = `${api_base}/staff`;
 export const order_api_base = `${api_base}/order`;
 export const food_api_base = `${api_base}/food`;
 export const services_api_base = `${api_base}/services`;

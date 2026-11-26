@@ -1,50 +1,27 @@
 import * as React from 'react';
-import { TextareaAutosize as BaseTextareaAutosize } from '@mui/base/TextareaAutosize';
-import { styled } from '@mui/system';
 
-export default function UnstyledTextareaIntroduction({ value, onChange }) {
-  return <TextareaAutosize value={value} onChange={onChange} aria-label="empty textarea" placeholder="Any Special Request?" />;
+/**
+ * Special-requests textarea — Figma 1:3411.
+ *
+ * A 92px #faf2ee well with a 16px radius and no border. This was an MUI
+ * `TextareaAutosize` in a grey/white palette with its own 1px border and
+ * drop shadow, which the frame has none of; it is the only place in the app
+ * that mounted it, so it is now a plain control and `@mui/base` is one fewer
+ * thing on this route's critical path.
+ *
+ * Props are unchanged — checkout still passes `onChange` only.
+ */
+export default function Textarea({ value, onChange }) {
+  return (
+    <div className="pb-1">
+      <textarea
+        value={value}
+        onChange={onChange}
+        rows={3}
+        aria-label="Special requests"
+        placeholder="Any Special Request?"
+        className="w-full resize-none rounded-2xl bg-ck-planWell px-4 pb-14 pt-4 text-sm leading-5 text-ck-signInk outline-none transition placeholder:text-ck-dlgHint focus:ring-2 focus:ring-ck-planOrange/30"
+      />
+    </div>
+  );
 }
-const grey = {
-  50: '#F3F6F9',
-  100: '#E5EAF2',
-  200: '#DAE2ED',
-  300: '#C7D0DD',
-  400: '#B0B8C4',
-  500: '#9DA8B7',
-  600: '#6B7A90',
-  700: '#434D5B',
-  800: '#303740',
-  900: '#1C2025',
-};
-
-const TextareaAutosize = styled(BaseTextareaAutosize)(
-  ({ theme }) => `
-  box-sizing: border-box;
-  width: 100%;
-  font-family: 'IBM Plex Sans', sans-serif;
-  font-size: 0.875rem;
-  font-weight: 400;
-  line-height: 1.5;
-  padding: 15px;
-  margin: 10px 0;
-  border-radius: 8px;
-  color: ${theme.palette.mode === 'dark' ? grey[300] : grey[900]};
-  background: ${theme.palette.mode === 'dark' ? grey[900] : '#fff'};
-  border: 1px solid ${theme.palette.mode === 'dark' ? grey[700] : grey[200]};
-  box-shadow: 0px 2px 2px ${theme.palette.mode === 'dark' ? grey[900] : grey[50]};
-
-  &:hover {
-    border-color: #ec430d;
-  }
-
-  &:focus {
-    border-color: #ec430d;
-  }
-
-  // firefox
-  &:focus-visible {
-    outline: 0;
-  }
-`,
-);

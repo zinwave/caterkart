@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Put, Body, NotFoundException } from '@nestjs/common';
 import { ServicesService } from './services.service';
-import { Public, Staff } from '../auth/decorators';
+import { FullAdmin, Public } from '../auth/decorators';
 
 @Controller('ck/services')
 export class ServicesController {
@@ -12,7 +12,9 @@ export class ServicesController {
     return this.servicesService.getInventory(category);
   }
 
-  @Staff()
+  // Decorations, artists and live stations are admin-only pages; a vendor
+  // supplies food, and has no reason to reprice someone else's inventory.
+  @FullAdmin()
   @Put('inventory/:category/:id')
   async updateInventoryItem(
     @Param('category') category: string,

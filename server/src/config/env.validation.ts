@@ -10,7 +10,7 @@ import { Logger } from '@nestjs/common';
  * asserted here, before the first request.
  *
  * Production is strict (throw). Development warns instead, because running the
- * Celebrations half without Twilio or Razorpay configured is a legitimate and
+ * Celebrations half without MSG91 or Razorpay configured is a legitimate and
  * common local setup.
  */
 
@@ -20,7 +20,16 @@ interface Requirement {
   /** Values that are present but are obviously the placeholder from .env.example. */
   rejects?: string[];
   validate?: (value: string) => string | null;
+  /** Required only when this returns true. Absent means always required. */
+  when?: (env: NodeJS.ProcessEnv) => boolean;
 }
+
+/**
+ * MSG91 is pointless while OTP_BYPASS is on — no code is sent — and demanding
+ * it would mean the app could not boot in exactly the state it is meant to
+ * cover: live, with DLT registration still in progress.
+ */
+const otpIsLive = (env: NodeJS.ProcessEnv) => env.OTP_BYPASS !== 'true';
 
 const REQUIRED: Requirement[] = [
   {
@@ -58,9 +67,12 @@ const REQUIRED: Requirement[] = [
     key: 'RAZORPAY_WEBHOOK_SECRET',
     why: 'without it every payment webhook is rejected and no order ever settles',
   },
-  { key: 'TWILLIO_ACCOUNT_SID', why: 'OTP sign-in sends SMS through Twilio' },
-  { key: 'TWILLIO_AUTH_TOKEN', why: 'OTP sign-in sends SMS through Twilio' },
-  { key: 'TWILLIO_SERVICES_ID', why: 'OTP sign-in uses a Twilio Verify service' },
+  { key: 'MSG91_AUTH_KEY', why: 'OTP sign-in sends the code through MSG91', when: otpIsLive },
+  {
+    key: 'MSG91_SMS_TEMPLATE_ID',
+    why: 'the DLT-approved MSG91 flow the OTP SMS is sent from — without it no code is deliverable',
+    when: otpIsLive,
+  },
 ];
 
 export function validateEnvironment(env: NodeJS.ProcessEnv = process.env): void {
@@ -69,6 +81,7 @@ export function validateEnvironment(env: NodeJS.ProcessEnv = process.env): void 
   const problems: string[] = [];
 
   for (const req of REQUIRED) {
+    if (req.when && !req.when(env)) continue;
     const value = env[req.key]?.trim();
     if (!value) {
       problems.push(`${req.key} is not set — ${req.why}.`);
@@ -82,6 +95,22 @@ export function validateEnvironment(env: NodeJS.ProcessEnv = process.env): void 
     // secrets are the normal case.
     const failure = isProd ? req.validate?.(value) : null;
     if (failure) problems.push(`${req.key} ${failure}.`);
+  }
+
+  if (env.OTP_BYPASS === 'true') {
+    logger.warn(
+      'OTP_BYPASS=true — phone numbers are NOT verified. Any caller can sign in as ' +
+        'any number, and customer tokens are issued without proof. Staff are ' +
+        'unaffected (password login). Unset this as soon as MSG91 is configured.',
+    );
+    if (isProd && !env.ADMIN_BOOTSTRAP_PASSWORD?.trim()) {
+      // Without OTP and without a seeded password there is no way into the
+      // console at all on a fresh database.
+      logger.warn(
+        'OTP_BYPASS is on and ADMIN_BOOTSTRAP_PASSWORD is unset — if no admin ' +
+          'password exists in Mongo yet, nobody can sign in to the admin console.',
+      );
+    }
   }
 
   if (env.ENABLE_QUEUES === 'true' && !env.REDIS_URL?.trim()) {

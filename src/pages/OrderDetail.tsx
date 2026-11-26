@@ -11,6 +11,7 @@ import {
   IconMapPin, IconClock, IconPhone, IconTruck, IconCheck, IconReceipt,
   IconClose, IconHelp, IconArrowRight, IconStore, IconChef, IconSearch, IconRefresh,
 } from '../components/icons/Icons';
+import Spinner from '../components/Spinner';
 
 type IconType = ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
 
@@ -115,7 +116,7 @@ export default function OrderDetail() {
   if (loading && !order) {
     return (
       <div className="max-w-5xl mx-auto px-5 py-16 text-center">
-        <span className="inline-block w-8 h-8 rounded-full border-2 border-line-default border-t-swiggy-orange animate-spin-slow" />
+        <Spinner />
         <div className="text-sm text-ink-tertiary mt-3">Loading your order…</div>
       </div>
     );

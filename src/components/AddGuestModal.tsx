@@ -6,8 +6,9 @@ import { MemberAvatar } from './MemberAvatar';
 import { DietMark } from './DietMark';
 import {
   IconUsers, IconMail, IconPhone, IconClose, IconSearch, IconCheck, IconPlus,
-  IconLink,
+  IconLink, IconSparkles,
 } from './icons/Icons';
+import Spinner from './Spinner';
 
 type IconType = ComponentType<{ size?: number; className?: string }>;
 type Tab = 'recent' | 'email' | 'phone';
@@ -17,17 +18,23 @@ const initialsFor = (name: string) => {
   return ((p[0]?.[0] ?? '?') + (p[1]?.[0] ?? '')).toUpperCase();
 };
 
-/**
- * Invite a guest.
- *
- * "Recent" is the host's REAL address book — everyone they have actually invited
- * to a past celebration (GET /api/celebrations/contacts). There is no seeded
- * friends list: a brand-new host sees an honest empty state and invites their
- * first guest by email or phone.
- *
- * Adding a guest creates them on the backend and mints a REAL invite link, which
- * we show for copying — that link is what the guest opens on their own phone.
- */
+// =====================================================
+// Invite a guest — Figma 1:2648 (the dialog over the planning page).
+//
+// "Recent" is the host's REAL address book — everyone they have actually
+// invited to a past celebration (GET /api/celebrations/contacts). There is no
+// seeded friends list: a brand-new host sees an honest empty state and invites
+// their first guest by email or phone.
+//
+// Adding a guest creates them on the backend and mints a REAL invite link,
+// which we show for copying — that link is what the guest opens on their phone.
+//
+// The frame draws only the Recent tab in its resting state. Everything it does
+// not draw is kept from the previous dialog and dressed in the same warm
+// palette: the Email/Phone forms, the error banner, the loading and empty
+// states, and the minted-link screen that follows a successful invite.
+// =====================================================
+
 export default function AddGuestModal({ onClose }: { onClose: () => void }) {
   const { guests, contacts, contactsLoading, addGuestByContact } = useCelebration();
 
@@ -70,29 +77,37 @@ export default function AddGuestModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-black/45 grid place-items-end sm:place-items-center animate-fade-in"
+      className="fixed inset-0 z-40 grid place-items-end bg-[rgba(45,31,24,0.55)] p-0 backdrop-blur-[6px] animate-fade-in sm:place-items-center sm:p-4"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Invite a guest"
     >
       <div
-        className="bg-white w-full sm:w-[520px] sm:rounded-2xl rounded-t-3xl max-h-[90vh] overflow-y-auto animate-fade-in-up"
+        className="max-h-[90vh] w-full overflow-y-auto rounded-t-3xl border border-[rgba(240,229,223,0.6)] bg-white p-6 shadow-[0_20px_25px_rgba(45,31,24,0.22)] animate-fade-in-up sm:max-w-[640px] sm:rounded-[32px] sm:p-10"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-neutral-100 sticky top-0 bg-white flex items-start gap-3 z-10">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-50 to-rose-50 grid place-items-center text-swiggy-orange">
-            <IconUsers size={22} />
-          </div>
-          <div className="flex-1">
-            <div className="font-bold text-lg leading-tight">Invite a guest</div>
-            <div className="text-xs text-neutral-500 mt-0.5">
-              Pick someone you've invited before, or invite by email or phone.
+        <div className="flex items-start justify-between gap-4 border-b border-ck-dlgLine pb-6">
+          <div className="flex min-w-0 items-start gap-4">
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ck-dlgTile text-ck-planOrange shadow-[0_1px_1px_rgba(0,0,0,0.05)]">
+              <IconUsers size={26} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-[22px] font-bold leading-[32px] tracking-[-0.39px] text-ck-planInk sm:text-[26px]">
+                Invite a guest
+              </h3>
+              <p className="pt-1 text-[15px] leading-[22px] text-ck-dlgMute">
+                Pick someone you've invited before, or invite by email or phone.
+              </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="leading-none w-8 h-8 grid place-items-center rounded-full hover:bg-neutral-100"
+            aria-label="Close"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ck-dlgMute transition hover:bg-ck-dlgTrack hover:text-ck-planInk"
           >
-            <IconClose size={20} />
+            <IconClose size={18} />
           </button>
         </div>
 
@@ -106,61 +121,76 @@ export default function AddGuestModal({ onClose }: { onClose: () => void }) {
             onDone={onClose}
           />
         ) : (
-          <>
-            <div className="px-5 pt-4">
-              <div className="inline-flex bg-neutral-100 rounded-xl p-1 w-full">
-                <TabBtn
-                  label="Recent"
-                  icon={IconUsers}
-                  active={tab === 'recent'}
-                  onClick={() => setTab('recent')}
-                />
-                <TabBtn
-                  label="Email"
-                  icon={IconMail}
-                  active={tab === 'email'}
-                  onClick={() => setTab('email')}
-                />
-                <TabBtn
-                  label="Phone"
-                  icon={IconPhone}
-                  active={tab === 'phone'}
-                  onClick={() => setTab('phone')}
-                />
+          <div className="flex flex-col gap-6 pt-6">
+            <div className="flex w-full gap-1 rounded-full bg-ck-dlgTrack p-1.5">
+              <TabBtn
+                label="Recent"
+                icon={IconUsers}
+                active={tab === 'recent'}
+                onClick={() => setTab('recent')}
+              />
+              <TabBtn
+                label="Email"
+                icon={IconMail}
+                active={tab === 'email'}
+                onClick={() => setTab('email')}
+              />
+              <TabBtn
+                label="Phone"
+                icon={IconPhone}
+                active={tab === 'phone'}
+                onClick={() => setTab('phone')}
+              />
+            </div>
+
+            {error && (
+              <div className="rounded-[18px] bg-red-50 px-4 py-2.5 text-[13px] font-semibold text-swiggy-red">
+                {error}
               </div>
-            </div>
+            )}
 
-            <div className="p-5">
-              {error && (
-                <div className="mb-3 text-[12px] font-semibold text-swiggy-red bg-red-50 rounded-lg px-3 py-2">
-                  {error}
-                </div>
-              )}
+            {tab === 'recent' && (
+              <RecentTab
+                contacts={contacts}
+                loading={contactsLoading}
+                busy={busy}
+                addedContacts={addedContacts}
+                onPick={(c) =>
+                  add({
+                    name: c.name,
+                    contact: c.email
+                      ? { type: 'email', value: c.email }
+                      : { type: 'phone', value: c.phone ?? '' },
+                  })
+                }
+                onInviteNew={() => setTab('email')}
+              />
+            )}
 
-              {tab === 'recent' && (
-                <RecentTab
-                  contacts={contacts}
-                  loading={contactsLoading}
-                  busy={busy}
-                  addedContacts={addedContacts}
-                  onPick={(c) =>
-                    add({
-                      name: c.name,
-                      contact: c.email
-                        ? { type: 'email', value: c.email }
-                        : { type: 'phone', value: c.phone ?? '' },
-                    })
-                  }
-                  onInviteNew={() => setTab('email')}
-                />
-              )}
+            {(tab === 'email' || tab === 'phone') && (
+              <ContactTab type={tab} busy={busy} onAdd={add} />
+            )}
 
-              {(tab === 'email' || tab === 'phone') && (
-                <ContactTab type={tab} busy={busy} onAdd={add} />
-              )}
-            </div>
-          </>
+            <FastLinkNote />
+          </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** The frame's reassurance card, under whichever tab is open. */
+function FastLinkNote() {
+  return (
+    <div className="flex items-start gap-3.5 rounded-[20px] border border-ck-dlgTile bg-ck-dlgInfo p-4">
+      <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-ck-planOrange shadow-[0_1px_1px_rgba(0,0,0,0.05)]">
+        <IconSparkles size={16} />
+      </div>
+      <div className="min-w-0">
+        <div className="text-sm font-bold leading-[20px] text-ck-planInk">Fast link sharing</div>
+        <p className="pt-0.5 text-[13px] leading-[18px] text-ck-dlgMute">
+          Invited guests will get an instant magic pass to build their portions with you!
+        </p>
       </div>
     </div>
   );
@@ -180,8 +210,10 @@ function TabBtn({
   return (
     <button
       onClick={onClick}
-      className={`flex-1 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
-        active ? 'bg-white shadow-card text-neutral-900' : 'text-neutral-600'
+      className={`flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm leading-[20px] transition-all ${
+        active
+          ? 'bg-white font-bold text-ck-planInk shadow-[0_2px_4px_rgba(58,47,42,0.08)]'
+          : 'text-ck-dlgMute hover:text-ck-planInk'
       }`}
     >
       <Icon size={14} />
@@ -225,56 +257,71 @@ function MintedLink({
     `?subject=${encodeURIComponent('Join my celebration')}&body=${encodeURIComponent(message)}`;
 
   return (
-    <div className="p-5">
-      <div className="w-12 h-12 rounded-2xl bg-green-50 text-swiggy-green grid place-items-center">
-        <IconCheck size={24} />
-      </div>
-      <h3 className="mt-3 font-black text-lg tracking-tight">{name} is invited</h3>
-      <p className="text-sm text-neutral-600 mt-1 leading-relaxed">
-        Send them this link. They'll open it on their own phone — no app, no account — pick their
-        dishes and set their own food preference, and their choices appear in your cart.
-      </p>
-
-      <div className="mt-4 flex gap-2">
-        <div className="flex-1 min-w-0 bg-neutral-100 rounded-xl px-3 py-2.5 text-[12px] font-mono text-neutral-600 truncate">
-          {url}
+    <div className="flex flex-col gap-6 pt-6">
+      {/* Centred confirmation — the frame puts the whole block on the axis. */}
+      <div className="flex flex-col items-center pb-1 pt-2">
+        <div className="grid h-[72px] w-[72px] place-items-center rounded-full bg-ck-dlgWin text-ck-chipMove shadow-[0_1px_1px_rgba(0,0,0,0.05)]">
+          <IconCheck size={28} />
         </div>
-        <button onClick={copy} className="btn-primary shrink-0 px-4">
+        <h3 className="pt-4 text-center text-[24px] font-extrabold leading-[34px] tracking-[-0.56px] text-ck-planInk sm:text-[28px]">
+          {name} is invited
+        </h3>
+        <p className="pt-2.5 text-center text-[15px] leading-[23px] text-ck-dlgMute">
+          Send them this link. They'll open it on their own phone — no app, no account — pick
+          their dishes and set their own food preference, and their choices appear in your cart.
+        </p>
+      </div>
+
+      {/* The link, with Copy sitting inside the field */}
+      <div className="flex h-[52px] items-center justify-between gap-2 overflow-hidden rounded-2xl border border-ck-dlgLine bg-ck-dlgField py-px pl-4 pr-[7px] shadow-[inset_0_2px_4px_1px_rgba(0,0,0,0.05)]">
+        <span className="min-w-0 flex-1 truncate font-mono text-[13px] leading-[20px] text-ck-dlgMute">
+          {url}
+        </span>
+        <button
+          onClick={copy}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ck-planOrange px-4 text-sm font-bold text-white shadow-[0_2px_4px_rgba(249,127,26,0.3)] transition hover:brightness-105"
+        >
           {copied ? (
             <>
-              <IconCheck size={15} /> Copied
+              <IconCheck size={14} /> Copied
             </>
           ) : (
             <>
-              <IconLink size={15} /> Copy
+              <IconLink size={14} /> Copy
             </>
           )}
         </button>
       </div>
 
       {/* Send the link straight over WhatsApp or email */}
-      <div className="mt-2 grid grid-cols-2 gap-2">
+      <div className="flex gap-3">
         <a
           href={whatsappHref}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#25D366] text-white font-bold text-sm py-2.5 hover:brightness-95 active:scale-[0.98] transition"
+          className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#25d366] text-[15px] font-bold text-white shadow-[0_2px_5px_rgba(37,211,102,0.3)] transition hover:brightness-95 active:scale-[0.98]"
         >
-          <IconPhone size={15} /> WhatsApp
+          <IconPhone size={16} /> WhatsApp
         </a>
         <a
           href={emailHref}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border-2 border-line-default text-ink-primary font-bold text-sm py-2.5 hover:border-orange-200 active:scale-[0.98] transition"
+          className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-ck-dlgOutline bg-white text-[15px] font-bold text-ck-planInk shadow-[0_1px_1px_rgba(0,0,0,0.05)] transition hover:border-ck-planOrange active:scale-[0.98]"
         >
-          <IconMail size={15} /> Email
+          <IconMail size={16} /> Email
         </a>
       </div>
 
-      <div className="mt-5 flex gap-2">
-        <button onClick={onAddAnother} className="btn-ghost flex-1">
-          <IconPlus size={15} /> Invite another
+      <div className="flex items-center justify-between border-t border-ck-dlgLine pt-4">
+        <button
+          onClick={onAddAnother}
+          className="inline-flex items-center gap-1.5 text-base font-bold tracking-[-0.08px] text-ck-planInk transition hover:text-ck-planOrange"
+        >
+          <IconPlus size={12} /> Invite another
         </button>
-        <button onClick={onDone} className="btn-primary flex-1">
+        <button
+          onClick={onDone}
+          className="h-[52px] rounded-full bg-ck-planOrange px-8 text-base font-bold text-white shadow-[0_4px_8px_rgba(249,127,26,0.4)] transition hover:brightness-105"
+        >
           Done
         </button>
       </div>
@@ -312,8 +359,8 @@ function RecentTab({
 
   if (loading) {
     return (
-      <div className="py-10 text-center text-sm text-neutral-500 flex items-center justify-center gap-2">
-        <span className="w-4 h-4 rounded-full border-2 border-neutral-200 border-t-swiggy-orange animate-spin-slow" />
+      <div className="flex items-center justify-center gap-2 py-10 text-sm text-ck-dlgMute">
+        <Spinner tone="muted" />
         Loading your contacts…
       </div>
     );
@@ -323,14 +370,17 @@ function RecentTab({
   if (contacts.length === 0) {
     return (
       <div className="py-8 text-center">
-        <div className="w-14 h-14 rounded-2xl bg-neutral-100 text-neutral-400 grid place-items-center mx-auto">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-ck-dlgTile text-ck-planOrange">
           <IconUsers size={26} />
         </div>
-        <div className="mt-3 font-bold text-neutral-800">No one here yet</div>
-        <p className="text-[13px] text-neutral-500 mt-1 max-w-xs mx-auto leading-relaxed">
+        <div className="mt-3 font-bold text-ck-planInk">No one here yet</div>
+        <p className="mx-auto mt-1 max-w-xs text-[13px] leading-relaxed text-ck-dlgMute">
           People you invite will show up here next time, so you can re-invite them in one tap.
         </p>
-        <button onClick={onInviteNew} className="btn-primary mt-4">
+        <button
+          onClick={onInviteNew}
+          className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-ck-planOrange px-5 py-2.5 text-sm font-bold text-white transition hover:brightness-105"
+        >
           <IconMail size={15} /> Invite by email or phone
         </button>
       </div>
@@ -338,53 +388,57 @@ function RecentTab({
   }
 
   return (
-    <div>
-      <div className="relative mb-3">
+    <div className="flex flex-col gap-6">
+      <div className="relative">
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search people you've invited…"
-          className="w-full bg-neutral-100 rounded-lg pl-9 pr-3 py-2.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-swiggy-orange/30 transition"
+          className="h-12 w-full rounded-[18px] bg-ck-dlgField pl-11 pr-4 text-[15px] text-ck-planInk outline-none transition placeholder:text-ck-dlgHint focus:ring-2 focus:ring-ck-planOrange/30"
         />
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400">
-          <IconSearch size={16} />
+        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-ck-dlgHint">
+          <IconSearch size={15} />
         </span>
       </div>
 
-      <div className="space-y-1.5 max-h-[320px] overflow-y-auto -mx-1 px-1">
+      <div className="-mx-1 max-h-[320px] space-y-1 overflow-y-auto px-1">
         {list.map((c) => {
           const key = (c.email || c.phone || c.name).toLowerCase();
           const added = addedContacts.has(key);
           return (
             <div
               key={key}
-              className={`flex items-center gap-3 p-2 rounded-xl transition ${
-                added ? 'bg-green-50/60' : 'hover:bg-neutral-50'
+              className={`flex items-center justify-between gap-3 rounded-[20px] p-[15px] transition ${
+                added ? 'bg-ck-chipMoveBg/60' : 'hover:bg-ck-dlgField'
               }`}
             >
-              <MemberAvatar
-                m={{
-                  id: key,
-                  name: c.name,
-                  initials: initialsFor(c.name),
-                  color: 'bg-neutral-400',
-                }}
-                size={38}
-              />
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-semibold leading-tight">{c.name}</div>
-                <div className="text-[11px] text-neutral-500 truncate">
-                  {c.email || c.phone || 'No contact saved'}
-                  {c.times > 1 && <> · {c.times} celebrations</>}
+              <div className="flex min-w-0 items-center gap-3.5">
+                <MemberAvatar
+                  m={{
+                    id: key,
+                    name: c.name,
+                    initials: initialsFor(c.name),
+                    color: 'bg-ck-dlgAvatar',
+                  }}
+                  size={44}
+                />
+                <div className="min-w-0">
+                  <div className="truncate text-base font-bold leading-[20px] text-ck-planInk">
+                    {c.name}
+                  </div>
+                  <div className="truncate text-[13px] leading-[20px] text-ck-dlgMute">
+                    {c.email || c.phone || 'No contact saved'}
+                    {c.times > 1 && <> · {c.times} celebrations</>}
+                  </div>
                 </div>
               </div>
               <button
                 onClick={() => !added && !busy && onPick(c)}
                 disabled={added || busy}
-                className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold active:scale-95 transition inline-flex items-center gap-1 disabled:opacity-60 ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-5 py-1.5 text-sm font-bold transition active:scale-95 disabled:opacity-60 ${
                   added
-                    ? 'bg-swiggy-green text-white cursor-default'
-                    : 'bg-white border-2 border-swiggy-orange text-swiggy-orange hover:bg-orange-50'
+                    ? 'cursor-default bg-ck-chipMove text-white'
+                    : 'border border-ck-planOrange bg-white text-ck-planOrange shadow-[0_1px_1px_rgba(0,0,0,0.05)] hover:bg-ck-dlgInfo'
                 }`}
               >
                 {added ? (
@@ -392,9 +446,7 @@ function RecentTab({
                     <IconCheck size={13} /> Added
                   </>
                 ) : (
-                  <>
-                    <IconPlus size={13} /> Invite
-                  </>
+                  <>+ Invite</>
                 )}
               </button>
             </div>
@@ -402,7 +454,7 @@ function RecentTab({
         })}
 
         {list.length === 0 && (
-          <div className="text-center text-sm text-neutral-500 py-8">
+          <div className="py-8 text-center text-sm text-ck-dlgMute">
             No one matches "{q}".
             <br />
             <span className="text-xs">Try the email or phone tab.</span>
@@ -453,7 +505,10 @@ function ContactTab({
   return (
     <div className="space-y-3">
       {type === 'phone' && (
-        <button onClick={pickFromPhoneBook} className="btn-secondary w-full text-sm">
+        <button
+          onClick={pickFromPhoneBook}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-ck-dlgTrack py-3 text-sm font-bold text-ck-planInk transition hover:brightness-95"
+        >
           <IconUsers size={15} /> Import from phone book
         </button>
       )}
@@ -463,7 +518,7 @@ function ContactTab({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Aisha Khan"
-          className="w-full bg-transparent outline-none text-sm py-1"
+          className="w-full bg-transparent py-1 text-[15px] text-ck-planInk outline-none placeholder:text-ck-dlgHint"
         />
       </Field>
       <Field label={type === 'email' ? 'Email address' : 'Phone number'}>
@@ -473,13 +528,13 @@ function ContactTab({
           type={type === 'email' ? 'email' : 'tel'}
           inputMode={type === 'email' ? 'email' : 'tel'}
           placeholder={type === 'email' ? 'name@example.com' : '+91 9XXXX XXXXX'}
-          className="w-full bg-transparent outline-none text-sm py-1"
+          className="w-full bg-transparent py-1 text-[15px] text-ck-planInk outline-none placeholder:text-ck-dlgHint"
         />
       </Field>
 
-      {note && <div className="text-[11px] text-ink-tertiary px-1">{note}</div>}
+      {note && <div className="px-1 text-[11px] text-ck-dlgMute">{note}</div>}
 
-      <div className="text-[11px] text-neutral-500 bg-orange-50/60 border border-orange-100 rounded-lg p-2.5 leading-relaxed">
+      <div className="rounded-[18px] border border-ck-dlgTile bg-ck-dlgInfo p-3 text-[12px] leading-relaxed text-ck-dlgMute">
         We'll create a personal invite link. Send it over{' '}
         {type === 'email' ? 'email' : 'WhatsApp'} — they open it, pick dishes and set their own food
         preference, and their choices land in your cart. No app, no account.
@@ -488,11 +543,11 @@ function ContactTab({
       <button
         disabled={!valid || busy}
         onClick={() => onAdd({ name: name.trim(), contact: { type, value: value.trim() } })}
-        className="btn-primary w-full disabled:opacity-50 disabled:saturate-50 inline-flex items-center justify-center gap-1.5"
+        className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-ck-planOrange py-3 text-sm font-bold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-ck-planOrange/40 disabled:text-white/70"
       >
         {busy ? (
           <>
-            <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin-slow" />
+            <Spinner tone="onBrand" />
             Creating invite…
           </>
         ) : (
@@ -507,8 +562,8 @@ function ContactTab({
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="card p-3">
-      <div className="text-[11px] text-neutral-500 font-semibold uppercase tracking-wide">
+    <div className="rounded-[18px] bg-ck-dlgField px-4 py-3">
+      <div className="text-[11px] font-bold uppercase tracking-[0.55px] text-ck-dlgMute">
         {label}
       </div>
       <div className="mt-1">{children}</div>

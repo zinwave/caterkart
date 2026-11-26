@@ -1,8 +1,9 @@
 // src/pages/create-menu/index.jsx
 import React, { useEffect, useState, useMemo, useCallback } from "react";
+import icGuests from "../../assets/figma/ic-guests.svg";
+import { IconAlertTriangle, IconArrowRight, IconGift, IconUtensils } from "../../../components/icons/Icons";
 import Seo from "../../../components/Seo";
 import { useNavigate, useLocation } from "react-router-dom";
-import { FaArrowRight, FaUtensils, FaBoxOpen, FaUsers, FaExclamationTriangle } from "react-icons/fa";
 import Wrapper from "../../components/wrapper";
 import PageIntro from "../../components/pageIntro";
 import StateMessage from "../../components/stateMessage";
@@ -33,12 +34,12 @@ const DEFAULT_DIET_CONFIG = {
 
 const MEAL_TYPE_INFO = {
   buffet: {
-    mealIcon: <FaUtensils />,
+    mealIcon: <IconUtensils />,
     mealLabel: "Buffet (with service staff)",
     mealDesc: "Full-service buffet with dedicated servers.",
   },
   caterbox: {
-    mealIcon: <FaBoxOpen />,
+    mealIcon: <IconGift />,
     mealLabel: "CaterBox (boxed catering)",
     mealDesc: "Individual meal boxes for easy bulk delivery and distribution.",
   },
@@ -224,7 +225,7 @@ const CreateMenu = () => {
     (menuSelection) => {
       // the CaterBox selector may override the carrier choice made on the prior page
       const selectedCarrier = menuSelection?.Items?.[0]?.reusableCarrier;
-      navigate("/checkout", {
+      navigate("/caterbox/checkout", {
         state: {
           eventType: nav.eventType,
           totalPrice: getPricing(menuSelection),
@@ -246,7 +247,7 @@ const CreateMenu = () => {
     if (!incomingMealType) return null;
     const key = incomingMealType.toLowerCase();
     return (
-      MEAL_TYPE_INFO[key] || { mealIcon: <FaBoxOpen />, mealLabel: incomingMealType, mealDesc: "" }
+      MEAL_TYPE_INFO[key] || { mealIcon: <IconGift />, mealLabel: incomingMealType, mealDesc: "" }
     );
   }, [incomingMealType]);
 
@@ -259,19 +260,20 @@ const CreateMenu = () => {
       <Seo
         title="Create Your Menu"
         description="Build a custom catering menu in minutes — pick your favourite dishes and quantities for your event, and get instant pricing from CaterKart in Bangalore."
-        path="/create-menu"
+        path="/caterbox/menu"
         keywords="custom catering menu, build catering menu Bangalore, event food menu, CaterKart menu builder"
       />
 
-      <Wrapper headertext="CaterKart" footer>
-        <div className="cmPage">
+      <Wrapper headertext="CaterKart" footer bleed>
+        <div className="cmPage font-sans min-h-[720px] bg-ck-cream pb-12 pt-6 md:pt-10">
+          <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-5 pb-6 md:px-10 lg:gap-8 lg:pb-8">
         <PageIntro
-          title="CREATE YOUR FOOD MENU"
-          subtitle="CHOOSE YOUR FAVORITE DISH AND QUANTITY"
-          badge={guests ? <><FaUsers /> For {guests} guests</> : null}
+          title={<>Create your <span className="font-normal text-ck-planOrange">food menu</span></>}
+          subtitle="Choose your favorite dish and quantity"
+          badge={guests ? <><img src={icGuests} alt="" className="h-[9px] w-[18px]" /> For {guests} guests</> : null}
         />
 
-        {!showConfig && (
+        {!showConfig && !isCaterBox && (
           <EventSummary
             dietConfig={dietConfig}
             guestsFromRoute={guests}
@@ -305,7 +307,7 @@ const CreateMenu = () => {
               onUpdate={handleUpdateLiveCounter}
             />
 
-            {mealTypeDisplay && (
+            {mealTypeDisplay && !isCaterBox && (
               <div className="selectedMealType" role="status" aria-live="polite">
                 <div className="selectedMealType__icon" aria-hidden="true">
                   <span className="selectedMealType__emoji">{mealTypeDisplay.mealIcon}</span>
@@ -322,14 +324,14 @@ const CreateMenu = () => {
             {loadingMenu ? (
               <StateMessage
                 variant="info"
-                emoji={<FaUtensils />}
+                emoji={<IconUtensils />}
                 title="Loading your menu…"
                 description="Fetching dishes available for your area."
               />
             ) : menuError ? (
               <StateMessage
                 variant="error"
-                emoji={<FaExclamationTriangle />}
+                emoji={<IconAlertTriangle />}
                 title="Couldn’t load the menu"
                 description="We couldn’t fetch dishes for this area right now. Please check your connection and try again."
                 action={
@@ -346,6 +348,10 @@ const CreateMenu = () => {
                 initialReusableCarrier={navReusableCarrier}
                 initialPackaging={navPackaging}
                 onSelectionChange={setSelectedMenu}
+                onEditPreset={() => setShowConfig(true)}
+                onCheckout={() =>
+                  handleCheckout(hasMenuItems ? selectedMenu : EMPTY_RECOMMENDED)
+                }
               />
             ) : (
               <FoodSelectionSection
@@ -360,11 +366,12 @@ const CreateMenu = () => {
 
           </>
         )}
+          </div>
         </div>
 
         {/* Checkout bar — kept outside .cmPage so it stays full-bleed (the page
             padding never indents it) on mobile. */}
-        {!showConfig && (
+        {!showConfig && !isCaterBox && (
           <footer
             className={`cmFooter ${isCheckoutDisabled ? "disabled" : ""}`}
             onClick={() => {
@@ -376,7 +383,7 @@ const CreateMenu = () => {
             aria-disabled={isCheckoutDisabled}
           >
             <span>Checkout</span>
-            <FaArrowRight className="cmFooter__arrow" />
+            <IconArrowRight className="cmFooter__arrow" />
           </footer>
         )}
       </Wrapper>

@@ -19,6 +19,7 @@ import { PaymentsModule } from './payments/payments.module';
 import { DatabaseModule } from './database/database.module';
 import { PricingModule } from './pricing/pricing.module';
 import { AuthModule } from './auth/auth.module';
+import { StaffAuthModule } from './staff-auth/staff-auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { RolesGuard } from './auth/roles.guard';
 
@@ -60,6 +61,7 @@ import { RolesGuard } from './auth/roles.guard';
     DatabaseModule,
     PricingModule,
     AuthModule,
+    StaffAuthModule,
 
     // Pool + timeout + retry + compression tuned for a small, resilient,
     // cost-predictable Atlas connection. All overridable via env.

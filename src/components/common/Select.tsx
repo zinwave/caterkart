@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Popover, FieldTrigger } from './Popover';
+import { Popover, FieldTrigger, FieldVariant } from './Popover';
 import { IconCheck, IconSearch } from '../icons/Icons';
 
 export type SelectOption<T extends string = string> = {
@@ -29,6 +29,7 @@ export default function Select<T extends string = string>({
   title,
   align,
   className,
+  variant,
 }: {
   value: T | null;
   onChange: (v: T) => void;
@@ -42,6 +43,8 @@ export default function Select<T extends string = string>({
   title?: string;
   align?: 'left' | 'right';
   className?: string;
+  /** `soft` is the planning-flow field; see FieldTrigger. */
+  variant?: FieldVariant;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -116,6 +119,7 @@ export default function Select<T extends string = string>({
         open={open}
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
+        variant={variant}
       />
 
       <Popover

@@ -41,7 +41,7 @@
     -moz-appearance: textfield;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
-    &:focus { border-color: var(--ck-primary, #ec430d); box-shadow: 0 0 0 3px rgba(236, 67, 13, 0.12); }
+    &:focus { border-color: var(--ck-primary, #ec430d); box-shadow: 0 0 0 3px rgba(249, 127, 26, 0.12); }
   }
 
   input::-webkit-outer-spin-button,

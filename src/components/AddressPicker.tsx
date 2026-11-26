@@ -2,6 +2,7 @@ import { useSwiggy } from '../state/SwiggyContext';
 import { Select } from './common';
 import AddAddressForm from './AddAddressForm';
 import { IconMapPin, IconCheck } from './icons/Icons';
+import Spinner from './Spinner';
 
 /**
  * Delivery address selector — sourced from the user's REAL saved Swiggy addresses.
@@ -19,7 +20,7 @@ export default function AddressPicker({ compact = false }: { compact?: boolean }
   if (loadingAddresses) {
     return (
       <div className="flex items-center gap-2 text-sm text-ink-tertiary">
-        <span className="w-4 h-4 rounded-full border-2 border-line-default border-t-swiggy-orange animate-spin-slow" />
+        <Spinner />
         Loading your Swiggy addresses…
       </div>
     );

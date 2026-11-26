@@ -1,15 +1,15 @@
 /* Admin inventory styles (shared by Food / Decorations / Artists / Live Stations).
    Design language — tokens with fallbacks. */
 
-$accent: #ec430d;
+$accent: var(--ck-primary);
 $primary: $accent;
 $danger: #d33a1c;
 $danger-soft: #fdecec;
-$muted: #6b6b76;
-$ink: #16161a;
-$border: #ededf2;
-$soft-border: #f3f3f6;
-$card-shadow: 0 2px 10px rgba(20, 20, 35, 0.05);
+$muted: var(--ck-ink-soft);
+$ink: var(--ck-ink);
+$border: var(--ck-line);
+$soft-border: #f4ece7;
+$card-shadow: 0 2px 10px rgba(56, 47, 43, 0.05);
 $radius: 16px;
 $radius-sm: 12px;
 $input-height: 42px;
@@ -42,11 +42,8 @@ $pad-lg: 18px;
     font-family: var(--ck-display, "Fredoka", sans-serif);
     font-size: clamp(22px, 4vw, 28px);
     font-weight: 700;
-    background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: $primary;
+    color: var(--ck-ink);
+    letter-spacing: -0.5px;
   }
 
   .fi-controls {
@@ -71,7 +68,7 @@ $pad-lg: 18px;
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
-      &:focus { border-color: $primary; box-shadow: 0 0 0 3px rgba(236, 67, 13, 0.12); }
+      &:focus { border-color: $primary; box-shadow: 0 0 0 3px rgba(249, 127, 26, 0.12); }
     }
 
     /* keep all action buttons in one aligned, non-wrapping cluster */
@@ -130,7 +127,7 @@ $pad-lg: 18px;
     background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
     color: #fff;
     border-color: transparent;
-    box-shadow: 0 6px 16px rgba(236, 67, 13, 0.22);
+    box-shadow: 0 6px 16px rgba(249, 127, 26, 0.22);
     &:hover { border-color: transparent; filter: brightness(1.03); }
   }
 
@@ -140,7 +137,7 @@ $pad-lg: 18px;
   /* toggled-on state (e.g. "Group by vendor") */
   &.is-on {
     background: var(--ck-grad-soft, #fff3ec);
-    border-color: rgba(236, 67, 13, 0.35);
+    border-color: rgba(249, 127, 26, 0.35);
     color: var(--ck-primary-dark, #c2350a);
   }
 }
@@ -295,7 +292,7 @@ $pad-lg: 18px;
     font-weight: 700;
     color: var(--ck-primary-dark, #c2350a);
     background: var(--ck-grad-soft, #fff3ec);
-    border: 1px solid rgba(236, 67, 13, 0.18);
+    border: 1px solid rgba(249, 127, 26, 0.18);
     padding: 3px 9px;
     border-radius: 999px;
     white-space: nowrap;
@@ -417,7 +414,7 @@ $pad-lg: 18px;
   background: #fff;
   border: 1px solid $border;
   border-radius: var(--ck-radius, 16px);
-  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
 
   &__title {
     font-family: var(--ck-display, "Fredoka", sans-serif);
@@ -636,7 +633,7 @@ select {
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
-  &:focus { border-color: $primary; box-shadow: 0 0 0 3px rgba(236, 67, 13, 0.12); }
+  &:focus { border-color: $primary; box-shadow: 0 0 0 3px rgba(249, 127, 26, 0.12); }
 }
 textarea { min-height: 84px; height: auto; }
 

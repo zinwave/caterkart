@@ -5,7 +5,16 @@
 // Brand orange #FF5200, navy ink #0A2540, Gilroy/Plus Jakarta.
 // =====================================================
 export default {
-  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  /**
+   * `jsx` and `js` matter here, not just `ts`/`tsx`.
+   *
+   * The CaterBox half of the app (src/caterkart/**) is plain JSX carried over
+   * from the original app. While this glob covered only {ts,tsx}, Tailwind
+   * never saw those files, so every utility class in them was purged from the
+   * build — the markup referenced classes that did not exist in the CSS. Those
+   * pages looked almost right only because they also carry hand-written SCSS.
+   */
+  content: ['./index.html', './src/**/*.{ts,tsx,js,jsx}'],
   theme: {
     extend: {
       colors: {
@@ -45,6 +54,153 @@ export default {
         line: {
           default: '#E3E8EE',
           subtle:  '#EDF0F4',
+        },
+        /**
+         * === Home palette, taken from Figma ===
+         *
+         * The landing page is designed in a warmer orange than the Swiggy
+         * brand colour above (#fb7f1a vs #FF5200) on a cream ground, and the
+         * two are deliberately different: the Swiggy orange marks what is
+         * genuinely Swiggy's, and this one is CaterKart's own surface.
+         *
+         * Named here rather than inlined as arbitrary hex across the page, so
+         * a redesign changes one file. Values are exact from the Figma frames
+         * (desktop 1:2, mobile 1:342).
+         */
+        ck: {
+          orange:     '#fb7f1a',  // primary action, hero ground
+          orangeDeep: '#f4730b',  // hero gradient end
+          orangeLift: '#ff8c2b',  // track-banner gradient end
+          rust:       '#b8480a',  // section eyebrows
+          ink:        '#221a15',  // headings
+          inkSoft:    '#2f2c2a',  // subheadings, track banner text
+          inkMobile:  '#1f1915',  // mobile headings (Figma uses a hair darker)
+          body:       '#574236',  // body copy
+          espresso:   '#372f29',  // dark card + footer ground
+          mocha:      '#685c53',  // dark-card chips and tags
+          cream:      '#fff8f5',  // desktop page ground
+          creamWarm:  '#fff8f2',  // mobile page ground
+          peach:      '#fbebe2',  // peach cards and panels
+          peachDeep:  '#f5e5dc',  // icon circles, light chips
+          peachPale:  '#fff1e9',  // card header icon circle
+          blush:      '#feeee5',  // pill text on orange
+          butter:     '#fff1cc',  // BUFFET chip
+
+          // Meal-box configurator (Figma 1:962 / 1:1475). A slightly
+          // different warm set from the landing page — same family, but the
+          // frames do not reuse the exact hexes, so they are listed rather
+          // than approximated to the nearest landing-page token.
+          panel:      '#362f2b',  // order summary, selected occasion chip
+          chipIdle:   '#f8ebe4',  // unselected chip, CTA label on dark
+          clay:       '#ecddd2',  // subscription card, selected meal card
+          inkDeep:    '#201a16',  // page H1 and field labels
+          amber:      '#e8873a',  // step-number badge
+          rustDeep:   '#954a00',  // "STEP 1 OF 6"
+          cream2:     '#fbeee7',  // sidebar heading on dark
+          mute:       '#d1c4bd',  // sidebar row labels on dark
+
+          // Plan the get-together — /create (Figma 1:2015). The planning
+          // steps share the sign-in frame's orange (#f97f1a) rather than the
+          // landing page's #fb7f1a, and add a dark panel a shade warmer than
+          // ck.espresso.
+          planInk:     '#3a2f2a',  // H1 ink, and the ground of the guest panel
+          planOrange:  '#f97f1a',  // headline accent + primary action
+          planWell:    '#faf2ee',  // text-input fill (at 60%)
+          planSunken:  '#332924',  // empty-state well inside the dark panel
+          planOnDark:  '#d6d3d1',  // body copy on the dark panel
+          planMeta:    '#a8a29e',  // 12px status note on the dark panel
+          planAccent:  '#ffa96b',  // "+ Add your first guest" on dark
+
+          // The three promise chips under the H1. Each is its own hue, so
+          // they are listed as pairs rather than pulled from Tailwind's
+          // default orange/green/blue ramps, which do not match the frame.
+          chipFoodBg:  '#fff0e6', chipFood:  '#f97f1a',
+          chipMoveBg:  '#edf8f1', chipMove:  '#1f874c',
+          chipSplitBg: '#eef5fc', chipSplit: '#2a75c7',
+
+          // "Invite a guest" dialog (Figma 1:2648). Warmer and lighter than
+          // the page behind it, so the card reads as lifted off the cream.
+          dlgLine:   '#f0e5df',  // header rule + info-card border
+          dlgTile:   '#fbe9e0',  // the 48px icon tile
+          dlgMute:   '#7a6f68',  // subtitle, inactive tab, secondary rows
+          dlgTrack:  '#f5ede8',  // segmented-control track
+          dlgField:  '#faf4f0',  // search input fill
+          dlgHint:   '#8b7264',  // search placeholder
+          dlgAvatar: '#8e807a',  // contact avatar fallback
+          dlgInfo:   '#fff5ee',  // "Fast link sharing" card
+          // "<name> is invited" success state (Figma 1:2207).
+          dlgWin:     '#eaf7ee',  // 72px success circle
+          dlgOutline: '#e0d7d0',  // outlined secondary button
+
+          // CaterBox menu builder — /create-menu (Figma 1:2796). The dark
+          // order rail is the same #3a2f2a as ck.planInk; these are the tones
+          // that only appear on or beside it.
+          // "Who cooks your food" vendor dialog (Figma 1:2709). A peach
+          // identity rail beside a white fact panel. Reuses dlgTile (#fbe9e0)
+          // for the rail, planInk for headings, planOrange for the badge and
+          // planWell for the close button — only the new tones are listed.
+          vdHair:     '#f0e8e2',  // hairlines between facts, and above the note
+          vdMuted:    '#6e625b',  // fact body copy
+          vdLabel:    '#7a6e67',  // "Lic. No." caption
+          vdNote:     '#8c7f77',  // the closing disclaimer
+          vdChipBg:   '#faf5f2',  // coverage chip
+          vdChipLine: '#e6ddd8',  // coverage chip border
+          vdChipInk:  '#7e7068',  // coverage chip label
+          vdChipOnBg: '#fcebe2',  // the area this order is actually in
+          vdChipOn:   '#e06500',  // ...and its label, darker than planOrange
+                                  //    because it sits on a tinted fill
+
+          // Build the group cart — /group (Figma 7:3170). The Celebrations
+          // half is migrating off the navy Swiggy palette onto this warm one
+          // frame by frame; this is that frame's share of it. Reuses
+          // ocInkOr (#b24a0b) for the headline accent, ocLabel (#6b5f58) for
+          // secondary copy, ocOnDarkMu (#d8cec6) on the rail and cream for the
+          // page ground — only what is genuinely new is listed here.
+          // (The frame's plum guest avatar is not a token — member colours
+          //  come from Member.color in the data.)
+          gcInk:    '#382f2b',  // dark rail ground, and label text ON orange fills
+          gcOrange: '#e98639',  // progress segments, cart total, primary fill
+          gcRaised: '#4c423c',  // HOST tag and unselected pill, lifted off gcInk
+
+          // Order confirmation — /caterbox/order-confirmed (Figma 5:273).
+          // Shares planOrange/planInk with the planning frames, and adds the
+          // warm neutrals the summary card is built from. The hero gradient
+          // ends a touch duller than planOrange, and the "ink orange" is its
+          // own darker step — neither is ck.rust (#b8480a), so both are listed.
+          ocHeroEnd:  '#e98639',  // hero band gradient, bottom stop
+          ocFleck:    '#ffe5d3',  // confetti flecks on the hero
+          ocTile:     '#f9f2ee',  // the four detail tiles
+          ocLabel:    '#6b5f58',  // tile eyebrows, secondary copy
+          ocHair:     '#e9e1dd',  // hairline dividers around the menu list
+          ocInkOr:    '#b24a0b',  // ADD-ON pill text, secondary button label
+          ocPeach:    '#f8eae1',  // ADD-ON pill fill, secondary button fill
+          ocOnDark:   '#fef8f5',  // "Total payable" on the dark strip
+          ocOnDarkMu: '#d8cec6',  // "Taxes & delivery included"
+          ocVeg:      '#1e8e3e',  // veg mark dot
+
+          cbStageTop: '#2f2520',  // spotlight stage gradient, top
+          cbStageBot: '#251d19',  // spotlight stage gradient, bottom
+          cbVeil:     '#1e1714',  // floating "what's in the box" tag (at 80%)
+          cbGlow:     '#ffb689',  // tag text, "Selected" chip
+          cbMute:     '#dec1b0',  // secondary copy on the rail, radio rings
+          cbPaper:    '#f7efeb',  // primary copy on the rail
+          cbBtnInk:   '#6d605a',  // "View details" label on its #efdcd4 pill
+          cbTile:     '#eee7e3',  // 72px product-image tile
+          cbGreen:    '#1e8e3e',  // ECO-FRIENDLY / INCLUDED chip text
+          cbRust:     '#974800',  // "CUSTOMISE YOUR N-ITEM BOX" eyebrow
+
+          // Checkout — /checkout (Figma 1:3162). Reuses the CaterBox rail
+          // tones; only these three are new.
+          coChip:  '#f4ece8',  // neutral "OPTIONAL" pill
+          coCount: '#d96500',  // "2 items" count pill text
+          coFree:  '#34d399',  // "Free" delivery on the dark rail
+
+          // Sign-in (Figma 1:1934). Again a near-but-not-identical warm set.
+          signBadge:  '#efdcd4',  // overline pill + feature icon tiles
+          signTint:   '#ffdbc7',  // Swiggy mark circle inside the CTA
+          signInk:    '#1e1b19',  // headline, CTA label, feature titles
+          signBody:   '#695c56',  // feature body copy
+          signRing:   '#f97f1a',  // 2px ring around the primary action
         },
         // === Status ===
         info:    '#5D8FD5',

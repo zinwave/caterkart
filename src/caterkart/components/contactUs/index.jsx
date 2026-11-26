@@ -1,22 +1,20 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { IconArrowRight, IconHome, IconMapPin, IconPhone, IconUser } from "../../../components/icons/Icons";
 import { useNavigate } from 'react-router-dom';
-import { FaArrowRight, FaUser, FaPhoneAlt, FaHome, FaMapMarkerAlt, FaMapPin, FaGift } from 'react-icons/fa';
-import Modal from '../modal';
 import OTPModal from '../otpModal';
-import './styles.scss';
 import { createOrder } from '../../services/order';
-import { sendOTP, verifyOTP } from '../../services/otp';
+import { sendOTP, verifyOTP, isBypassed } from '../../services/otp';
 
 // Fields where we must NOT force uppercase (keeps digits correct).
 const NO_UPPERCASE_FIELDS = new Set(['phone', 'pincode']);
 
 // Single source of truth for the form fields.
 const FIELD = {
-  name: { name: 'name', label: 'Name', icon: <FaUser />, type: 'text', placeholder: 'Your full name', autoComplete: 'name' },
-  phone: { name: 'phone', label: 'Phone', icon: <FaPhoneAlt />, type: 'tel', inputMode: 'numeric', maxLength: 10, placeholder: '10-digit mobile number', prefix: '+91', autoComplete: 'tel' },
-  address: { name: 'address', label: 'Address', icon: <FaHome />, type: 'text', placeholder: 'Flat / house no, building, street', autoComplete: 'street-address' },
-  area: { name: 'area', label: 'Locality / Area', icon: <FaMapMarkerAlt />, type: 'text', placeholder: 'Area' },
-  pincode: { name: 'pincode', label: 'Pincode', icon: <FaMapPin />, type: 'text', inputMode: 'numeric', maxLength: 6, placeholder: '560001', autoComplete: 'postal-code' },
+  name: { name: 'name', label: 'Name', icon: <IconUser />, type: 'text', placeholder: 'Your full name', autoComplete: 'name' },
+  phone: { name: 'phone', label: 'Phone', icon: <IconPhone />, type: 'tel', inputMode: 'numeric', maxLength: 10, placeholder: '10-digit mobile number', prefix: '+91', autoComplete: 'tel' },
+  address: { name: 'address', label: 'Address', icon: <IconHome />, type: 'text', placeholder: 'Flat / house no, building, street', autoComplete: 'street-address' },
+  area: { name: 'area', label: 'Locality / Area', icon: <IconMapPin />, type: 'text', placeholder: 'Area' },
+  pincode: { name: 'pincode', label: 'Pincode', icon: <IconMapPin />, type: 'text', inputMode: 'numeric', maxLength: 6, placeholder: '560001', autoComplete: 'postal-code' },
 };
 const FULL_FIELDS = [FIELD.name, FIELD.phone, FIELD.address];
 const ROW_FIELDS = [FIELD.area, FIELD.pincode];
@@ -35,29 +33,45 @@ const newIdempotencyKey = () =>
 const getErrorMessage = (error, fallback) =>
   error?.response?.data?.message || error?.message || fallback;
 
-/** A single labelled, icon-prefixed input. Memoised so untouched fields don't re-render. */
+/**
+ * A single labelled, icon-prefixed input — Figma 1:3423.
+ *
+ * 11px uppercase label with an orange asterisk, over a 52px #faf2ee field
+ * with an 18px radius. Memoised so untouched fields don't re-render.
+ */
 const Field = React.memo(function Field({ field, value, error, onChange }) {
   const { name, label, icon, prefix, ...inputProps } = field;
   return (
-    <div className={`ckField ${error ? 'ckField--error' : ''}`}>
-      <label className="ckField__label" htmlFor={`cd-${name}`}>
-        {label} <span className="req">*</span>
+    <div className="flex w-full min-w-0 flex-col gap-1.5">
+      <label
+        className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.55px] text-ck-signBody"
+        htmlFor={`cd-${name}`}
+      >
+        {label} <span className="font-normal text-ck-planOrange">*</span>
       </label>
-      <div className="ckField__control">
-        <span className="ckField__icon" aria-hidden="true">{icon}</span>
-        {prefix && <span className="ckField__prefix">{prefix}</span>}
+      <div
+        className={`flex h-[52px] items-center gap-3 rounded-[18px] bg-ck-planWell px-4 transition ${
+          error ? 'ring-2 ring-swiggy-red/40' : 'focus-within:ring-2 focus-within:ring-ck-planOrange/30'
+        }`}
+      >
+        <span className="shrink-0 text-ck-planOrange" aria-hidden="true">{icon}</span>
+        {prefix && (
+          <span className="shrink-0 border-r border-ck-cbMute/40 pr-[9px] text-base font-semibold tracking-[-0.08px] text-ck-signInk">
+            {prefix}
+          </span>
+        )}
         <input
           {...inputProps}
           id={`cd-${name}`}
           name={name}
-          className="ckField__input"
+          className="min-w-0 flex-1 bg-transparent text-sm text-ck-signInk outline-none placeholder:text-ck-dlgHint"
           required
           aria-invalid={!!error}
           value={value}
           onChange={onChange}
         />
       </div>
-      {error && <span className="ckField__err">{error}</span>}
+      {error && <span className="text-xs font-semibold text-swiggy-red">{error}</span>}
     </div>
   );
 });
@@ -69,7 +83,6 @@ export default function ContactUs({ orderData }) {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
   const [showOtpModal, setShowOtpModal] = useState(false);
 
   const isMountedRef = useRef(true);
@@ -88,13 +101,23 @@ export default function ContactUs({ orderData }) {
     setErrors((prev) => (prev[name] ? { ...prev, [name]: '' } : prev));
   }, []);
 
-  // Closing the confirmation is manual — return the user home.
-  const handleSuccessClose = useCallback(() => {
-    setShowSuccess(false);
-    navigate('/');
-  }, [navigate]);
+  // The write itself, shared by the verified and the bypassed path.
+  const placeOrder = useCallback(async () => {
+    setShowOtpModal(false);
+    const saved = await createOrder({ ...orderData, customerData, idempotencyKey: idempotencyKeyRef.current });
+    // success — rotate the key so a brand-new order later isn't deduped away
+    idempotencyKeyRef.current = newIdempotencyKey();
+    // The confirmation is a page (Figma 5:273), not the dialog this used to
+    // open: it carries the order id, menu and total, which is a receipt people
+    // screenshot and come back to — behaviour a dismissible modal cannot offer.
+    // `replace` so Back returns to the menu rather than resubmitting checkout.
+    navigate('/caterbox/order-confirmed', {
+      replace: true,
+      state: { saved, orderData, customerData },
+    });
+  }, [customerData, orderData, navigate]);
 
-  // Step 1 — validate, then request an OTP.
+  // Step 1 — validate, then confirm the order (via an OTP when the gate is on).
   const handleRequestOtp = useCallback(async (e) => {
     e.preventDefault();
     if (submitting) return;
@@ -117,15 +140,22 @@ export default function ContactUs({ orderData }) {
     setSubmitError('');
     setSubmitting(true);
     try {
-      await sendOTP(customerData.phone);
+      // Always call this: it is what mints the customer token POST /ck/order
+      // binds the order to. While the server has OTP_BYPASS set it sends no SMS
+      // and returns the token straight away, so there is no code screen to show.
+      const res = await sendOTP(customerData.phone);
+      if (isBypassed(res)) {
+        await placeOrder();
+        return;
+      }
       if (isMountedRef.current) setShowOtpModal(true);
     } catch (error) {
-      console.error('sendOTP failed', error);
-      if (isMountedRef.current) setSubmitError(getErrorMessage(error, 'Failed to send OTP. Please try again.'));
+      console.error('order confirmation failed', error);
+      if (isMountedRef.current) setSubmitError(getErrorMessage(error, 'Could not place your order. Please try again.'));
     } finally {
       if (isMountedRef.current) setSubmitting(false);
     }
-  }, [submitting, customerData.phone, customerData.pincode, orderData?.date]);
+  }, [submitting, customerData.phone, customerData.pincode, orderData?.date, placeOrder]);
 
   // Step 2 — verify the OTP, then place the order.
   const handleVerifyAndOrder = useCallback(async (otp) => {
@@ -134,18 +164,14 @@ export default function ContactUs({ orderData }) {
     setSubmitError('');
     try {
       await verifyOTP(customerData.phone, otp);
-      setShowOtpModal(false);
-      await createOrder({ ...orderData, customerData, idempotencyKey: idempotencyKeyRef.current });
-      // success — rotate the key so a brand-new order later isn't deduped away
-      idempotencyKeyRef.current = newIdempotencyKey();
-      if (isMountedRef.current) setShowSuccess(true);
+      await placeOrder();
     } catch (error) {
       console.error('OTP verify / order submit failed', error);
       if (isMountedRef.current) setSubmitError(getErrorMessage(error, 'Something went wrong. Please try again.'));
     } finally {
       if (isMountedRef.current) setSubmitting(false);
     }
-  }, [submitting, customerData, orderData]);
+  }, [submitting, customerData.phone, placeOrder]);
 
   const renderField = (field) => (
     <Field
@@ -166,25 +192,26 @@ export default function ContactUs({ orderData }) {
         phone={customerData.phone}
         loading={submitting}
       />
-      <Modal
-        showModal={showSuccess}
-        title={<>Order request received <FaGift /></>}
-        content="Thank you! Our team will reach out to you very soon to confirm the details of your order."
-        type="success"
-        closeLabel="Back to Home"
-        onClose={handleSuccessClose}
-      />
-
-      <form className="ckForm" onSubmit={handleRequestOtp} noValidate>
+      <form className="flex w-full flex-col gap-4" onSubmit={handleRequestOtp} noValidate>
         {FULL_FIELDS.map(renderField)}
-        <div className="ckForm__row">{ROW_FIELDS.map(renderField)}</div>
+        <div className="flex items-start justify-center gap-4">{ROW_FIELDS.map(renderField)}</div>
 
-        <button type="submit" className="ckForm__submit" disabled={submitting}>
-          {submitting ? 'Please wait…' : 'Confirm order'}
-          {!submitting && <FaArrowRight />}
-        </button>
+        <div className="pt-2">
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-xl font-bold tracking-[-0.3px] text-white shadow-[0_8px_24px_-4px_rgba(249,127,26,0.35),0_2px_6px_-1px_rgba(249,127,26,0.2)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-ck-planOrange/40 disabled:text-white/70 disabled:shadow-none"
+          >
+            {submitting ? 'Please wait…' : 'Confirm order'}
+            {!submitting && <IconArrowRight size={13} />}
+          </button>
+        </div>
 
-        {submitError && <div className="ckForm__error" role="alert">{submitError}</div>}
+        {submitError && (
+          <div className="rounded-[18px] bg-red-50 px-4 py-2.5 text-[13px] font-semibold text-swiggy-red" role="alert">
+            {submitError}
+          </div>
+        )}
       </form>
     </>
   );

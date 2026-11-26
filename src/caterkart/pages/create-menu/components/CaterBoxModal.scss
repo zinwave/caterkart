@@ -21,8 +21,8 @@
   &.is-active {
     border-color: transparent;
     background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
-    color: #fff;
-    box-shadow: var(--ck-shadow-pop, 0 16px 40px rgba(236, 67, 13, 0.18));
+    color: var(--ck-on-primary);
+    box-shadow: var(--ck-shadow-pop, 0 16px 40px rgba(249, 127, 26, 0.18));
   }
 }
 
@@ -54,7 +54,7 @@
 
   &.is-active {
     background: var(--ck-grad-soft, #fff3ec);
-    box-shadow: 0 0 0 2px var(--ck-primary, #ec430d), 0 14px 30px rgba(236, 67, 13, 0.18);
+    box-shadow: 0 0 0 2px var(--ck-primary, #ec430d), 0 14px 30px rgba(249, 127, 26, 0.18);
   }
 
   &__media {
@@ -69,7 +69,7 @@
     width: 86%;
     height: 86%;
     object-fit: contain;
-    filter: drop-shadow(0 8px 12px rgba(20, 20, 35, 0.14));
+    filter: drop-shadow(0 8px 12px rgba(56, 47, 43, 0.14));
     transition: transform 0.18s ease;
   }
   &.is-active &__img { transform: scale(1.07); }
@@ -104,7 +104,7 @@
     border-radius: 50%;
     background: #fff;
     color: var(--ck-primary, #ec430d);
-    box-shadow: 0 2px 8px rgba(20, 20, 35, 0.18);
+    box-shadow: 0 2px 8px rgba(56, 47, 43, 0.18);
     font-size: 10px;
     opacity: 0;
     transform: scale(0.5);

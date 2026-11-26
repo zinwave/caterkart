@@ -34,7 +34,7 @@
   background: var(--ck-card, #fff);
   border: 1.5px solid var(--ck-line, #ededf2);
   border-radius: var(--ck-radius, 16px);
-  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   padding: 18px;
   margin-bottom: 14px;
 
@@ -81,7 +81,7 @@
     font-size: 14px;
     color: var(--ck-ink, #16161a);
     outline: none;
-    &:focus { border-color: var(--ck-primary, #ec430d); box-shadow: 0 0 0 3px rgba(236, 67, 13, 0.12); }
+    &:focus { border-color: var(--ck-primary, #ec430d); box-shadow: 0 0 0 3px rgba(249, 127, 26, 0.12); }
   }
 }
 
@@ -266,11 +266,11 @@
   height: 16px;
   border: none;
   border-radius: 50%;
-  background: rgba(194, 53, 10, 0.12);
+  background: rgba(224, 101, 0, 0.12);
   color: var(--ck-primary-dark, #c2350a);
   font-size: 8px;
   cursor: pointer;
-  &:hover { background: var(--ck-primary, #ec430d); color: #fff; }
+  &:hover { background: var(--ck-primary, #ec430d); color: var(--ck-on-primary); }
 }
 
 /* sticky save bar */
@@ -284,9 +284,9 @@
   gap: 12px;
   margin-top: 8px;
   padding: 12px 0;
-  background: #f4f4f9; /* match the page background so the sticky bar blends */
+  background: #fff8f5; /* match the page background so the sticky bar blends */
   border-top: 1px solid var(--ck-line, #ededf2);
-  box-shadow: 0 -6px 16px rgba(20, 20, 35, 0.04);
+  box-shadow: 0 -6px 16px rgba(56, 47, 43, 0.04);
 
   &__saved { font-size: 13px; font-weight: 700; color: #059669; }
   &__dirty { font-size: 12.5px; font-weight: 600; color: var(--ck-ink-soft, #6b6b76); }
@@ -418,7 +418,7 @@
   font-size: 14px;
   color: var(--ck-ink, #16161a);
   outline: none;
-  &:focus { border-color: var(--ck-primary, #ec430d); box-shadow: 0 0 0 3px rgba(236, 67, 13, 0.12); }
+  &:focus { border-color: var(--ck-primary, #ec430d); box-shadow: 0 0 0 3px rgba(249, 127, 26, 0.12); }
 }
 .sdSelect { text-transform: capitalize; cursor: pointer; }
 .sdTextarea { resize: vertical; min-height: 70px; }
@@ -445,7 +445,7 @@
   &--primary {
     background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
     color: #fff;
-    box-shadow: var(--ck-shadow-pop, 0 12px 28px rgba(236, 67, 13, 0.18));
+    box-shadow: var(--ck-shadow-pop, 0 12px 28px rgba(249, 127, 26, 0.18));
     &:hover:not(:disabled) { filter: brightness(1.03); }
   }
   &:disabled { opacity: 0.5; cursor: not-allowed; filter: none; box-shadow: none; }
@@ -599,7 +599,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  border-color: rgba(236, 67, 13, 0.3);
+  border-color: rgba(249, 127, 26, 0.3);
   background: var(--ck-grad-soft, #fff6f2);
 
   &__body { flex: 1 1 220px; min-width: 0; }

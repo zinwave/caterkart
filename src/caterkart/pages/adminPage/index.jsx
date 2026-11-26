@@ -31,7 +31,7 @@ export default function AdminInventoryPage() {
       key: 'livestations',
       title: 'Live Stations',
       subtitle: 'Live stations',
-      route: '/admin/inventory/livestations',
+      route: '/admin/inventory/live-stations',
       emoji: <FaUtensils />,
     },
     {

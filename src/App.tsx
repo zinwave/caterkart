@@ -31,6 +31,8 @@ import { CorporateProvider, useCorporate } from './state/CorporateContext';
 import { PersonalAuthProvider, usePersonalAuth } from './state/PersonalAuthContext';
 import { WorkAuthProvider, useWorkAuth } from './state/WorkAuthContext';
 import { caterkartRoutes } from './caterkart/CaterkartRoutes';
+import Spinner from './components/Spinner';
+import { AdminAuthProvider } from './caterkart/components/adminAuth/context.jsx';
 
 /** Personal routes require a phone+OTP session; otherwise → /login. */
 function RequirePersonal({ children }: { children: React.ReactNode }) {
@@ -69,7 +71,7 @@ function WorkGate({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen bg-surface-secondary grid place-items-center">
         <div className="flex items-center gap-2 text-ink-tertiary text-sm font-semibold">
-          <span className="w-4 h-4 rounded-full border-2 border-line-default border-t-swiggy-orange animate-spin-slow" />
+          <Spinner />
           Loading workspace…
         </div>
       </div>
@@ -99,16 +101,33 @@ function ChromeShell({ children }: { children: React.ReactNode }) {
   //  • /work/*    — the corporate console has WorkShell, its own nav and tabs
   //  • /invite/*  — a guest opens this with no account, so the profile menu
   //                 and address picker in the app header are useless to them
+  // Routes that render their own header. /caterbox carries a product nav
+  // (Packages · Menu Builder · Live Tracker) that the global header does not,
+  // so the global one would sit above a second bar and leave the page looking
+  // like the mobile layout on a desktop screen.
   const ownChrome =
-    loc.pathname.startsWith('/work') || loc.pathname.startsWith('/invite/');
+    loc.pathname.startsWith('/work') ||
+    loc.pathname.startsWith('/invite/') ||
+    loc.pathname === '/caterbox' ||
+    loc.pathname.startsWith('/caterbox/');
 
   if (ownChrome) return <main>{children}</main>;
+
+  /**
+   * Sign-in keeps the header but drops the footer.
+   *
+   * The frame (1:1934) shows the page as a single centred card on an empty
+   * ground — a full marketing footer underneath turns a one-decision screen
+   * into something to scroll past, and there is nothing on it a person
+   * halfway through signing in wants.
+   */
+  const noFooter = loc.pathname === '/login';
 
   return (
     <>
       <Header />
       <main>{children}</main>
-      <Footer />
+      {!noFooter && <Footer />}
     </>
   );
 }
@@ -128,6 +147,16 @@ export default function App() {
     // PersonalAuth and the delivery address from Swiggy, so BOTH must wrap it.
     <SwiggyProvider>
       <PersonalAuthProvider>
+        {/*
+          Admin auth lives at the root, not around the /admin routes.
+
+          Two things need it from outside those routes: the app header, which
+          now carries the admin nav instead of a second header stacked under
+          it, and /vendor/login — which sits outside the admin route tree and
+          so was calling a no-op setProfile, authenticating the vendor and
+          then bouncing them to the login form to do it again.
+        */}
+        <AdminAuthProvider>
         <CelebrationProvider>
           <CorporateProvider>
             <WorkAuthProvider>
@@ -150,7 +179,9 @@ export default function App() {
                   {/* ── Personal (auth + Swiggy grant + address) ── */}
                   <Route path="/create" element={<Food><Create /></Food>} />
                   <Route path="/group" element={<Food><GroupCart /></Food>} />
-                  <Route path="/addons" element={<Food><Addons /></Food>} />
+                  <Route path="/add-ons" element={<Food><Addons /></Food>} />
+                  {/* Renamed for kebab-case; old link kept working. */}
+                  <Route path="/addons" element={<Navigate to="/add-ons" replace />} />
                   <Route path="/confirm" element={<Food><Confirm /></Food>} />
                   <Route path="/event" element={<Food><EventSummary /></Food>} />
                   <Route path="/settle" element={<Food><Settle /></Food>} />
@@ -168,8 +199,11 @@ export default function App() {
                   <Route path="/work/invoices" element={<Work><Invoices /></Work>} />
                   <Route path="/work/invoices/:id" element={<Work><InvoiceDetail /></Work>} />
                   <Route path="/work/settings" element={<Work><BudgetSettings /></Work>} />
-                  <Route path="/work/org" element={<Work><OrganizationSettings /></Work>} />
-                  <Route path="/work/ops" element={<Work><OperatorConsole /></Work>} />
+                  <Route path="/work/organization" element={<Work><OrganizationSettings /></Work>} />
+                  <Route path="/work/operations" element={<Work><OperatorConsole /></Work>} />
+                  {/* Abbreviations expanded; old links kept working. */}
+                  <Route path="/work/org" element={<Navigate to="/work/organization" replace />} />
+                  <Route path="/work/ops" element={<Navigate to="/work/operations" replace />} />
 
                   {/* ── CaterBox (own kitchen) — deliberately outside `Food`,
                        so ordering from our own kitchen never asks for a
@@ -182,6 +216,7 @@ export default function App() {
             </WorkAuthProvider>
           </CorporateProvider>
         </CelebrationProvider>
+        </AdminAuthProvider>
       </PersonalAuthProvider>
     </SwiggyProvider>
   );

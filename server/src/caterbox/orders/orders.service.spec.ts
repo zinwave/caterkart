@@ -131,3 +131,119 @@ describe('OrdersService — customer identity', () => {
     });
   });
 });
+
+/**
+ * A vendor-admin carries `isAdmin: true`, which used to mean "sees everything":
+ * the order book came back unfiltered and the ops console hid the other rows in
+ * the browser, so every supplier was *sent* every customer's name, phone and
+ * address plus rival vendors' payout figures. These pin the filtering where it
+ * belongs.
+ */
+describe('OrdersService — vendor scoping', () => {
+  const ADMIN: AuthUser = { phone: '9111111111', isAdmin: true, type: 'admin' };
+  const VENDOR: AuthUser = {
+    phone: '9222222222', isAdmin: true, type: 'vendor', vendorName: 'Anna.s Kitchen',
+  };
+  const NAMELESS: AuthUser = { phone: '9333333333', isAdmin: true, type: 'vendor' };
+  const CUSTOMER: AuthUser = { phone: '9876543210', isAdmin: false };
+  const ID = new Types.ObjectId().toHexString();
+
+  const mine = { _id: ID, vendor: 'anna.s kitchen', order: { customerData: { phone: '9876543210' } } };
+  const theirs = { _id: ID, vendor: 'Other Caterers', order: { customerData: { phone: '9876543210' } } };
+
+  function build(doc: any = null, list: any[] = []) {
+    const captured: any[] = [];
+    const model: any = {
+      findById: jest.fn(() => ({ lean: () => ({ exec: async () => doc }) })),
+      find: jest.fn((filter: any) => {
+        captured.push(filter);
+        const leaf = { lean: () => ({ exec: async () => list }) };
+        return {
+          // findAll chains .sort().skip().limit().lean(); findByPhone chains
+          // .sort().lean(). One shape serves both.
+          sort: () => ({ ...leaf, skip: () => ({ limit: () => leaf }) }),
+          ...leaf,
+        };
+      }),
+      countDocuments: jest.fn(() => ({ exec: async () => list.length })),
+    };
+    const service = new OrdersService(
+      model,
+      { allocate: jest.fn() } as unknown as InvoicingService,
+      { computeOrderPricing: jest.fn() } as unknown as PricingService,
+    );
+    return { service, captured };
+  }
+
+  describe('findAll', () => {
+    it('does not filter for a full admin', async () => {
+      const { service, captured } = build();
+      await service.findAll({}, ADMIN);
+      expect(captured[0]).toEqual({});
+    });
+
+    it('restricts a vendor to their own orders', async () => {
+      const { service, captured } = build();
+      await service.findAll({}, VENDOR);
+      expect(captured[0].$or).toBeDefined();
+      // Matched case-insensitively, and the name is regex-escaped so a dot
+      // cannot act as a wildcard onto another vendor's rows.
+      const [clause] = captured[0].$or;
+      expect(clause.vendor.flags).toContain('i');
+      expect(clause.vendor.test('Anna.s Kitchen')).toBe(true);
+      expect(clause.vendor.test('AnnaXs Kitchen')).toBe(false);
+    });
+
+    it('keeps a status filter alongside the vendor scope', async () => {
+      const { service, captured } = build();
+      await service.findAll({ status: 'delivered' }, VENDOR);
+      expect(captured[0].status).toBe('delivered');
+      expect(captured[0].$or).toBeDefined();
+    });
+
+    it('matches NOTHING for a vendor with no name, rather than everything', async () => {
+      const { service, captured } = build();
+      await service.findAll({}, NAMELESS);
+      expect(captured[0]).toEqual({ _id: { $in: [] } });
+    });
+  });
+
+  describe('findByIdFor', () => {
+    it('gives a vendor their own order', async () => {
+      const { service } = build(mine);
+      await expect(service.findByIdFor(ID, VENDOR)).resolves.toMatchObject({ _id: ID });
+    });
+
+    it("answers 404, not 403, for another vendor's order", async () => {
+      const { service } = build(theirs);
+      // null → the controller raises NotFound, so an id cannot be probed.
+      await expect(service.findByIdFor(ID, VENDOR)).resolves.toBeNull();
+    });
+
+    it('still gives a full admin any order', async () => {
+      const { service } = build(theirs);
+      await expect(service.findByIdFor(ID, ADMIN)).resolves.toMatchObject({ _id: ID });
+    });
+  });
+
+  describe('findByPhoneFor', () => {
+    it('returns only the vendor\'s own orders for that number', async () => {
+      const { service } = build(null, [mine, theirs]);
+      const rows = await service.findByPhoneFor('9876543210', VENDOR);
+      expect(rows).toHaveLength(1);
+      expect(rows[0].vendor).toBe('anna.s kitchen');
+    });
+
+    it('returns everything for a full admin', async () => {
+      const { service } = build(null, [mine, theirs]);
+      await expect(service.findByPhoneFor('9876543210', ADMIN)).resolves.toHaveLength(2);
+    });
+
+    it("still refuses a customer another person's number", async () => {
+      const { service } = build(null, []);
+      await expect(service.findByPhoneFor('9000000009', CUSTOMER)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+    });
+  });
+});

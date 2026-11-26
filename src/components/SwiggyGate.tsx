@@ -2,7 +2,9 @@ import { ReactNode } from 'react';
 import { useSwiggy } from '../state/SwiggyContext';
 import AddressPicker from './AddressPicker';
 import AddAddressForm from './AddAddressForm';
-import { IconBolt, IconMapPin } from './icons/Icons';
+import { Link } from 'react-router-dom';
+import { IconBolt, IconMapPin, IconArrowRight, IconUtensils } from './icons/Icons';
+import Spinner from './Spinner';
 
 /**
  * Blocks the food flow until we have (a) a Swiggy grant and (b) a delivery
@@ -22,7 +24,7 @@ export default function SwiggyGate({ children }: { children: ReactNode }) {
     return (
       <div className="max-w-md mx-auto px-5 py-20 grid place-items-center">
         <div className="flex items-center gap-2 text-ink-tertiary text-sm font-semibold">
-          <span className="w-4 h-4 rounded-full border-2 border-line-default border-t-swiggy-orange animate-spin-slow" />
+          <Spinner />
           Checking your Swiggy connection…
         </div>
       </div>
@@ -60,25 +62,67 @@ export default function SwiggyGate({ children }: { children: ReactNode }) {
     );
   }
 
-  // Connected, but the address fetch blipped (Swiggy's MCP occasionally answers
-  // "Error POSTing to endpoint"). Offer a retry — do NOT pretend they're logged out.
+  /*
+    Connected, but Swiggy will not answer — an outage, or the rate limit the
+    MCP client now surfaces as 429.
+
+    This used to apologise and offer a retry, which left the visitor with
+    nothing to do but press a button that was likely to fail again. It still
+    says plainly that the fault is Swiggy's and that their account is fine,
+    but the page now leads somewhere: CaterBox is our own kitchen, needs no
+    Swiggy grant at all, and is genuinely the better thing to do right now.
+  */
   if (connected && error && addresses.length === 0 && !loadingAddresses) {
     return (
-      <div className="max-w-md mx-auto px-5 py-16">
-        <div className="card p-6 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 grid place-items-center mx-auto">
+      <div className="mx-auto max-w-lg px-5 py-16">
+        <div className="animate-fade-in-up rounded-3xl bg-white p-7 text-center shadow-[0_16px_48px_rgba(56,47,43,0.12)]">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-50 text-amber-600">
             <IconBolt size={26} />
           </div>
-          <h2 className="mt-4 text-lg font-black tracking-tight text-ink-primary">
-            Swiggy didn’t respond
+          <h2 className="mt-4 text-[22px] font-extrabold tracking-[-0.5px] text-ck-planInk">
+            Swiggy is having a moment
           </h2>
-          <p className="mt-2 text-sm text-ink-secondary leading-relaxed">{error}</p>
-          <p className="mt-1 text-[11px] text-ink-tertiary">
-            You’re still connected — this was a hiccup on Swiggy’s side.
+          <p className="mx-auto mt-2 max-w-sm text-[15px] leading-6 text-ck-ocLabel">
+            They aren’t responding right now, so we can’t load restaurants. Nothing is wrong on
+            your side — you’re still signed in, and we’ll pick straight back up when they’re back.
           </p>
-          <button onClick={() => void refresh()} className="btn-primary w-full mt-5">
-            Try again
+
+          {/* The pivot: our own kitchen, which does not depend on Swiggy at all. */}
+          <div className="mt-7 rounded-2xl bg-ck-ocPeach/60 p-5 text-left">
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-ck-planOrange shadow-[0_1px_2px_rgba(56,47,43,0.06)]">
+                <IconUtensils size={20} />
+              </span>
+              <div className="min-w-0">
+                <div className="text-[15px] font-bold text-ck-planInk">
+                  Meanwhile — we cook too
+                </div>
+                <p className="mt-1 text-[14px] leading-5 text-ck-ocLabel">
+                  CaterBox is our own FSSAI-licensed kitchen. Build a box exactly how you want it —
+                  your combos, your packaging, your headcount — with no Swiggy needed.
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/caterbox"
+              className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-[15px] font-bold text-ck-planInk shadow-[0_8px_24px_-4px_rgba(249,127,26,0.35)] transition hover:brightness-105"
+            >
+              Explore the CaterBox menu
+              <IconArrowRight size={15} />
+            </Link>
+          </div>
+
+          <button
+            onClick={() => void refresh()}
+            className="mt-4 text-[14px] font-semibold text-ck-ocLabel underline-offset-4 transition hover:text-ck-planInk hover:underline"
+          >
+            Or try Swiggy again
           </button>
+
+          {/* The specific reason, for anyone who wants it — not the headline. */}
+          {error && (
+            <p className="mt-4 text-[12px] leading-4 text-ck-vdNote">{error}</p>
+          )}
         </div>
       </div>
     );

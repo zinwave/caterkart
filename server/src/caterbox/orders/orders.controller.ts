@@ -11,7 +11,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { OrdersService } from './orders.service';
 import { UpdateOrderDto, ListOrdersQueryDto } from './orders.dto';
-import { CurrentUser, Staff, type AuthUser } from '../auth/decorators';
+import { CurrentUser, FullAdmin, Staff, type AuthUser } from '../auth/decorators';
 
 /**
  * CaterBox orders — the own-kitchen mealbox flow, from checkout to tracking.
@@ -50,8 +50,9 @@ export class OrdersController {
 
   @Staff()
   @Get('')
-  async getAllOrders(@Query() query: ListOrdersQueryDto) {
-    return this.ordersService.findAll(query);
+  async getAllOrders(@CurrentUser() user: AuthUser, @Query() query: ListOrdersQueryDto) {
+    // The caller decides the scope: a vendor-admin gets only their own orders.
+    return this.ordersService.findAll(query, user);
   }
 
   /**
@@ -73,28 +74,28 @@ export class OrdersController {
     return order;
   }
 
-  @Staff()
+  @FullAdmin()
   @Post(':id/invoice')
   async assignInvoice(@Param('id') id: string) {
     // Allocate (once) and return the order's sequential GST invoice number.
     return this.ordersService.assignInvoice(id);
   }
 
-  @Staff()
+  @FullAdmin()
   @Post(':id/commission-invoice')
   async assignCommissionInvoice(@Param('id') id: string) {
     // Allocate (once) the vendor commission tax-invoice number (series COM).
     return this.ordersService.assignCommissionInvoice(id);
   }
 
-  @Staff()
+  @FullAdmin()
   @Post(':id/payout')
   async assignPayoutNo(@Param('id') id: string) {
     // Allocate (once) the vendor payout-statement number (series PAY).
     return this.ordersService.assignPayoutNo(id);
   }
 
-  @Staff()
+  @FullAdmin()
   @Put(':id')
   async replaceOrder(@Param('id') id: string, @Body() body: UpdateOrderDto) {
     // UpdateOrderDto whitelists the editable fields (status [enum-validated],

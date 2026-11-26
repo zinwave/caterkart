@@ -1,4 +1,5 @@
 import { IconBolt, IconCheck, IconStore, IconMapPin, IconWallet, IconTruck } from './icons/Icons';
+import Spinner from './Spinner';
 
 export type OrderPreviewLine = { id: string; label: string; sublabel?: string; amount?: number };
 
@@ -181,7 +182,7 @@ export default function RealOrderWarning({
           <button onClick={onConfirm} disabled={busy} className="btn-primary flex-1 disabled:opacity-60">
             {busy ? (
               <>
-                <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin-slow" />
+                <Spinner tone="onBrand" />
                 Placing…
               </>
             ) : (

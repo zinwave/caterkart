@@ -18,11 +18,8 @@
     font-weight: 700;
     font-size: clamp(24px, 5vw, 32px);
     line-height: 1.1;
-    background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: var(--ck-primary, #ec430d);
+    color: var(--ck-ink);
+    letter-spacing: -0.5px;
   }
 
   .admin-inv-sub {
@@ -50,9 +47,9 @@
   background:
     radial-gradient(120% 160% at 0% 0%, rgba(255, 255, 255, 0.28), transparent 45%),
     radial-gradient(120% 160% at 100% 120%, rgba(178, 35, 5, 0.55), transparent 50%),
-    linear-gradient(135deg, #ff8a4c 0%, #ec430d 55%, #cf3a0b 100%);
+    linear-gradient(135deg, #ff8a4c 0%, var(--ck-primary) 55%, #cf3a0b 100%);
   color: #fff;
-  box-shadow: 0 18px 44px rgba(236, 67, 13, 0.32);
+  box-shadow: 0 18px 44px rgba(249, 127, 26, 0.32);
   cursor: pointer;
   font-family: inherit;
 
@@ -69,7 +66,7 @@
     pointer-events: none;
   }
 
-  &:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6), 0 18px 44px rgba(236, 67, 13, 0.32); }
+  &:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6), 0 18px 44px rgba(249, 127, 26, 0.32); }
 
   .admin-orders-card-emoji {
     position: relative;
@@ -159,14 +156,14 @@
   border: 1.5px solid var(--ck-line, #ededf2);
   border-radius: var(--ck-radius, 16px);
   background: var(--ck-card, #fff);
-  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(20, 20, 35, 0.05));
+  box-shadow: var(--ck-shadow-sm, 0 2px 10px rgba(56, 47, 43, 0.05));
   font-family: inherit;
   cursor: pointer;
 
   &:focus-visible {
     outline: none;
     border-color: var(--ck-primary, #ec430d);
-    box-shadow: 0 0 0 3px rgba(236, 67, 13, 0.14);
+    box-shadow: 0 0 0 3px rgba(249, 127, 26, 0.14);
   }
   &:active { transform: translateY(1px); }
 }
