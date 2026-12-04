@@ -2,6 +2,7 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode,
 } from 'react';
 import { workApi, getPersona, setPersona } from '../lib/workApi';
+import { SHOW_WORK } from '../config/features';
 import type {
   CatalogueRestaurant, Company, ConsolidatedInvoice, CostCenter, CostCenterWithSpend,
   Employee, GroupOrder, InvoiceStatus, OrderLine, OverviewView, Participant, ParticipantStatus, TeamOrder,
@@ -83,6 +84,22 @@ export function CorporateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+
+    /*
+     * Don't call /api/work/* while the feature is off.
+     *
+     * This provider is mounted at the app root, so these two requests fired
+     * on EVERY page — home, CaterBox, checkout — and the server deliberately
+     * does not mount /api/work/* unless ENABLE_WORK=true (the module has no
+     * real auth yet). Two guaranteed 404s per page load, for a console
+     * nobody can open, and a misleading "Swiggy is taking a moment" if the
+     * failure ever reached a surface that renders it.
+     */
+    if (!SHOW_WORK) {
+      setLoading(false);
+      return () => { cancelled = true; };
+    }
+
     (async () => {
       try {
         const [ov, cat] = await Promise.all([workApi.overview(persona.current), workApi.catalogue()]);

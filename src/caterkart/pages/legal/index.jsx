@@ -403,6 +403,18 @@ const DOC_PATHS = {
   refund: "/refund-policy",
 };
 
+/**
+ * The on-page intro doubles as the meta description, but these run to several
+ * hundred characters and Google truncates near 155. Trim to the last whole
+ * word that fits; the page itself still shows the full paragraph.
+ */
+const metaDescription = (text, limit = 155) => {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= limit) return t;
+  const cut = t.slice(0, limit - 1);
+  return `${cut.slice(0, cut.lastIndexOf(' '))}…`;
+};
+
 export default function LegalPage({ doc = "privacy" }) {
   const data = DOCS[doc] || DOCS.privacy;
 
@@ -410,7 +422,7 @@ export default function LegalPage({ doc = "privacy" }) {
     <Wrapper headertext="CaterKart" headerLeftType="back" footer>
       <Seo
         title={data.title}
-        description={data.intro}
+        description={metaDescription(data.intro)}
         path={DOC_PATHS[doc] || DOC_PATHS.privacy}
       />
 

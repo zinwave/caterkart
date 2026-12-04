@@ -40,7 +40,11 @@ const MenuItemsSection = ({
             <div className={`ckMenuRow${isAddOn ? " ckMenuRow--addon" : ""}`} key={item.id || `${item.name}-${idx}`}>
               <div className="ckMenuRow__info">
                 {isAddOn ? (
-                  <span className="ckMenuRow__addonTag" aria-hidden="true">+</span>
+                  <span className="ckMenuRow__addonTag" aria-hidden="true">
+                    <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                      <path d="M6 2v8M2 6h8" />
+                    </svg>
+                  </span>
                 ) : (
                   <img
                     className="ckMenuRow__type"

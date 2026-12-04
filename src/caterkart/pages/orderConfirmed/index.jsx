@@ -1,13 +1,14 @@
 import React, { useMemo } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import Seo from "../../../components/Seo";
+import CaterBoxHeader from "../../components/caterboxHeader";
+import OccasionAmbience from "../../components/occasionAmbience";
 import {
   IconCalendar,
   IconUsers,
   IconUtensils,
   IconMapPin,
   IconArrowRight,
-  IconBell,
 } from "../../../components/icons/Icons";
 
 // =====================================================
@@ -91,7 +92,7 @@ const MEAL_LABELS = { caterbox: "CaterBox (boxed catering)", buffet: "Buffet cat
 
 /** One of the four peach tiles: 36px white icon circle, eyebrow, value. */
 const Tile = ({ icon, label, value }) => (
-  <div className="flex min-h-[74px] items-center gap-3.5 rounded-2xl bg-ck-ocTile p-4">
+  <div className="flex min-h-[58px] items-center gap-3 rounded-2xl bg-ck-ocTile px-3.5 py-2.5">
     <span className="grid h-9 w-9 min-w-[36px] place-items-center rounded-full bg-white text-ck-planOrange shadow-[0_1px_1px_rgba(0,0,0,0.05)]">
       {icon}
     </span>
@@ -225,6 +226,9 @@ export default function OrderConfirmed() {
   const saved = state?.saved || null;
   const order = state?.orderData || saved?.order || null;
   const customer = state?.customerData || order?.customerData || {};
+  // Carried separately from checkout: order.eventType is the packaging
+  // choice on the CaterBox path, not the occasion.
+  const occasionFromState = state?.occasion || null;
 
   const model = useMemo(() => {
     if (!order) return null;
@@ -280,17 +284,25 @@ export default function OrderConfirmed() {
         noindex
       />
 
-      {/* ── Hero band ── */}
-      <section className="relative flex h-[360px] flex-col items-center overflow-hidden bg-[linear-gradient(164deg,theme(colors.ck.planOrange)_0%,theme(colors.ck.ocHeroEnd)_100%)] px-4 pt-10">
+      <CaterBoxHeader backTo="/" backLabel="Home" trail="Order confirmed" note={null} />
+
+      {/*
+        ── Hero band ──
+        Sizes here and in the card below are trimmed so the whole
+        confirmation — hero, summary and both actions — lands in one laptop
+        viewport. Same layout as before; only paddings, type sizes and the
+        band height changed.
+      */}
+      <section className="relative flex h-[246px] flex-col items-center overflow-hidden bg-[linear-gradient(164deg,theme(colors.ck.planOrange)_0%,theme(colors.ck.ocHeroEnd)_100%)] px-4 pt-5">
         <Confetti />
         <ConfettiBurst />
 
         <div className="relative flex max-w-[800px] flex-col items-center">
-          <div className="relative pb-5">
+          <div className="relative pb-3">
             <span className="absolute -inset-3 rounded-full bg-[rgba(248,234,225,0.45)] blur-[1px]" aria-hidden="true" />
-            <span className="relative grid h-24 w-24 animate-pop place-items-center rounded-full bg-white shadow-[0_8px_15px_rgba(56,47,43,0.18)]">
+            <span className="relative grid h-[72px] w-[72px] animate-pop place-items-center rounded-full bg-white shadow-[0_8px_15px_rgba(56,47,43,0.18)]">
               <svg
-                width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"
                 className="text-ck-ocInkOr" aria-hidden="true"
               >
@@ -299,11 +311,12 @@ export default function OrderConfirmed() {
             </span>
           </div>
 
-          <h1 className="pb-2 text-center text-[32px] font-extrabold leading-tight tracking-[-0.78px] text-ck-planInk drop-shadow-[0_1px_1px_rgba(0,0,0,0.05)] sm:text-[42px] lg:text-[52px] lg:leading-[60px]">
+          <h1 className="pb-2 text-center text-[28px] font-extrabold leading-tight tracking-[-0.78px] text-ck-planInk drop-shadow-[0_1px_1px_rgba(0,0,0,0.05)] sm:text-[34px] lg:text-[40px] lg:leading-[46px]">
             Your order has been placed! 🎉
           </h1>
-          <p className="max-w-[560px] text-center text-base leading-7 text-ck-planInk/95 sm:text-lg">
-            Your catering order has been successfully confirmed. Sit back and relax!
+          <p className="max-w-[620px] text-center text-[15px] leading-[22px] text-ck-planInk/95">
+            Our team will call you shortly to confirm the details and help with
+            anything you need.
           </p>
         </div>
       </section>
@@ -315,19 +328,21 @@ export default function OrderConfirmed() {
         sibling that is not positioned — so the card's -mt-16 overlap was
         rendering *behind* the gradient instead of lifting out of it.
       */}
-      <div className="relative z-10 mx-auto flex max-w-[1440px] flex-col items-center px-4 pb-20">
+      <OccasionAmbience occasion={occasionFromState} />
+
+      <div className="relative z-10 mx-auto flex max-w-[1152px] flex-col items-center px-4 pb-4">
         <div className="-mt-16 w-full max-w-[720px] overflow-hidden rounded-3xl bg-white shadow-[0_16px_48px_rgba(56,47,43,0.12)]">
-          <div className="flex flex-col gap-6 px-5 pb-5 pt-8 sm:px-8">
+          <div className="flex flex-col gap-3.5 px-5 pb-3.5 pt-5 sm:px-8">
             <div>
               <div className="text-xs font-bold uppercase leading-5 tracking-[0.72px] text-ck-ocLabel">
                 Order ID
               </div>
-              <div className="text-[28px] font-extrabold leading-[34px] tracking-[-0.7px] text-ck-planInk">
+              <div className="text-[24px] font-extrabold leading-[30px] tracking-[-0.7px] text-ck-planInk">
                 {model.reference}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <Tile icon={<IconCalendar size={16} />} label="Event date & time" value={model.eventDate} />
               <Tile icon={<IconUsers size={16} />} label="Guests" value={model.guests} />
               <Tile icon={<IconUtensils size={16} />} label="Meal type" value={model.mealType} />
@@ -335,7 +350,7 @@ export default function OrderConfirmed() {
             </div>
 
             {model.items.length > 0 && (
-              <div className="flex flex-col gap-3 border-y border-ck-ocHair py-4">
+              <div className="flex max-h-[124px] flex-col gap-2 overflow-y-auto border-y border-ck-ocHair py-3">
                 {model.items.map((item) => (
                   <MenuRow key={item.key} {...item} />
                 ))}
@@ -360,7 +375,7 @@ export default function OrderConfirmed() {
           </div>
 
           {/* Bleeds to the card edges; the card's overflow-hidden rounds it. */}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 bg-ck-planInk px-5 py-5 sm:px-8">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3 bg-ck-planInk px-5 py-3.5 sm:px-8">
             <div>
               <div className="text-base leading-5 text-ck-ocOnDark">Total payable</div>
               <div className="text-xs leading-5 text-ck-ocOnDarkMu">Taxes &amp; delivery included</div>
@@ -371,31 +386,23 @@ export default function OrderConfirmed() {
           </div>
         </div>
 
-        <div className="flex w-full max-w-[720px] flex-col items-center gap-4 pt-8 sm:flex-row sm:justify-center">
+        <div className="flex w-full max-w-[720px] flex-col items-center gap-3 pt-5 sm:flex-row sm:justify-center">
           <button
             type="button"
             onClick={() => navigate("/caterbox/track")}
-            className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-[17px] font-bold text-ck-planInk shadow-[0_8px_24px_-4px_rgba(233,134,57,0.4)] transition hover:brightness-105 sm:w-[260px]"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-[17px] font-bold text-ck-planInk shadow-[0_8px_24px_-4px_rgba(233,134,57,0.4)] transition hover:brightness-105 sm:w-[260px]"
           >
             View Order Details
             <IconArrowRight size={14} />
           </button>
           <Link
             to="/"
-            className="inline-flex h-14 w-full items-center justify-center rounded-full bg-ck-ocPeach text-base font-bold text-ck-ocInkOr transition hover:brightness-95 sm:w-[260px]"
+            className="inline-flex h-12 w-full items-center justify-center rounded-full bg-ck-ocPeach text-base font-bold text-ck-ocInkOr transition hover:brightness-95 sm:w-[260px]"
           >
             Back to Home
           </Link>
         </div>
 
-        <div className="flex items-center gap-2 pt-6 text-center">
-          <span className="shrink-0 text-ck-ocLabel" aria-hidden="true">
-            <IconBell size={13} />
-          </span>
-          <span className="text-[13px] leading-5 text-ck-ocLabel">
-            Live SMS &amp; WhatsApp status updates sent to registered host number
-          </span>
-        </div>
       </div>
     </div>
   );

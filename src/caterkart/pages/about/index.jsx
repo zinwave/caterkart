@@ -7,7 +7,7 @@ import Wrapper from "../../components/wrapper";
 import "./styles.scss";
 
 const STEPS = [
-  { n: 1, t: "Tell us your requirement", d: "Pick buffet or CaterBox, your meal, headcount, date and area — in a couple of taps." },
+  { n: 1, t: "Tell us your requirement", d: "Pick your meal, headcount, date and area — in a couple of taps." },
   { n: 2, t: "We match a vetted vendor", d: "We assign the right partner kitchen for your menu, scale and locality from our network of quality-checked vendors." },
   { n: 3, t: "The vendor prepares your order", d: "Your assigned, FSSAI-licensed vendor freshly prepares and packs the food to the agreed menu and quantity." },
   { n: 4, t: "Delivered & tracked", d: "Your order is delivered on time, and you can track it and reach support every step of the way." },
@@ -29,7 +29,7 @@ export default function AboutPage() {
     <Wrapper headertext="CaterKart" headerLeftType="back" wide>
       <Seo
         title="About Us"
-        description="CaterKart is a Bengaluru catering platform connecting customers with vetted, FSSAI-licensed food vendors for buffets, CaterBox meal boxes and bulk orders."
+        description="CaterKart is a Bengaluru catering platform connecting customers with vetted, FSSAI-licensed partner kitchens for CaterBox meal boxes, group ordering and bulk orders."
         path="/about"
         jsonLd={{
           "@context": "https://schema.org",
@@ -38,7 +38,7 @@ export default function AboutPage() {
           url: `${SITE_URL}/`,
           logo: `${SITE_URL}/favicon.png`,
           description:
-            "Bengaluru catering platform connecting customers with vetted, FSSAI-licensed food vendors for buffets, CaterBox meal boxes and bulk orders.",
+            "Bengaluru catering platform connecting customers with vetted, FSSAI-licensed partner kitchens for CaterBox meal boxes, group ordering and bulk orders.",
           areaServed: { "@type": "City", name: "Bengaluru" },
         }}
       />
@@ -51,7 +51,7 @@ export default function AboutPage() {
           <h1 className="about__title">Great food for every occasion, made simple</h1>
           <p className="about__lead">
             CaterKart is a Bengaluru-based catering platform that connects you with trusted, quality-checked
-            food vendors for buffets, CaterBox meal boxes, and bulk orders — so you can plan a meal for 30 or
+            partner kitchens for CaterBox meal boxes and bulk orders — so you can plan a meal for 30 or
             500 in minutes.
           </p>
         </header>
@@ -127,7 +127,7 @@ export default function AboutPage() {
         <section className="about__cta">
           <div>
             <div className="about__ctaTitle">Ready to plan your next meal?</div>
-            <p className="about__ctaSub">Buffet or CaterBox, for 30 to 500 guests — get started in minutes.</p>
+            <p className="about__ctaSub">CaterBox meal boxes for 30 to 500 guests — get started in minutes.</p>
           </div>
           <button type="button" className="about__ctaBtn" onClick={() => navigate("/")}>
             Start an order <FaArrowRight />

@@ -7,23 +7,15 @@ import { calculateProductPrice, toINR } from "../../utils/util";
 import { calculateLiveCounterPrice } from "../../data/services/celebrationsData";
 import { gstOn, PLATFORM_FEE, DELIVERY_FEE, carrierSavingPerBox } from "../../services/pricing";
 import Wrapper from "../../components/wrapper";
+import CaterBoxHeader from "../../components/caterboxHeader";
+import OccasionAmbience from "../../components/occasionAmbience";
 import ContactUs from "../../components/contactUs";
 import Textarea from "../../components/textArea";
 import ServiceBreakdown from "./components/ServiceBreakdown";
 import NonLiveServicesList from "./components/NonLiveServicesList";
-import DateTimePicker from "./components/DateTimePicker";
+import DateTimePicker, { windowFor } from "./components/DateTimePicker";
+import { occasionFor } from "../../data/occasions";
 import OrderRail from "./components/OrderRail";
-import box3 from "../../assets/box3.png";
-import box5 from "../../assets/box5.png";
-import box8 from "../../assets/box8.png";
-import cobrand3 from "../../assets/cobrand3.png";
-import cobrand5 from "../../assets/cobrand5.png";
-import cobrand8 from "../../assets/cobrand8.png";
-import carrierImg from "../../assets/carrier.png";
-import biodegradableImg from "../../assets/biodegradable.png";
-import bottleImg from "../../assets/bottle.png";
-import tissueImg from "../../assets/tissue.png";
-import cutleryImg from "../../assets/cutlery.png";
 import "./styles.scss";
 
 /** Earliest selectable event datetime: start of day, 7 days from now. */
@@ -34,15 +26,6 @@ const getMinEventDate = () => {
   return d;
 };
 const STORAGE_KEY = "celebration-services";
-
-const PLAIN_IMG = { 3: box3, 5: box5, 8: box8 };
-const COBRAND_IMG = { 3: cobrand3, 5: cobrand5, 8: cobrand8 };
-/** Add-on name → the render we have for it, for the rail's second photo. */
-const ADDON_IMG = [
-  [/water|bottle/i, bottleImg],
-  [/tissue|napkin/i, tissueImg],
-  [/cutlery|spoon|fork/i, cutleryImg],
-];
 
 /* helpers */
 const makeId = (prefix = "ms", idx = 0) => `${prefix}-${idx}`;
@@ -374,7 +357,23 @@ const Checkout = () => {
   }, [normalizedCelebrationProducts, foodTotalNumeric, getDiscountPrice, carrierDiscountNumeric, computeServicePricing]);
 
   // Selected date initialised from location.state.date if present, otherwise null (will show picker)
-  const [selectedDate, setSelectedDate] = useState(() => (dateFromState ? dateFromState : null));
+  const mealSlotForPicker =
+    dietConfigFromState?.mealSlot || location.state?.mealSlot || null;
+
+  /*
+   * Open on the earliest bookable day at the hour this meal is served, rather
+   * than on nothing. The 7-day lead time means the first valid date is never
+   * today, so an empty field asked the customer to work that rule out before
+   * they could pick anything.
+   */
+  const [selectedDate, setSelectedDate] = useState(() => {
+    if (dateFromState) return dateFromState;
+    const d = getMinEventDate();
+    const w = windowFor(mealSlotForPicker);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+      d.getDate(),
+    ).padStart(2, "0")}T${w ? w.preset : "09:00"}`;
+  });
 
   const buildOrderData = useCallback((overrides = {}) => {
     const foodDiscountTotal = Number(getDiscountPrice(foodTotalNumeric || 0) || 0) + carrierDiscountNumeric;
@@ -505,32 +504,21 @@ const Checkout = () => {
       ? "CaterBox order"
       : "order";
 
-  /**
-   * The rail's collage (Figma 1:3168) — a wide shot of the box beside a
-   * narrow one of an extra. Both come from the packaging and add-on renders
-   * the order actually carries, so the card shows THIS order rather than
-   * stock photography.
-   */
-  const railPhotos = useMemo(() => {
-    if (mealTypeFromState !== "caterbox") return [];
-    const items = Array.isArray(selectedItemsFromState?.Items) ? selectedItemsFromState.Items : [];
-    const combo = items.find((it) => it && it.isCombo) || {};
-    const size = Number(dietConfigFromState?.boxType) || 3;
-    const main = combo.coBranded
-      ? COBRAND_IMG[size] || cobrand5
-      : combo.biodegradable
-        ? biodegradableImg
-        : (reusableCarrierFromState || combo.reusableCarrier)
-          ? carrierImg
-          : PLAIN_IMG[size] || box5;
-    const addOn = items.find((it) => it && it.isAddOn);
-    const extra = addOn
-      ? (ADDON_IMG.find(([re]) => re.test(addOn.name || ""))  || [])[1]
-      : null;
-    return extra ? [main, extra] : [main];
-  }, [mealTypeFromState, selectedItemsFromState, dietConfigFromState, reusableCarrierFromState]);
+  /** The occasion, named as the picker names it ("Birthday", not the raw slug). */
+  const occasionLabel = useMemo(() => {
+    const raw = eventTypeFromState || dietConfigFromState?.eventType;
+    return raw ? occasionFor(raw)?.label || String(raw) : null;
+  }, [eventTypeFromState, dietConfigFromState]);
 
-  /** Full meal-type label for the rail's "Meal type" row (Figma 1:3188). */
+  /** Breakfast / Lunch / Dinner / snacks — the meal, as distinct from the
+   *  service line that "Service type" names. */
+  const mealSlotLabel = useMemo(() => {
+    const slot = dietConfigFromState?.mealSlot || location.state?.mealSlot;
+    if (!slot) return null;
+    return { "Lunch/Dinner": "Lunch / Dinner", Snacks: "High tea & snacks" }[slot] || slot;
+  }, [dietConfigFromState, location.state]);
+
+  /** The product line, shown as "Service type" (Figma 1:3188). */
   const mealTypeLabel =
     mealTypeFromState === "caterbox"
       ? "CaterBox (boxed catering)"
@@ -585,9 +573,34 @@ const Checkout = () => {
         noindex
       />
       <Wrapper headertext="Confirm your order" footer={false} bleed>
+        <CaterBoxHeader
+          backTo="/caterbox/menu"
+          // Hand the menu builder back the setup it was opened with, so
+          // returning lands on the CaterBox flow rather than a blank one.
+          backState={{
+            mealType: mealTypeFromState,
+            guests: guestsFromState,
+            eventType: eventTypeFromState,
+            pincode: pincodeFromState,
+            dietConfig: dietConfigFromState,
+            boxType: dietConfigFromState?.boxType,
+            mealSlot: dietConfigFromState?.mealSlot,
+            products: servicesFromState,
+            reusableCarrier: reusableCarrierFromState,
+          }}
+          backLabel="Menu builder"
+          trail="Checkout"
+          note="No payment now · GST invoice"
+          maxWidth={1152}
+        />
+
         {/* Figma 1:3163/1:3164 — #fff8f5 ground, 112px top, 1120 of content. */}
-        <div className="checkoutPage font-sans min-h-[720px] bg-ck-cream pb-12 pt-6 md:pt-10">
-          <div className="mx-auto w-full max-w-[1200px] px-5 md:px-10">
+        <div className="checkoutPage font-sans min-h-[720px] bg-ck-cream pb-12 pt-6 md:pt-8">
+          {/* The raw occasion, not `order.eventType` — the order payload
+              overwrites that field with the packaging choice for CaterBox. */}
+          <OccasionAmbience occasion={eventTypeFromState || dietConfigFromState?.eventType} />
+
+          <div className="mx-auto w-full max-w-[1152px] px-5 md:px-6">
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_453px]">
               {/* ── Left: heading + the three cards ── */}
               <div className="flex min-w-0 flex-col gap-6">
@@ -609,6 +622,7 @@ const Checkout = () => {
                       value={selectedDate}
                       onChange={setSelectedDate}
                       minDate={getMinEventDate()}
+                      mealSlot={mealSlotForPicker}
                     />
                     <p className="flex items-start gap-2 text-[13px] leading-[18px] text-ck-signBody">
                       <IconInfo size={14} className="mt-0.5 shrink-0 text-ck-planOrange" />
@@ -638,16 +652,20 @@ const Checkout = () => {
                 {/* 3. Your details */}
                 <section className={`${CARD} gap-6`}>
                   <CardHead icon={<IconUser size={14} />} title="Your details" />
-                  <ContactUs orderData={orderData} />
+                  <ContactUs
+                    orderData={orderData}
+                    occasion={eventTypeFromState || dietConfigFromState?.eventType || null}
+                  />
                 </section>
               </div>
 
               {/* ── Right: sticky order summary ── */}
               <aside className="lg:sticky lg:top-24">
                 <OrderRail
-                  photos={railPhotos}
                   packaging={packagingLabel}
                   mealTypeLabel={mealTypeLabel}
+                  occasion={occasionLabel}
+                  mealSlotLabel={mealSlotLabel}
                   guests={guests || null}
                   items={railItems}
                   bill={railBill}

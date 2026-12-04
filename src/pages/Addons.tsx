@@ -43,91 +43,110 @@ export default function Addons() {
   const cuisineList = Array.from(cuisinesInCart).join(', ');
 
   return (
-    <div className="max-w-5xl mx-auto px-5 py-8 pb-32">
-      {/* Header */}
-      <div className="reveal">
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="section-title">Step 3 of 3</div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-swiggy-mart/10 text-swiggy-mart">
-            <IconBolt size={12} /> 15-min delivery · Instamart
-          </span>
+    <div className="mx-auto max-w-[1264px] px-5 pb-16 pt-6 md:px-8">
+      {/* ── Title block: peach wash, stepper, headline (Figma 7:4285) ── */}
+      <section className="reveal rounded-[24px] bg-gradient-to-b from-[#fff2ea] via-[rgba(255,248,245,0.8)] to-[rgba(255,248,245,0)] p-6 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] sm:p-10">
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-y-4">
+            <div className="inline-flex items-center gap-3 rounded-full bg-white/80 px-4 py-2 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] backdrop-blur-[4px]">
+              <span className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.55px] text-ck-signBody">
+                Step 3 of 3
+              </span>
+              <span className="flex items-center gap-1" aria-hidden="true">
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className="h-2 w-5 rounded-full bg-ck-planOrange" />
+                ))}
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-2 rounded-full bg-ck-imTint px-3.5 py-1.5 text-[12px] font-bold tracking-[0.24px] text-ck-imInk">
+              <IconBolt size={13} /> 15-min delivery · Instamart
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <h1 className="max-w-[896px] text-[32px] font-extrabold leading-tight tracking-[-1.2px] text-ck-signInk sm:text-[40px] lg:text-[48px] lg:leading-[56px]">
+              Add <span className="text-ck-imInk">Instamart</span> to the table
+            </h1>
+            <p className="max-w-[672px] text-[15px] leading-[24px] text-ck-signBody sm:text-[16px] sm:leading-[26px]">
+              Groceries and sides that arrive <b className="font-bold text-ck-signInk">before</b> the
+              food — so the table's set and the drinks are cold when everyone walks in.
+            </p>
+          </div>
         </div>
-        <h1 className="mt-2.5 text-3xl sm:text-4xl font-black tracking-tight text-ink-primary">
-          Add <span className="text-swiggy-mart">Instamart</span> to the table
-        </h1>
-        <p className="mt-2 text-[15px] text-ink-secondary max-w-xl">
-          Groceries and sides that arrive <b className="text-ink-primary">before</b> the food — so the
-          table's set and the drinks are cold when everyone walks in.
-        </p>
-      </div>
+      </section>
 
-      {/* Instamart hero */}
-      <InstamartHero
-        cuisineList={cuisineList}
-        groupSize={groupSize}
-        vegCount={vegCount}
-        nonVegCount={nonVegCount}
-        kidCount={kidCount}
-        address={address?.display ?? null}
-      />
-
-      {/* Search */}
-      <div className="mt-5 reveal" style={{ animationDelay: '110ms' }}>
-        <div className="relative">
-          <IconSearch size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-tertiary" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            disabled={!addressId}
-            placeholder="Search all of Instamart — 'milk', 'beer', 'plates'…"
-            className="w-full bg-white rounded-xl pl-11 pr-10 py-3 text-sm shadow-card border border-line-subtle outline-none focus:border-swiggy-mart focus:ring-2 focus:ring-purple-100 transition placeholder:text-ink-tertiary disabled:bg-surface-tertiary disabled:cursor-not-allowed"
+      {/* ── Two-column workspace: main 760 + sticky rail 392 (Figma 7:4305) ── */}
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_392px] lg:gap-12">
+        <div className="flex min-w-0 flex-col gap-8">
+          {/* 1. Intro card */}
+          <InstamartHero
+            cuisineList={cuisineList}
+            groupSize={groupSize}
+            vegCount={vegCount}
+            nonVegCount={nonVegCount}
+            kidCount={kidCount}
+            address={address?.display ?? null}
           />
-          {q && (
-            <button
-              onClick={() => setQ('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 grid place-items-center rounded-full bg-surface-tertiary text-ink-tertiary hover:bg-surface-secondary transition"
-              aria-label="Clear search"
-            >
-              <IconClose size={13} />
-            </button>
-          )}
-        </div>
-        {searching && !loading && !error && addressId && (
-          <div className="mt-2 text-[11px] text-ink-tertiary flex items-center gap-2">
-            <span>Live Instamart results for "{q}"</span>
-            <span className="chip chip-purple">{products.length} result{products.length === 1 ? '' : 's'}</span>
-          </div>
-        )}
-      </div>
 
-      {/* Instamart items guests added on their own devices — read-only here. */}
-      {guestAddons.length > 0 && (
-        <div className="card p-4 mt-6 border-purple-200 bg-purple-50/40">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-swiggy-mart">
-            <IconUsers size={13} /> Added by your guests
-          </div>
-          <div className="mt-2.5 space-y-2">
-            {guestAddons.map((l) => (
-              <div key={l.product.id} className="flex items-center gap-2.5 text-sm">
-                <FoodImage src={l.product.imageUrl} alt="" className="w-8 h-8 rounded-lg shrink-0" />
-                <span className="flex-1 min-w-0 truncate text-ink-primary font-medium">
-                  {l.product.name}
-                </span>
-                <span className="text-ink-tertiary tabular-nums shrink-0">× {l.qty}</span>
-                <span className="w-14 text-right font-bold text-ink-primary tabular-nums shrink-0">
-                  ₹{l.product.price * l.qty}
+          {/* 2. Search */}
+          <div>
+            <div className="relative flex h-14 items-center gap-3 rounded-xl bg-white px-4 drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] focus-within:shadow-[0_0_0_2px_#5b2e9e]">
+              <IconSearch size={17} className="shrink-0 text-ck-signBody" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                disabled={!addressId}
+                placeholder="Search all of Instamart — 'milk', 'beer', 'plates'…"
+                className="min-w-0 flex-1 bg-transparent text-[14px] text-ink-primary outline-none placeholder:text-ck-signBody disabled:cursor-not-allowed"
+              />
+              {q && (
+                <button
+                  onClick={() => setQ('')}
+                  className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-tertiary text-ink-tertiary transition hover:bg-surface-secondary"
+                  aria-label="Clear search"
+                >
+                  <IconClose size={13} />
+                </button>
+              )}
+            </div>
+            {searching && !loading && !error && addressId && (
+              <div className="mt-2 flex items-center gap-2 text-[11px] text-ink-tertiary">
+                <span>Live Instamart results for "{q}"</span>
+                <span className="rounded-full bg-ck-imTint px-2 py-0.5 font-bold text-ck-imInk">
+                  {products.length} result{products.length === 1 ? '' : 's'}
                 </span>
               </div>
-            ))}
+            )}
           </div>
-          <p className="text-[11px] text-ink-tertiary mt-2.5 leading-snug">
-            These join your Instamart order automatically. Add your own picks below.
-          </p>
-        </div>
-      )}
 
-      {/* Body */}
-      <div className="mt-7 space-y-8">
+          {/* Instamart items guests added on their own devices — read-only here. */}
+          {guestAddons.length > 0 && (
+            <div className="rounded-[24px] bg-ck-imCard p-5 drop-shadow-[0px_1px_1px_rgba(91,46,158,0.05)]">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.55px] text-ck-imInk">
+                <IconUsers size={13} /> Added by your guests
+              </div>
+              <div className="mt-2.5 space-y-2">
+                {guestAddons.map((l) => (
+                  <div key={l.product.id} className="flex items-center gap-2.5 text-sm">
+                    <FoodImage src={l.product.imageUrl} alt="" className="size-8 shrink-0 rounded-lg" />
+                    <span className="min-w-0 flex-1 truncate font-medium text-ink-primary">
+                      {l.product.name}
+                    </span>
+                    <span className="shrink-0 tabular-nums text-ink-tertiary">× {l.qty}</span>
+                    <span className="w-14 shrink-0 text-right font-bold tabular-nums text-ink-primary">
+                      ₹{l.product.price * l.qty}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2.5 text-[11px] leading-snug text-ink-tertiary">
+                These join your Instamart order automatically. Add your own picks below.
+              </p>
+            </div>
+          )}
+
+          {/* 3. Shelves */}
+          <div className="flex flex-col gap-8">
         {!addressId ? (
           <NoAddressState />
         ) : searching ? (
@@ -192,21 +211,73 @@ export default function Addons() {
             </Section>
           </>
         )}
+          </div>
+
+          <p className="mx-auto mt-2 max-w-md text-center text-[11px] text-ink-tertiary">
+            Everything here is live Instamart stock for your address — pick what matters, skip the rest.
+          </p>
+        </div>
+
+        {/* ── Sticky rail: the running total, out of the way of the shelf ── */}
+        <aside className="lg:sticky lg:top-24">
+          <div className="flex flex-col gap-6 rounded-[24px] bg-ck-gcInk p-6 shadow-[0px_20px_25px_-5px_rgba(0,0,0,0.1),0px_8px_10px_-6px_rgba(0,0,0,0.1)]">
+            <div className="flex flex-wrap items-center gap-1.5 text-[12px] leading-4 text-ck-ocOnDarkMu">
+              <span>Food ₹{foodTotal} ·</span>
+              <span className="font-semibold text-ck-imLine">
+                Instamart ₹{addonTotal}
+                {addonCount > 0 && ` · ${addonCount} add-on${addonCount === 1 ? '' : 's'}`}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <div className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.55px] text-ck-ocOnDarkMu">
+                Grand total
+              </div>
+              <div className="text-[32px] font-extrabold leading-9 tabular-nums text-white">
+                ₹{foodTotal + addonTotal}
+              </div>
+            </div>
+
+            <div className="h-px w-full bg-[#50443f]" />
+
+            <div className="flex flex-col gap-3">
+              <Link
+                to="/confirm"
+                className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-[17px] font-bold text-white shadow-[0px_8px_24px_-4px_rgba(249,127,26,0.35)] transition hover:brightness-105"
+              >
+                Review &amp; place <IconArrowRight size={15} />
+              </Link>
+              <Link
+                to="/group"
+                className="inline-flex h-12 w-full items-center justify-center rounded-full text-[14px] font-semibold text-ck-ocOnDarkMu transition hover:bg-white/10 hover:text-white"
+              >
+                ← Menu
+              </Link>
+            </div>
+
+            <div className="flex items-center gap-2 px-1 pt-2 text-[12px] leading-[18px] text-ck-ocOnDarkMu">
+              <IconBolt size={13} className="shrink-0" />
+              Synced delivery automatically applied
+            </div>
+          </div>
+        </aside>
       </div>
 
-      <p className="text-[11px] text-ink-tertiary text-center mt-8 max-w-md mx-auto">
-        Everything here is live Instamart stock for your address — pick what matters, skip the rest.
-      </p>
-
-      {/* Sticky footer */}
-      <div className="fixed inset-x-0 bottom-0 sticky-blur border-t border-line-default z-20">
-        <div className="max-w-5xl mx-auto px-5 py-3 flex items-center gap-3">
-          <div className="flex-1 min-w-0">
-            <div className="text-xs text-ink-tertiary truncate">
-              Food ₹{foodTotal} · <span className="text-swiggy-mart font-semibold">Instamart ₹{addonTotal}</span>
+      {/*
+        The rail carries the total on desktop. On phones it sits at the bottom
+        of a long scroll, so the old fixed bar stays — same numbers, same
+        links, just the layout the frame does not cover.
+      */}
+      <div className="sticky-blur fixed inset-x-0 bottom-0 z-20 border-t border-line-default lg:hidden">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-5 py-3">
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-xs text-ink-tertiary">
+              Food ₹{foodTotal} · <span className="font-semibold text-ck-imInk">Instamart ₹{addonTotal}</span>
               {addonCount > 0 && ` · ${addonCount} add-on${addonCount === 1 ? '' : 's'}`}
             </div>
-            <div className="font-black text-lg text-ink-primary tabular-nums leading-tight">₹{foodTotal + addonTotal}</div>
+            <div className="text-lg font-black leading-tight tabular-nums text-ink-primary">
+              ₹{foodTotal + addonTotal}
+            </div>
           </div>
           <Link to="/group" className="btn-ghost text-sm">← Menu</Link>
           <Link to="/confirm" className="btn-primary">
@@ -227,25 +298,55 @@ function InstamartHero({
   address: string | null;
 }) {
   return (
-    <div className="mt-6 card p-4 sm:p-5 border-purple-200 bg-gradient-to-br from-purple-50/70 via-white to-pink-50/50 reveal" style={{ animationDelay: '80ms' }}>
-      <div className="flex gap-3.5">
-        <div className="relative w-11 h-11 rounded-xl bg-swiggy-mart grid place-items-center text-white shrink-0 shadow-pop">
-          <span className="absolute inset-0 rounded-xl bg-swiggy-mart/40 animate-pulse-ring" />
-          <IconBolt size={20} className="relative" />
-        </div>
-        <div className="text-sm text-ink-secondary leading-relaxed">
-          <b className="text-ink-primary">Instamart arrives ~15 min before your food.</b> Set the table,
-          chill the drinks, lay out the plates — guests walk in, food shows up.
+    <div className="reveal flex flex-col gap-4 rounded-[24px] bg-ck-imCard p-5 drop-shadow-[0px_1px_1px_rgba(91,46,158,0.05)]">
+      <div className="flex items-start gap-4">
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-ck-imInk text-white shadow-[0px_4px_6px_-1px_rgba(91,46,158,0.25),0px_2px_4px_-2px_rgba(91,46,158,0.25)]">
+          <IconBolt size={22} />
+        </span>
+        <div className="min-w-0 pt-0.5">
+          <div className="text-[16px] font-bold leading-[22px] tracking-[-0.08px] text-ck-signInk">
+            Instamart arrives ~15 min before your food.
+          </div>
+          <div className="text-[14px] leading-5 text-ck-signBody">
+            Set the table, chill the drinks, lay out the plates — guests walk in, food shows up.
+          </div>
         </div>
       </div>
-      <div className="mt-3.5 pt-3.5 border-t border-purple-100 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-ink-secondary">
-        <span className="font-semibold text-ink-tertiary">Your party</span>
-        {cuisineList && <span className="chip chip-purple">{cuisineList}</span>}
-        <span className="chip inline-flex items-center gap-1"><IconUsers size={13} /> {groupSize}</span>
-        {vegCount > 0 && <span className="chip chip-green inline-flex items-center gap-1"><DietMark d="veg" size={13} /> {vegCount} veg</span>}
-        {nonVegCount > 0 && <span className="chip chip-coral inline-flex items-center gap-1"><DietMark d="non-veg" size={13} /> {nonVegCount} non-veg</span>}
-        {kidCount > 0 && <span className="chip inline-flex items-center gap-1" style={{ background: '#FFF7ED', color: '#B45309' }}><IconUser size={13} /> {kidCount} kid{kidCount > 1 ? 's' : ''}</span>}
-        {address && <span className="chip inline-flex items-center gap-1 max-w-[220px]"><IconMapPin size={13} /> <span className="truncate">{address}</span></span>}
+
+      <div className="h-px w-full bg-ck-imLine" />
+
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-[12px]">
+        <span className="text-[14px] font-semibold leading-5 text-ck-signBody">Your party</span>
+        {cuisineList && (
+          <span className="max-w-[448px] truncate rounded-full bg-ck-imTint px-3 py-1 font-semibold leading-4 text-ck-imInk">
+            {cuisineList}
+          </span>
+        )}
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-ck-cbTile px-3 py-1 font-semibold leading-4 text-ck-signBody">
+          <IconUsers size={13} /> {groupSize}
+        </span>
+        {vegCount > 0 && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-ck-dlgWin px-3 py-1 font-semibold leading-4 text-ck-ocVeg">
+            <DietMark d="veg" size={13} /> {vegCount} veg
+          </span>
+        )}
+        {nonVegCount > 0 && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-ck-chipFoodBg px-3 py-1 font-semibold leading-4 text-ck-signBody">
+            <span aria-hidden="true" className="size-2 rounded-full bg-[#ba1a1a]" />
+            {nonVegCount} non-veg
+          </span>
+        )}
+        {kidCount > 0 && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-ck-butter px-3 py-1 font-semibold leading-4 text-ck-rust">
+            <IconUser size={13} /> {kidCount} kid{kidCount > 1 ? 's' : ''}
+          </span>
+        )}
+        {address && (
+          <span className="inline-flex max-w-[220px] items-center gap-1.5 rounded-full bg-ck-cbTile px-3 py-1 font-semibold leading-4 text-ck-signBody">
+            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-ck-signBody" />
+            <span className="truncate">{address}</span>
+          </span>
+        )}
       </div>
     </div>
   );
@@ -268,7 +369,7 @@ function Shelf({
   if (error) return <ErrorState message={error} onRetry={onRetry} />;
   if (products.length === 0) return <>{empty}</>;
   return (
-    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 animate-fade-in">
+    <div className="grid animate-fade-in grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
       {products.map((p) => (
         <AddonCard
           key={p.id}
@@ -288,31 +389,32 @@ function Section({
   return (
     <section className="reveal">
       <div className="flex items-center gap-3">
-        <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-50 to-pink-50 grid place-items-center text-swiggy-mart shrink-0">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ck-chipFoodBg text-ck-planOrange drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
           {icon}
         </span>
         <div className="min-w-0">
-          <div className="font-black tracking-tight text-ink-primary leading-tight truncate">{title}</div>
-          <div className="text-xs text-ink-tertiary mt-0.5">{subtitle}</div>
+          <h2 className="truncate text-[20px] font-bold leading-7 tracking-[-0.3px] text-ck-signInk">
+            {title}
+          </h2>
+          <div className="mt-0.5 text-[13px] leading-[18px] text-ck-signBody">{subtitle}</div>
         </div>
       </div>
-      <div className="mt-3.5">{children}</div>
+      <div className="mt-5">{children}</div>
     </section>
   );
 }
 
 function SkeletonGrid() {
   return (
-    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="card p-3.5 flex gap-3 items-start animate-pulse">
-          <div className="w-14 h-14 rounded-xl bg-surface-tertiary shrink-0" />
-          <div className="flex-1 min-w-0 space-y-2 py-0.5">
-            <div className="h-3.5 rounded bg-surface-tertiary w-4/5" />
-            <div className="h-2.5 rounded bg-surface-tertiary w-2/5" />
-            <div className="h-3 rounded bg-surface-tertiary w-1/3" />
+        <div key={i} className="animate-pulse rounded-[24px] bg-white p-4">
+          <div className="aspect-square w-full rounded-2xl bg-surface-tertiary" />
+          <div className="mt-3 space-y-2">
+            <div className="h-4 w-4/5 rounded bg-surface-tertiary" />
+            <div className="h-3 w-2/5 rounded bg-surface-tertiary" />
           </div>
-          <div className="w-16 h-8 rounded-lg bg-surface-tertiary shrink-0" />
+          <div className="mt-4 h-12 w-full rounded-full bg-surface-tertiary" />
         </div>
       ))}
     </div>
@@ -323,8 +425,8 @@ function StateCard({
   icon, title, body, action,
 }: { icon: React.ReactNode; title: string; body: string; action?: React.ReactNode }) {
   return (
-    <div className="card p-10 text-center">
-      <div className="w-14 h-14 rounded-2xl bg-purple-50 grid place-items-center text-swiggy-mart mx-auto mb-3">
+    <div className="rounded-[24px] bg-white p-10 text-center drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
+      <div className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-ck-imTint text-ck-imInk">
         {icon}
       </div>
       <div className="font-bold text-ink-primary">{title}</div>

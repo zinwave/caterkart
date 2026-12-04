@@ -15,12 +15,33 @@ import { Public, Staff } from '../auth/decorators';
 export class CombosController {
   constructor(private readonly combos: CombosService) {}
 
+  /**
+   * Declared before the bare @Get so it is matched as a path, not swallowed
+   * as a query of the list route.
+   */
+  @Public()
+  @Get('availability')
+  availability(@Query('area') area?: string, @Query('diet') diet?: string) {
+    return this.combos.availability({
+      area: area || undefined,
+      diet: diet === 'veg' || diet === 'mixed' ? diet : undefined,
+    });
+  }
+
   @Public()
   @Get()
-  list(@Query('mealSlot') mealSlot?: string, @Query('boxType') boxType?: string) {
+  list(
+    @Query('mealSlot') mealSlot?: string,
+    @Query('boxType') boxType?: string,
+    @Query('veg') veg?: string,
+    @Query('area') area?: string,
+  ) {
     return this.combos.list({
       mealSlot: mealSlot || undefined,
       boxType: boxType ? Number(boxType) : undefined,
+      // only 'true' narrows the list; anything else means "show me everything"
+      veg: veg === 'true' ? true : undefined,
+      area: area || undefined,
     });
   }
 

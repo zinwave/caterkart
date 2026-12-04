@@ -7,10 +7,10 @@ import React from "react";
 // card: EventSummary, MenuItemsSection, ServiceBreakdown and Pricing. They
 // are passed in already computed; this component only renders.
 //
-// The photo collage (1:3168) is the one piece with no data behind it — the
-// frame shows two stock shots of the catering. It renders whatever `photos`
-// it is given and collapses entirely when there are none, rather than
-// shipping decorative stock images as if they were the customer's order.
+// The frame's photo collage (1:3168) is not rendered. It was the one piece
+// with no data behind it — two shots of the packaging, repeating what the
+// packaging step already showed full-size — and it pushed the bill the
+// customer is about to agree to below the fold.
 // =====================================================
 
 /** One label/value line. `strong` is the 16px semibold treatment. */
@@ -36,9 +36,10 @@ const SectionLabel = ({ children }) => (
 );
 
 export default function OrderRail({
-  photos = [],
   packaging,
   mealTypeLabel,
+  occasion,
+  mealSlotLabel,
   guests,
   items = [],
   bill,
@@ -50,29 +51,26 @@ export default function OrderRail({
         className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-ck-planOrange/10 blur-[64px]"
       />
 
-      {/* Photo collage — 8/4 split, only when we actually have images */}
-      {photos.length > 0 && (
-        <div className="relative grid h-44 grid-cols-12 gap-2">
-          <div className="col-span-8 overflow-hidden rounded-2xl bg-white/10">
-            <img src={photos[0]} alt="" className="h-full w-full object-cover" loading="lazy" />
-          </div>
-          {photos[1] && (
-            <div className="col-span-4 overflow-hidden rounded-2xl bg-white/10">
-              <img src={photos[1]} alt="" className="h-full w-full object-cover" loading="lazy" />
-            </div>
-          )}
-        </div>
-      )}
-
       {/* ── Event summary ── */}
       <div className="relative flex flex-col gap-2">
         <SectionLabel>Event summary</SectionLabel>
+        {/* Built as a list so a missing field closes up instead of leaving a
+            stray rule behind it. */}
         <div className="flex flex-col gap-2.5 pt-1">
-          {packaging && <Row label="Packaging" value={packaging} strong />}
-          {packaging && mealTypeLabel && <div className="h-px w-full bg-white/10" />}
-          {mealTypeLabel && <Row label="Meal type" value={mealTypeLabel} strong />}
-          {mealTypeLabel && guests != null && <div className="h-px w-full bg-white/10" />}
-          {guests != null && <Row label="Guests" value={guests} strong />}
+          {[
+            occasion && { k: "Occasion", v: occasion },
+            mealSlotLabel && { k: "Meal", v: mealSlotLabel },
+            mealTypeLabel && { k: "Service type", v: mealTypeLabel },
+            packaging && { k: "Packaging", v: packaging },
+            guests != null && { k: "Guests", v: guests },
+          ]
+            .filter(Boolean)
+            .map((r, i) => (
+              <React.Fragment key={r.k}>
+                {i > 0 && <div className="h-px w-full bg-white/10" />}
+                <Row label={r.k} value={r.v} strong />
+              </React.Fragment>
+            ))}
         </div>
       </div>
 
@@ -92,9 +90,11 @@ export default function OrderRail({
                   {it.isAddOn ? (
                     <span
                       aria-hidden
-                      className="grid h-4 w-4 shrink-0 place-items-center rounded-[2px] bg-ck-planOrange text-[11px] font-bold leading-none text-white"
+                      className="grid h-4 w-4 shrink-0 place-items-center rounded-[2px] bg-ck-planOrange text-white"
                     >
-                      +
+                      <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                        <path d="M6 2v8M2 6h8" />
+                      </svg>
                     </span>
                   ) : (
                     <span

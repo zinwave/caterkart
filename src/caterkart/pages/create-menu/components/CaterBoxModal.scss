@@ -1,119 +1,123 @@
-/* CaterBoxModal — meal slot pills + 3 / 5 / 8 box grid (uses the ConfigModal shell) */
+/* Edit-your-box sheet, opened by the pencil on the order summary.
+   The cards inside are Tailwind (same step card as /caterbox); only the
+   dialog shell lives here, because it needs scroll + sticky edges. */
+.cbEdit {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  background: rgba(32, 26, 22, 0.45);
+  backdrop-filter: blur(6px);
+  animation: cbEditIn 0.18s ease-out;
 
-.cbSlots {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-.cbSlot {
-  padding: 11px 8px;
-  border: 1.5px solid var(--ck-line, #ededf2);
-  border-radius: 999px;
-  background: #fff;
-  color: var(--ck-ink-soft, #6b6b76);
-  font-family: var(--ck-font, inherit);
-  font-weight: 600;
-  font-size: 13px;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
-
-  &:hover { border-color: var(--ck-primary, #ec430d); }
-  &.is-active {
-    border-color: transparent;
-    background: var(--ck-grad, linear-gradient(135deg, #ff7a45, #ec430d));
-    color: var(--ck-on-primary);
-    box-shadow: var(--ck-shadow-pop, 0 16px 40px rgba(249, 127, 26, 0.18));
+  @media (min-width: 640px) {
+    align-items: center;
+    padding: 24px;
   }
 }
 
-@media (max-width: 420px) {
-  .cbSlots { grid-template-columns: repeat(2, 1fr); }
+@keyframes cbEditIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
-.cbGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-bottom: 6px;
-}
-
-.cbCard {
-  position: relative;
+.cbEdit__sheet {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 8px 12px;
-  border: none;
-  border-radius: 20px;
-  background: var(--ck-bg-soft, #faf7f5);
-  cursor: pointer;
-  text-align: center;
-  font-family: var(--ck-font, inherit);
-  transition: box-shadow 0.18s ease, background 0.18s ease;
+  width: 100%;
+  max-width: 560px;
+  max-height: 92vh;
+  overflow: hidden;
+  background: var(--ck-cream, #fff8f5);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 24px 60px -12px rgba(32, 26, 22, 0.35);
 
-  &.is-active {
-    background: var(--ck-grad-soft, #fff3ec);
-    box-shadow: 0 0 0 2px var(--ck-primary, #ec430d), 0 14px 30px rgba(249, 127, 26, 0.18);
+  @media (min-width: 640px) {
+    max-height: 86vh;
+    border-radius: 24px;
   }
-
-  &__media {
-    width: 100%;
-    aspect-ratio: 5 / 4;
-    display: grid;
-    place-items: center;
-    border-radius: 16px;
-    background: #fff;
-  }
-  &__img {
-    width: 86%;
-    height: 86%;
-    object-fit: contain;
-    filter: drop-shadow(0 8px 12px rgba(56, 47, 43, 0.14));
-    transition: transform 0.18s ease;
-  }
-  &.is-active &__img { transform: scale(1.07); }
-
-  &__text { display: flex; flex-direction: column; align-items: center; gap: 1px; }
-  &__count {
-    font-family: var(--ck-display, "Fredoka", sans-serif);
-    font-weight: 700;
-    font-size: 24px;
-    line-height: 1;
-    color: var(--ck-ink, #16161a);
-  }
-  &__unit {
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: var(--ck-ink-faint, #9a9aa5);
-  }
-  &.is-active &__count { color: var(--ck-primary-dark, #c2350a); }
-  &.is-active &__unit { color: var(--ck-primary, #ec430d); }
-
-  &__check {
-    position: absolute;
-    top: 9px;
-    right: 9px;
-    z-index: 2;
-    width: 22px;
-    height: 22px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: #fff;
-    color: var(--ck-primary, #ec430d);
-    box-shadow: 0 2px 8px rgba(56, 47, 43, 0.18);
-    font-size: 10px;
-    opacity: 0;
-    transform: scale(0.5);
-    transition: opacity 0.16s ease, transform 0.16s ease;
-  }
-  &.is-active &__check { opacity: 1; transform: scale(1); }
 }
 
-/* Mobile: two box options per row (the third wraps onto the next line). */
-@media (max-width: 767px) {
-  .cbGrid { grid-template-columns: repeat(2, 1fr); }
+.cbEdit__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  padding: 20px 20px 14px;
+  border-bottom: 1px solid rgba(222, 193, 176, 0.4);
+  background: var(--ck-cream, #fff8f5);
+}
+
+.cbEdit__close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: rgba(222, 193, 176, 0.3);
+  color: var(--ck-ink-deep, #201a16);
+  transition: background 0.15s ease;
+
+  &:hover { background: rgba(222, 193, 176, 0.55); }
+}
+
+/* The only scrolling region, so the header and the actions stay put. */
+.cbEdit__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px 20px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cbEdit__foot {
+  display: flex;
+  gap: 10px;
+  flex: none;
+  padding: 14px 20px;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(222, 193, 176, 0.4);
+  background: var(--ck-cream, #fff8f5);
+}
+
+.cbEdit__ghost,
+.cbEdit__save {
+  height: 48px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  transition: filter 0.15s ease, transform 0.1s ease;
+
+  &:active { transform: scale(0.99); }
+}
+
+.cbEdit__ghost {
+  flex: 0 0 auto;
+  padding: 0 20px;
+  color: var(--ck-body, #6b5a4e);
+  background: rgba(222, 193, 176, 0.28);
+
+  &:hover { background: rgba(222, 193, 176, 0.5); }
+}
+
+.cbEdit__save {
+  flex: 1;
+  color: #fff;
+  background: var(--ck-primary, #f97f1a);
+  box-shadow: 0 8px 24px -4px rgba(249, 127, 26, 0.35);
+
+  &:hover:not(:disabled) { filter: brightness(1.05); }
+
+  &:disabled {
+    cursor: not-allowed;
+    background: rgba(249, 127, 26, 0.4);
+    box-shadow: none;
+  }
 }

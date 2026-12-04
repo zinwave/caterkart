@@ -1,3 +1,4 @@
+import { useId } from 'react';
 // =====================================================
 // Icons — inline SVG, Lucide-style stroke set.
 // Standard: 24×24 viewBox, currentColor, stroke 2,
@@ -440,10 +441,15 @@ export const LogoMark = ({
   size?: number;
   className?: string;
   tone?: 'brand' | 'plan';
-}) => (
+}) => {
+  // The gradient id used to be the literal "lk". Every LogoMark on the page
+  // emitted it, so header + footer produced duplicate DOM ids and the second
+  // url(#lk) resolved to whichever node won — invalid HTML, and fragile.
+  const gid = useId().replace(/:/g, '');
+  return (
   <svg viewBox="0 0 32 32" width={size} height={size} className={className}>
     <defs>
-      <linearGradient id="lk" x1="0" y1="0" x2="1" y2="1">
+      <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%"   stopColor="#FF5200" />
         <stop offset="55%"  stopColor="#FF7A45" />
         <stop offset="100%" stopColor="#FFB088" />
@@ -455,7 +461,7 @@ export const LogoMark = ({
       width="31"
       height="31"
       rx={tone === 'plan' ? 15.5 : 9}
-      fill={tone === 'plan' ? '#f97f1a' : 'url(#lk)'}
+      fill={tone === 'plan' ? '#f97f1a' : `url(#${gid})`}
     />
     <g fill="white" stroke="white" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="11.5" cy="22" r="1.4" fill="white" />
@@ -463,7 +469,8 @@ export const LogoMark = ({
       <path d="M7 9h2.6l1.9 8.5a1.7 1.7 0 0 0 1.7 1.3h7.6a1.7 1.7 0 0 0 1.7-1.3l1.4-6.5H10.5" fill="none" />
     </g>
   </svg>
-);
+  );
+};
 
 // Swiggy's own mark, used wherever a credit reads "powered by". It replaces
 // the word "Swiggy" outright, so it carries its own accessible name: with the

@@ -410,3 +410,85 @@
   &:hover:not(:disabled) { filter: brightness(1.04); }
   &:disabled { opacity: 0.6; cursor: not-allowed; }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Brought onto the CaterBox design language (Figma 143:3488, as
+   applied to the menu builder, checkout and confirmation pages):
+   a cream ground, a 28px white card lifted on a soft shadow, and
+   the orange pill CTA. The page already sits inside the shared
+   shell, so only the card and its parts change here.
+   ───────────────────────────────────────────────────────────── */
+.track-order {
+  /* the shell owns the ground and the outer padding now */
+  padding: 0 0 8px;
+
+  .to-card {
+    gap: 18px;
+    padding: 28px 26px;
+    margin-top: 0;
+    border: 1px solid rgba(231, 229, 228, 0.9);
+    border-radius: 28px;
+    box-shadow: 0 4px 24px -2px rgba(58, 47, 42, 0.06),
+                0 20px 48px -12px rgba(58, 47, 42, 0.08);
+  }
+
+  .to-title {
+    font-family: var(--ck-font, inherit);
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.78px;
+    color: var(--ck-ink, #1e1b19);
+  }
+
+  .to-sub {
+    font-size: 14px;
+    line-height: 21px;
+    color: #695c56;
+  }
+
+  .to-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.55px;
+    text-transform: uppercase;
+    color: #8b7264;
+  }
+
+  /* phone field + OTP field: the pill treatment used across the flow */
+  .to-phone,
+  .to-otp {
+    border-radius: 999px;
+    border-color: rgba(231, 229, 228, 0.9);
+  }
+  .to-phone:focus-within,
+  .to-otp:focus { border-color: #f97f1a; }
+
+  .to-btn {
+    height: 56px;
+    border-radius: 999px;
+    background: #f97f1a;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.18px;
+    box-shadow: 0 8px 24px -4px rgba(249, 127, 26, 0.35),
+                0 2px 6px -1px rgba(249, 127, 26, 0.2);
+
+    &:hover:not(:disabled) { filter: brightness(1.05); }
+    &:disabled { background: rgba(249, 127, 26, 0.4); box-shadow: none; }
+  }
+}
+
+/* The page carries two very different states in one column: a single
+   phone field, and a stack of order cards. One width cannot serve both —
+   560px makes the list look like a phone layout on a desktop, 720px makes
+   the lone input look stranded. So the column is sized for the list, and
+   the sign-in cards are capped and centred inside it. */
+.track-order {
+  max-width: 720px;
+
+  > .to-card {
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}

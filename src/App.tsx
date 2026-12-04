@@ -1,29 +1,44 @@
+import { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Seo from './components/Seo';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import Home from './pages/Home';
-import Create from './pages/Create';
-import GroupCart from './pages/GroupCart';
-import Addons from './pages/Addons';
-import Confirm from './pages/Confirm';
-import EventSummary from './pages/EventSummary';
-import Settle from './pages/Settle';
-import InviteGuest from './pages/InviteGuest';
-import Orders from './pages/Orders';
-import OrderDetail from './pages/OrderDetail';
-import PersonalLogin from './pages/PersonalLogin';
-import WorkLogin from './pages/WorkLogin';
-import WorkHome from './pages/WorkHome';
-import NewGroupOrder from './pages/NewGroupOrder';
-import GroupOrderManage from './pages/GroupOrderManage';
-import JoinOrder from './pages/JoinOrder';
-import Invoices from './pages/Invoices';
-import InvoiceDetail from './pages/InvoiceDetail';
-import BudgetSettings from './pages/BudgetSettings';
-import OperatorConsole from './pages/OperatorConsole';
-import OrganizationSettings from './pages/OrganizationSettings';
+
+/*
+ * Route-level code splitting.
+ *
+ * Every page below used to be a static import, so a first visit to the home
+ * page downloaded the whole app — the Swiggy ordering flow, the invoice
+ * console, and all ten CaterKart-for-Work screens, which are behind a feature
+ * flag that is currently off. CaterkartRoutes already split this way; this
+ * brings the rest in line.
+ *
+ * Home is deliberately NOT lazy: it is the landing route and carries the LCP,
+ * so a Suspense fallback there would trade a real paint for a spinner.
+ */
+const Create = lazy(() => import('./pages/Create'));
+const GroupCart = lazy(() => import('./pages/GroupCart'));
+const Addons = lazy(() => import('./pages/Addons'));
+const Confirm = lazy(() => import('./pages/Confirm'));
+const EventSummary = lazy(() => import('./pages/EventSummary'));
+const Settle = lazy(() => import('./pages/Settle'));
+const InviteGuest = lazy(() => import('./pages/InviteGuest'));
+const Orders = lazy(() => import('./pages/Orders'));
+const OrderDetail = lazy(() => import('./pages/OrderDetail'));
+const PersonalLogin = lazy(() => import('./pages/PersonalLogin'));
+const WorkLogin = lazy(() => import('./pages/WorkLogin'));
+const WorkHome = lazy(() => import('./pages/WorkHome'));
+const NewGroupOrder = lazy(() => import('./pages/NewGroupOrder'));
+const GroupOrderManage = lazy(() => import('./pages/GroupOrderManage'));
+const JoinOrder = lazy(() => import('./pages/JoinOrder'));
+const Invoices = lazy(() => import('./pages/Invoices'));
+const InvoiceDetail = lazy(() => import('./pages/InvoiceDetail'));
+const BudgetSettings = lazy(() => import('./pages/BudgetSettings'));
+const OperatorConsole = lazy(() => import('./pages/OperatorConsole'));
+const OrganizationSettings = lazy(() => import('./pages/OrganizationSettings'));
+
 import { CelebrationProvider } from './state/CelebrationContext';
 import { SwiggyProvider } from './state/SwiggyContext';
 import SwiggyGate from './components/SwiggyGate';
@@ -101,17 +116,32 @@ function ChromeShell({ children }: { children: React.ReactNode }) {
   //  • /work/*    — the corporate console has WorkShell, its own nav and tabs
   //  • /invite/*  — a guest opens this with no account, so the profile menu
   //                 and address picker in the app header are useless to them
-  // Routes that render their own header. /caterbox carries a product nav
-  // (Packages · Menu Builder · Live Tracker) that the global header does not,
-  // so the global one would sit above a second bar and leave the page looking
-  // like the mobile layout on a desktop screen.
-  const ownChrome =
+  // Routes that render their own header. /caterbox carries a CaterBox-specific
+  // bar (logo, help, breadcrumb) that the global header does not, so the
+  // global one would sit above a second bar and leave the page looking like
+  // the mobile layout on a desktop screen.
+  const ownHeader =
     loc.pathname.startsWith('/work') ||
     loc.pathname.startsWith('/invite/') ||
     loc.pathname === '/caterbox' ||
     loc.pathname.startsWith('/caterbox/');
 
-  if (ownChrome) return <main>{children}</main>;
+  // …but the header and the footer are separate questions. CaterBox is still
+  // the consumer app — the frames end on the same dark footer as the landing
+  // page — so only the two surfaces that are NOT the consumer app drop it:
+  // the corporate console, and the guest invite page where a marketing footer
+  // is noise to someone who just wants to pick a dish.
+  const ownFooter =
+    loc.pathname.startsWith('/work') || loc.pathname.startsWith('/invite/');
+
+  if (ownHeader) {
+    return (
+      <>
+        <main>{children}</main>
+        {!ownFooter && <Footer />}
+      </>
+    );
+  }
 
   /**
    * Sign-in keeps the header but drops the footer.
@@ -172,6 +202,7 @@ export default function App() {
               */}
               <RouteSeo />
               <ChromeShell>
+                <Suspense fallback={<Spinner />}>
                 <Routes>
                   <Route path="/" element={<Home />} />
                   <Route path="/login" element={<PersonalLogin />} />
@@ -212,6 +243,7 @@ export default function App() {
 
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
+                </Suspense>
               </ChromeShell>
             </WorkAuthProvider>
           </CorporateProvider>

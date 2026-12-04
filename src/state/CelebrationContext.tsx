@@ -55,7 +55,14 @@ export type LedgerOrder = {
 
 type AddByContact = {
   name: string;
-  contact: { type: 'email' | 'phone'; value: string };
+  /**
+   * Both optional, and independently so. The invite dialog asks for a name
+   * and treats email/phone as a note-to-self for recognising the guest
+   * later — nothing is sent to either, so neither can be required. The
+   * backend DTO has always allowed this shape.
+   */
+  email?: string;
+  phone?: string;
   /** Optional — the guest sets their own diet on their invite link. */
   dietary?: DietaryPref;
   isKid?: boolean;
@@ -439,9 +446,8 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
         // Diet is the guest's to set on their invite link; don't presume it.
         ...(data.dietary ? { dietary: data.dietary } : {}),
         isKid: data.isKid ?? false,
-        ...(data.contact.type === 'email'
-          ? { email: data.contact.value }
-          : { phone: data.contact.value }),
+        ...(data.email ? { email: data.email } : {}),
+        ...(data.phone ? { phone: data.phone } : {}),
       };
       const { member, invite } = await api.celebrations.addGuest(id, payload);
       const m = toMember(member, guests.length);

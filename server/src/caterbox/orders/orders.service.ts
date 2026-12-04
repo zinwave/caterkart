@@ -124,6 +124,26 @@ export class OrdersService {
       if (phone.length !== 10) {
         throw new BadRequestException('A verified phone number is required to place an order');
       }
+
+      /*
+       * An order has to contain something. The client guards this too, but
+       * the client is not the authority: POSTing an empty blob used to
+       * persist a zero-item, zero-rupee order that reached the ops console
+       * looking like real work. Services with no food are legitimate (a live
+       * counter on its own), so the test is that SOMETHING was ordered.
+       */
+      const lineCount = Array.isArray(order?.menu_sections) ? order.menu_sections.length : 0;
+      const serviceCount = Array.isArray(order?.services) ? order.services.length : 0;
+      if (lineCount + serviceCount === 0) {
+        throw new BadRequestException('An order must contain at least one item or service');
+      }
+
+      // Head count drives every per-box figure, so a non-positive one makes
+      // the whole quote meaningless.
+      const people = Number(order?.people);
+      if (!Number.isFinite(people) || people < 1) {
+        throw new BadRequestException('A valid guest count is required');
+      }
       // Written into both shapes the rest of the codebase reads from, so the
       // lookup in findByPhone matches regardless of which the client sent.
       order.customerData = { ...(order.customerData ?? {}), phone };

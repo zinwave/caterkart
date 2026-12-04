@@ -16,8 +16,10 @@ export const SITE_NAME = 'CaterKart';
 
 export const DEFAULT_TITLE = 'CaterKart — Party Catering & Meal Boxes in Bangalore';
 
+// Google truncates around 155-160 characters; this was 313, so half of it
+// never reached a search result.
 export const DEFAULT_DESCRIPTION =
-  'CaterKart plans the whole party: order from any Swiggy restaurant for a group, let every guest pick their own dish from one shared link, and have it all arrive together. Plus CaterBox meal boxes, cooked to order by our FSSAI-licensed partner kitchens, for birthdays, house parties and office lunches in Bangalore.';
+  'Order group meals from any Swiggy restaurant on one shared link, delivered together — or CaterBox meal boxes packed per guest. Party catering in Bangalore.';
 
 export const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
 
@@ -50,6 +52,7 @@ export const NOINDEX_PREFIXES = [
   '/event',
   '/settle',
   '/orders',
+  '/caterbox/add-ons',
   '/caterbox/checkout',
   '/caterbox/menu',
   '/caterbox/track',
@@ -187,7 +190,7 @@ export const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: 'What is a CaterBox meal box?',
-    a: 'CaterBox is CaterKart’s meal-box service: individually packed boxes built from a menu you choose, cooked to our specification by FSSAI-licensed partner kitchens, and delivered for office lunches, birthdays and house parties across Bangalore. You configure the box, see live pricing, and pay an advance online.',
+    a: 'CaterBox is CaterKart’s meal-box service: individually packed boxes built from a menu you choose, cooked to our specification by FSSAI-licensed partner kitchens, and delivered for office lunches, birthdays and house parties across Bangalore. You configure the box and see live pricing; no payment is taken online — our team calls to confirm the order and sends payment details after.',
   },
   {
     q: 'Which areas does CaterKart deliver to?',
@@ -195,7 +198,7 @@ export const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: 'How does payment work?',
-    a: 'Swiggy group orders are paid through Swiggy itself, on the host’s account, and CaterKart can split the bill afterwards with a UPI link for each guest. CaterBox orders are paid directly to CaterKart through Razorpay, usually as an advance with the balance on delivery.',
+    a: 'Swiggy group orders are paid through Swiggy itself, on the host’s account, and CaterKart can split the bill afterwards with a UPI link for each guest. CaterBox takes no payment at checkout: once you place the order our team calls to confirm the menu and any customisation, then shares payment details.',
   },
   {
     q: 'How far ahead should I order?',

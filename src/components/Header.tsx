@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { useCelebration } from '../state/CelebrationContext';
 import { useSwiggy } from '../state/SwiggyContext';
 import { useOrders } from '../hooks/useSwiggyData';
 import { usePersonalAuth, initialsFor } from '../state/PersonalAuthContext';
@@ -15,10 +14,21 @@ import { useAdminAuth, isVendor } from '../caterkart/components/adminAuth/contex
 // Delivery addresses come from the user's real Swiggy account (SwiggyContext),
 // not a hardcoded list — Swiggy owns the address book and requires the addressId.
 
+/**
+ * The three destinations every screen should be able to reach: the two
+ * products the home page offers, and the order tracker a returning customer
+ * comes back for. `match` is explicit rather than a startsWith on `to`,
+ * because /caterbox/track must light up Track order, not Meal boxes.
+ */
+const PRIMARY_NAV = [
+  { to: '/create', label: 'Group ordering', match: (p: string) => p === '/create' || p === '/group' || p === '/add-ons' },
+  { to: '/caterbox', label: 'Meal boxes', match: (p: string) => p === '/caterbox' || (p.startsWith('/caterbox/') && !p.startsWith('/caterbox/track')) },
+  { to: '/caterbox/track', label: 'Track order', match: (p: string) => p.startsWith('/caterbox/track') || p.startsWith('/orders') },
+];
+
 export default function Header() {
   const loc = useLocation();
   const nav = useNavigate();
-  const { host } = useCelebration();
   const { address, addresses, setAddressId, addressId } = useSwiggy();
   // Real Swiggy orders currently in flight.
   const { data: activeOrders } = useOrders(true);
@@ -78,28 +88,79 @@ export default function Header() {
 
           {/* Personal / Work switch removed for the demo (personal-only). */}
 
+          {/*
+            Primary nav. The header carried no way into either product or into
+            order tracking — every entry point lived in the hero, so anyone
+            past the fold or deep in a flow had only the logo to go back to.
+            These are the three destinations the footer and the home page
+            already treat as primary, so they belong in the one element that
+            is on every screen.
+
+            Hidden on /create and /admin, which render their own tab strip
+            below, and collapsed to the overflow row under md.
+          */}
+          {!onCreate && !showAdminTabs && (
+            <nav aria-label="Primary" className="ml-6 hidden items-center gap-1 md:flex">
+              {PRIMARY_NAV.map((item) => {
+                const active = item.match(loc.pathname);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    aria-current={active ? 'page' : undefined}
+                    className={`rounded-xl px-3 py-2 text-[15px] font-semibold tracking-[-0.08px] transition-colors ${
+                      active
+                        ? 'text-ck-planOrange'
+                        : 'text-ck-body hover:bg-orange-50 hover:text-swiggy-orange'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
+
           {/* Right cluster */}
           <div className="ml-auto flex items-center gap-1">
-            <IconButton
-              icon={<IconHelp size={20} />}
-              label="Help"
-              className="hidden md:inline-grid"
-            />
+            {/* Was a bare <button> with no handler — a control that looked
+                live and did nothing. /contact is where the CaterBox bar's
+                help icon already pointed. */}
+            <IconButton to="/contact" icon={<IconHelp size={20} />} label="Help" />
 
             {!inCaterBox && (
             <ProfileMenu
-              initials={user ? initialsFor(user.name) : host.initials}
+              initials={user ? initialsFor(user.name) : 'G'}
               color="bg-ck-planOrange"
-              name={user?.name ?? host.name}
+              name={user?.name ?? 'Guest'}
               // `phone` is Swiggy's own masked hint ("****0778") and is absent
               // until we've read it off an address, so it must not be
               // interpolated blind — that rendered a literal "+91 null".
-              subtitle={user ? (user.phone ? `+91 ${user.phone}` : 'Swiggy connected') : 'Guest'}
+              subtitle={user ? (user.phone ? `+91 ${user.phone}` : 'Swiggy connected') : 'Not signed in'}
+              /*
+                Three of the five items here were dead: "Saved addresses",
+                "Payment methods" and "Settings" carried neither `to` nor
+                `onClick`, so they rendered as buttons that closed the menu and
+                did nothing. None of them should come back as real screens:
+
+                - Addresses belong to Swiggy, not us. The header already has a
+                  working picker (the map pin on /create) whose own footnote
+                  says to add new ones in the Swiggy app.
+                - We store no payment method. Swiggy orders are paid on the
+                  host's Swiggy account and CaterBox takes nothing at
+                  checkout — the team calls and sends details afterwards. The
+                  item promised a capability that does not exist.
+                - There is no /settings route and nothing account-level to set.
+
+                What was missing is CaterBox tracking: it is the other order
+                surface, keyed by phone + OTP rather than the Swiggy session,
+                so it works for signed-out visitors too.
+              */
               items={[
-                { key: 'orders', label: 'My orders', to: '/orders' } as ProfileMenuItem,
-                { key: 'addr', label: 'Saved addresses' },
-                { key: 'pay', label: 'Payment methods' },
-                { key: 'settings', label: 'Settings' },
+                ...(user
+                  ? [{ key: 'orders', label: 'My Swiggy orders', sublabel: 'Group orders placed through Swiggy', to: '/orders' } as ProfileMenuItem]
+                  : [{ key: 'signin', label: 'Sign in with Swiggy', sublabel: 'To order together from restaurants', to: '/login' } as ProfileMenuItem]),
+                { key: 'track', label: 'Track a CaterBox order', sublabel: 'Meal boxes — no sign-in needed', to: '/caterbox/track' } as ProfileMenuItem,
                 // Hidden while CaterKart for Work is off; /work still resolves.
                 ...(SHOW_WORK
                   ? [{
@@ -110,12 +171,44 @@ export default function Header() {
                       leading: <span className="w-6 h-6 rounded-md bg-ink-primary text-white grid place-items-center shrink-0"><IconBriefcase size={13} /></span>,
                     } as ProfileMenuItem]
                   : []),
-                { key: 'signout', label: 'Sign out', danger: true, onClick: () => { signOut(); nav('/'); } },
+                { key: 'help', label: 'Help & support', to: '/contact' } as ProfileMenuItem,
+                // Only offer to sign out of a session that exists.
+                ...(user
+                  ? [{ key: 'signout', label: 'Sign out', danger: true, onClick: () => { signOut(); nav('/'); } } as ProfileMenuItem]
+                  : []),
               ]}
             />
             )}
           </div>
         </div>
+
+        {/* Row 1b — the primary nav on small screens, where it does not fit
+            beside the brand. Same three destinations, same active rule. */}
+        {!onCreate && !showAdminTabs && (
+          <div className="md:hidden">
+            <nav
+              aria-label="Primary"
+              className="no-scrollbar mx-auto flex h-11 max-w-[1152px] items-center gap-5 overflow-x-auto px-5 md:px-6"
+            >
+              {PRIMARY_NAV.map((item) => {
+                const active = item.match(loc.pathname);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    aria-current={active ? 'page' : undefined}
+                    className={`relative flex h-full shrink-0 items-center whitespace-nowrap text-[14px] font-semibold tracking-[-0.08px] transition-colors ${
+                      active ? 'text-ck-planOrange' : 'text-ck-body'
+                    }`}
+                  >
+                    {item.label}
+                    {active && <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-ck-planOrange" />}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        )}
 
         {/* Row 2a — the ops console's nav, in place of its old second header.
             Settings is full-admin only, matching the FullAdminOnly route. */}

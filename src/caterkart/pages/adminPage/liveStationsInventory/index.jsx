@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../inventory.scss';
 import { fetchInventory, updateService, deleteService } from '../../../services/services';
-import { FaPen, FaTimes } from "react-icons/fa";
-import DeleteIcon from '@mui/icons-material/Delete';
+import { FaPen, FaRegTrashAlt, FaTimes } from "react-icons/fa";
 
 const deepClone = (v) => JSON.parse(JSON.stringify(v));
 const generateId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`;
@@ -192,7 +191,7 @@ export default function LiveStationsInventory({
               <FaPen />
             </button>
             <button className="fi-btn fi-btn-delete" aria-label="delete" onClick={() => setConfirmDelete(String(it._id))}>
-              <DeleteIcon fontSize="small" />
+              <FaRegTrashAlt />
             </button>
           </div>
         </div>

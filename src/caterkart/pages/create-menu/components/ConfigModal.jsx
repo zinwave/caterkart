@@ -45,7 +45,41 @@ const stringToDate = (s) => {
   return Number.isNaN(d.getTime()) ? null : d;
 };
 
-const ConfigModal = ({ show, inline = false, hideDate = false, initial = {}, guestsFromRoute = null, onSave, onChange, onClose }) => {
+
+/**
+ * Delivery windows per meal slot, matching the hints on /caterbox
+ * ("7:00 AM - 10:00 AM", "4:00 PM - 7:00 PM"). The picker used to offer every
+ * half-hour of the day, so a breakfast order could be set to 11pm.
+ *
+ * Lunch/Dinner is one slot covering both services, so its window spans midday
+ * to late evening rather than pretending to be only one of them.
+ */
+const MEAL_WINDOWS = {
+  Breakfast: { from: [7, 0], to: [10, 0], preset: [8, 0] },
+  "Lunch/Dinner": { from: [12, 0], to: [21, 0], preset: [13, 0] },
+  Snacks: { from: [16, 0], to: [19, 0], preset: [17, 0] },
+};
+const DEFAULT_WINDOW = { from: [7, 0], to: [21, 0], preset: [13, 0] };
+const windowFor = (slot) => MEAL_WINDOWS[slot] || DEFAULT_WINDOW;
+
+
+const SLOT_LABEL = { Breakfast: "Breakfast", "Lunch/Dinner": "Lunch / dinner", Snacks: "High tea & snacks" };
+const slotLabel = (slot) => SLOT_LABEL[slot] || slot;
+const hhmm = ([h, m]) => {
+  const ampm = h >= 12 ? "pm" : "am";
+  const hr = h % 12 === 0 ? 12 : h % 12;
+  return m ? `${hr}:${String(m).padStart(2, "0")}${ampm}` : `${hr}${ampm}`;
+};
+const windowLabel = (w) => `${hhmm(w.from)}-${hhmm(w.to)}`;
+
+/** A Date on `day` at [h, m]. */
+const at = (day, [h, m]) => {
+  const d = new Date(day);
+  d.setHours(h, m, 0, 0);
+  return d;
+};
+
+const ConfigModal = ({ show, inline = false, hideDate = false, initial = {}, mealSlot = null, guestsFromRoute = null, onSave, onChange, onClose }) => {
   const total = typeof guestsFromRoute === "number" ? guestsFromRoute : null;
   const isEditing = Boolean(initial?.eventTime);
 
@@ -53,6 +87,8 @@ const ConfigModal = ({ show, inline = false, hideDate = false, initial = {}, gue
   const [vegGuests, setVegGuests] = useState(initial.vegGuests ?? "");
   const [nonVegGuests, setNonVegGuests] = useState(initial.nonVegGuests ?? "");
   const [kidsCount, setKidsCount] = useState(initial.kidsCount ?? "0");
+  const slot = mealSlot || initial.mealSlot || null;
+  const win = windowFor(slot);
   const [eventTime, setEventTime] = useState(initial.eventTime || "");
   const [errors, setErrors] = useState({});
 
@@ -96,6 +132,34 @@ const ConfigModal = ({ show, inline = false, hideDate = false, initial = {}, gue
       return next;
     });
   }, []);
+
+
+  /*
+   * Preselect rather than open empty: the earliest bookable date (today + 7)
+   * at the hour this meal is normally served. Someone ordering breakfast gets
+   * 8:00 am on the first available day and can move it from there, instead of
+   * being handed a blank field and a 7-day rule to work out.
+   *
+   * When the meal slot changes under an existing pick, the time is pulled
+   * back into the new window — switching Breakfast to Snacks must not leave
+   * 8:00 am on a 4-7 pm service.
+   */
+  useEffect(() => {
+    if (hideDate) return;
+    const { minDate } = getMinEventDateTime();
+    const current = stringToDate(eventTime);
+
+    if (!current) {
+      setEventTime(dateToString(at(minDate, win.preset)));
+      return;
+    }
+    const from = at(current, win.from);
+    const to = at(current, win.to);
+    if (current < from || current > to) {
+      setEventTime(dateToString(at(current, win.preset)));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slot, hideDate]);
 
   const validate = () => {
     const errs = {};
@@ -176,6 +240,10 @@ const ConfigModal = ({ show, inline = false, hideDate = false, initial = {}, gue
                 timeIntervals={30}
                 timeCaption="Time"
                 minDate={minDate}
+                openToDate={stringToDate(eventTime) || minDate}
+                // Only the hours this meal is actually served.
+                minTime={at(stringToDate(eventTime) || minDate, win.from)}
+                maxTime={at(stringToDate(eventTime) || minDate, win.to)}
                 dateFormat="EEE, dd MMM yyyy · h:mm aa"
                 placeholderText="Select date & time"
                 className="cfgDate__input"
@@ -188,7 +256,10 @@ const ConfigModal = ({ show, inline = false, hideDate = false, initial = {}, gue
             {errors.eventTime ? (
               <div className="cfgError" role="alert">{errors.eventTime}</div>
             ) : (
-              <p className="cfgHint">Earliest date: {minStr.split("T")[0]} · book at least 7 days ahead.</p>
+              <p className="cfgHint">
+                {slot ? `${slotLabel(slot)} delivery ${windowLabel(win)} · ` : ""}
+                earliest {minStr.split("T")[0]}, book at least 7 days ahead.
+              </p>
             )}
           </div>
         )}

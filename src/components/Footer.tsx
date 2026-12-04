@@ -38,13 +38,19 @@ export default function Footer() {
             <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-white/70">
               <SwiggyMark size={11} /> Powered by Swiggy
             </span>
+            {/* Described only the Swiggy half of the business; CaterBox is the
+                other product the home page sells, and the CTA below it read
+                "Personal", which named an audience rather than an action. */}
             <p className="text-sm text-white/55 leading-relaxed mt-4 max-w-sm">
               Group ordering across many restaurants on Swiggy — synced delivery, one bill.
-              For friends, and for teams.
+              Or CaterBox meal boxes from our hand-picked partner kitchens, packed one per guest.
             </p>
-            <div className="flex gap-2 mt-5">
+            <div className="flex flex-wrap gap-2 mt-5">
               <Link to="/create" className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-full bg-swiggy-orange text-white hover:bg-swiggy-dark transition">
-                <IconGift size={13} /> Personal <IconArrowRight size={13} />
+                <IconGift size={13} /> Group ordering <IconArrowRight size={13} />
+              </Link>
+              <Link to="/caterbox" className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-full bg-white/10 text-white hover:bg-white/15 transition">
+                <IconArrowRight size={13} /> Meal boxes
               </Link>
               {SHOW_WORK && (
                 <Link to="/work" className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-full bg-white/10 text-white hover:bg-white/15 transition">
@@ -55,9 +61,11 @@ export default function Footer() {
           </div>
 
           <FooterCol title="Product">
-            <FooterLink to="/create">Personal</FooterLink>
+            <FooterLink to="/create">Group ordering</FooterLink>
+            <FooterLink to="/caterbox">CaterBox meal boxes</FooterLink>
             {SHOW_WORK && <FooterLink to="/work">For Work</FooterLink>}
-            <FooterLink to="/orders">My orders</FooterLink>
+            <FooterLink to="/caterbox/track">Track your order</FooterLink>
+            <FooterLink to="/orders">My Swiggy orders</FooterLink>
           </FooterCol>
 
           <FooterCol title="Company">

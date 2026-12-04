@@ -95,7 +95,7 @@ export default function SwiggyGate({ children }: { children: ReactNode }) {
               </span>
               <div className="min-w-0">
                 <div className="text-[15px] font-bold text-ck-planInk">
-                  Meanwhile — we cook too
+                  Meanwhile — order meal boxes
                 </div>
                 <p className="mt-1 text-[14px] leading-5 text-ck-ocLabel">
                   CaterBox is our own FSSAI-licensed kitchen. Build a box exactly how you want it —

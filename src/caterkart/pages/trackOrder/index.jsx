@@ -1,258 +1,82 @@
-import { useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import Seo from "../../../components/Seo";
-import { FaPhoneAlt } from "react-icons/fa";
 import Wrapper from "../../components/wrapper";
-import { sendOTP, verifyOTP, isBypassed } from "../../services/otp";
-import { fetchOrdersByPhone, assignOrderInvoice } from "../../services/order";
-import { formatDateShort } from "../../utils/util";
-import { liveCounterOptions, calculateLiveCounterPrice } from "../../data/services/celebrationsData";
-import { GST_RATE, PLATFORM_FEE, DELIVERY_FEE } from "../../services/pricing";
-import { fetchPublicVendor } from "../../services/vendors";
-import { buildOrderInvoice } from "../../services/invoice";
-import { printInvoice } from "../../services/invoicePrint";
-import { payForOrder } from "../../services/payments";
+import CaterBoxHeader from "../../components/caterboxHeader";
+import { sendOTP, isBypassed } from "../../services/otp";
+import { fetchOrdersByPhone } from "../../services/order";
+import {
+  KIND_LABEL, dayOf, dayTimeOf, dueAtOf, guestsOf, headlineOf, inr, isCancelled, isPast,
+  kindOf, orderRefOf, packagingOf, progressOf, statusOf, timeOf, totalOf, vendorsOf,
+} from "./trackModel";
 import "./styles.scss";
 
-const GST_FRACTION = GST_RATE / 100; // stored totals are GST-inclusive
-const MANAGER_PHONE = "+917204242111"; // TODO: per-manager number once available
-const prettyPhone = (p) => p.replace(/^(\+91)(\d{5})(\d{5})$/, "$1 $2 $3");
+// =====================================================
+// Track your order — Figma 272:26373 (the phone gate), 279:27002 (ongoing)
+// and 279:26742 (past).
+//
+// Two screens in one route: the gate, then "My Orders" with an Ongoing /
+// Past split and a summary rail. Each row links to /caterbox/track/:id,
+// which renders the per-order timeline (OrderTrack.jsx).
+//
+// The number is verified the same way it always was — OTP, or straight
+// through while OTP_BYPASS is on — and then held in sessionStorage so the
+// detail page can re-fetch without asking again. sessionStorage, not local:
+// a shared machine should not keep someone's order history after the tab
+// closes.
+// =====================================================
 
-const num = (v) => {
-  const n = Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
-  return Number.isFinite(n) ? n : 0;
-};
-const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
-
-const inner = (o) => o.order || o;
-
-// CaterBox has no event type — resolve the packaging label from whatever the
-// order persisted: the explicit flag, the "Customized packaging" add-on line,
-// the stored packaging-type eventType, or the carrier flag.
-const packagingOf = (o) => {
-  const oi = inner(o);
-  const menu = oi.menu_sections || [];
-  const firstItem = menu[0] || {};
-  const evt = String(oi.eventType || o.eventType || "");
-  const hasCobrandLine = menu.some((m) => /custom+ ?(branded|packaging)|customized packaging/i.test(String(m.name || "")));
-  const hasBioLine = menu.some((m) => /biodegrad/i.test(String(m.name || "")));
-  if (oi.coBranded || firstItem.coBranded || hasCobrandLine || /custom/i.test(evt)) return "Customized packaging";
-  if (oi.biodegradable || firstItem.biodegradable || hasBioLine || /biodegrad/i.test(evt)) return "Biodegradable packaging";
-  if (oi.reusableCarrier || firstItem.reusableCarrier || /carrier/i.test(evt)) return "Reusable carriers";
-  return "Standard packaging";
-};
-// Meal slot (breakfast / lunch / dinner / snacks) from the diet config.
-const mealSlotOf = (o) => {
-  const oi = inner(o);
-  const dc = oi.dietConfig || {};
-  const slot = dc.mealSlot || oi.mealSlot || o.mealSlot;
-  return slot ? String(slot) : "";
-};
-const eventOf = (o) => {
-  const oi = inner(o);
-  if (String(oi.mealType || "").toLowerCase() === "caterbox") return packagingOf(o);
-  return (oi.eventType || o.eventType || "Order").toString();
-};
-const dateOf = (o) => {
-  const d = o.date || o.createdDate || inner(o).date;
-  return d ? formatDateShort(d) : "—";
-};
-// Delivery date + time (e.g. "Jun-15 · 1:30 PM"); time omitted if unavailable.
-const deliveryDateTimeOf = (o) => {
-  const raw = inner(o).date || o.date || o.createdDate;
-  if (!raw) return "—";
-  const d = new Date(raw);
-  if (isNaN(d.getTime())) return "—";
-  const hasTime = d.getHours() !== 0 || d.getMinutes() !== 0;
-  const time = hasTime ? d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }) : "";
-  return [formatDateShort(raw), time].filter(Boolean).join(" · ");
-};
-const statusOf = (o) => o.status || inner(o).status || "new";
-const orderNoOf = (o) => inner(o).orderNumber || o._id;
-const totalOf = (o) => {
-  const p = inner(o).price || o.price || {};
-  return (p._numeric && typeof p._numeric.finalPrice === "number") ? p._numeric.finalPrice : num(p.finalPrice);
-};
-const paidOf = (o) => {
-  const oi = inner(o);
-  if (o?.paidAmount != null) return num(o.paidAmount);
-  if (oi.paidAmount != null) return num(oi.paidAmount);
-  return statusOf(o) === "payment done" ? totalOf(o) : 0;
-};
-const guestsText = (o) => {
-  const d = inner(o).dietConfig || {};
-  if (d.dietMode === "veg+nonveg") {
-    const veg = Number(d.vegGuests || 0);
-    const nv = Number(d.nonVegGuests || 0);
-    return `${veg} veg · ${nv} non-veg (${veg + nv} total)`;
-  }
-  const p = inner(o).people ?? o.people;
-  return p != null ? `${p} guests` : "—";
-};
-const lineOf = (m) => {
-  const qty = Number(m.quantity || 0);
-  const unit = (m.unitPrice != null) ? Number(m.unitPrice) : (m.price && qty ? Number(m.price) / qty : 0);
-  return (m.discountedPrice != null) ? Number(m.discountedPrice) : unit * qty;
-};
-const grossOf = (m) => {
-  const qty = Number(m.quantity || 0);
-  const unit = (m.unitPrice != null) ? Number(m.unitPrice) : (m.price && qty ? Number(m.price) / qty : 0);
-  return unit * qty;
-};
-
-const findLiveCounterDef = (title) =>
-  liveCounterOptions.find((o) => String(o.title || "").toLowerCase() === String(title || "").toLowerCase());
-const choiceUnitPrice = (def, key) => {
-  const c = (def?.recommendedChoices || []).find((rc) => rc.key === key);
-  return c ? Math.round(Number(c.unitPrice || 0) * 0.95) : 0;
-};
-const servicePriceOf = (s) => {
-  const def = findLiveCounterDef(s?.title);
-  if (def) {
-    const ei = s?.extraInfo || {};
-    return calculateLiveCounterPrice(def, ei, ei.hours ?? def.baseHours, ei.staff ?? def.baseStaff);
-  }
-  return s?.price != null ? num(s.price) : 0;
-};
-
-// Sub-options of a service: live-counter choices (priced) + any explicit options.
-const subOptionsOf = (s) => {
-  const ei = s.extraInfo || {};
-  const out = [];
-  const def = findLiveCounterDef(s.title);
-  if (ei.choices && typeof ei.choices === "object") {
-    Object.entries(ei.choices).forEach(([k, v]) => {
-      const unit = def ? choiceUnitPrice(def, k) : 0;
-      const label = def?.recommendedChoices?.find((c) => c.key === k)?.label || k;
-      out.push({ label: `${label} ×${v}`, price: unit > 0 ? unit * Number(v) : null });
-    });
-  }
-  [s.subOptions, s.options, ei.subOptions, ei.options].filter(Array.isArray).forEach((arr) =>
-    arr.forEach((it) => {
-      if (typeof it === "string") out.push({ label: it, price: null });
-      else if (it && typeof it === "object") out.push({ label: it.title || it.name || it.label || "Option", price: it.price != null ? num(it.price) : null });
-    })
-  );
-  [ei.subOption, ei.option].forEach((v) => { if (typeof v === "string" && v) out.push({ label: v, price: null }); });
-  if (ei.note) out.push({ label: ei.note, price: null });
-  return out;
-};
-
-// Bill breakdown derived from the (authoritative) stored total, GST-inclusive.
-const billOf = (o) => {
-  const oi = inner(o);
-  const total = totalOf(o);
-  const menu = oi.menu_sections || [];
-  const itemDiscount = Math.max(0, Math.round(
-    menu.reduce((a, m) => a + grossOf(m), 0) - menu.reduce((a, m) => a + lineOf(m), 0)
-  ));
-  const taxable = Math.round(total / (1 + GST_FRACTION));
-  const gst = Math.max(0, total - taxable);
-  return { total, itemDiscount, taxable, gst, platformFee: PLATFORM_FEE, delivery: DELIVERY_FEE };
-};
-
-// Build a proper GST tax invoice (vendor = supplier of record) and open the
-// browser print/Save-as-PDF dialog. Pulls the vendor's public profile (FSSAI,
-// address, GSTIN where available) so the supplier block is accurate.
-async function downloadInvoice(o) {
-  const oi = inner(o);
-  // Allocate the canonical sequential invoice number from the server (idempotent).
-  let invoiceNo = oi.invoiceNo;
-  if (!invoiceNo && oi._id) {
-    try { invoiceNo = (await assignOrderInvoice(oi._id))?.invoiceNo; } catch { /* fall back to derived no. */ }
-  }
-  let vendorProfile = {};
-  if (oi.vendor) {
-    try { vendorProfile = await fetchPublicVendor(oi.vendor) || {}; } catch { /* fall back to name only */ }
-  }
-  const model = buildOrderInvoice(o, { advancePaid: paidOf(o), vendorProfile, invoiceNo });
-  printInvoice(model);
-}
+const PHONE_KEY = "ck_track_phone";
 
 export default function TrackOrder() {
-  const [step, setStep] = useState("phone"); // "phone" | "otp" | "orders"
+  const navigate = useNavigate();
   const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
+  const [orders, setOrders] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [orders, setOrders] = useState([]);
-  const [expanded, setExpanded] = useState(null);
-  const [payingId, setPayingId] = useState(null);
+  const [tab, setTab] = useState("ongoing");
+  const [kindFilter, setKindFilter] = useState("all");
 
-  // re-fetch the caller's orders (used after a successful payment)
-  const refreshOrders = async () => {
-    try {
-      const list = await fetchOrdersByPhone(phone.trim());
-      setOrders(Array.isArray(list) ? list : (list?.data || []));
-    } catch { /* keep current list on failure */ }
-  };
+  const load = useCallback(async (p) => {
+    const list = await fetchOrdersByPhone(`+91${p}`);
+    setOrders(Array.isArray(list) ? list : []);
+    try { sessionStorage.setItem(PHONE_KEY, `+91${p}`); } catch { /* private mode */ }
+  }, []);
 
-  // open Razorpay Checkout for the outstanding balance, verify, then refresh
-  const handlePay = async (o) => {
-    const id = o?._id;
-    if (!id) return;
-    setPayingId(id); setError("");
-    try {
-      await payForOrder(id, "balance");
-      await refreshOrders();
-    } catch (err) {
-      if (err?.message !== "__dismissed__") {
-        setError(err?.response?.data?.message || err?.message || "Payment failed. Please try again.");
-      }
-    } finally {
-      setPayingId(null);
-    }
-  };
-
-  // Fetching this number's orders — shared by the verified and bypassed paths.
-  const loadOrders = async () => {
-    const list = await fetchOrdersByPhone(phone.trim());
-    const arr = Array.isArray(list) ? list : (list?.data || []);
-    setOrders(arr);
-    setExpanded(arr.length === 1 ? (orderNoOf(arr[0]) || 0) : null);
-    setStep("orders");
-  };
-
-  const handleSend = async (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
-    if (!/^\d{10}$/.test(phone.trim())) { setError("Enter a valid 10-digit phone number."); return; }
-    setError(""); setBusy(true);
+    if (phone.length !== 10 || busy) return;
+    setBusy(true);
+    setError("");
     try {
-      // Always call this: GET /ck/order/track needs the token it returns, and
-      // checks the number against it. Bypassed server-side it sends no SMS, so
-      // there is no code screen worth showing.
-      const res = await sendOTP(phone.trim());
-      if (isBypassed(res)) {
-        await loadOrders();
+      const res = await sendOTP(phone);
+      // While verification is off the server answers with the token straight
+      // away; there is no code to ask for, so skip the step entirely.
+      if (!isBypassed(res)) {
+        setError("Enter the code we just sent you.");
+        setBusy(false);
         return;
       }
-      setOtp(""); setStep("otp");
-    } catch (err) {
-      setError(err?.response?.data?.message || "Couldn't load your orders. Please try again.");
+      await load(phone);
+    } catch {
+      setError("Couldn't look up that number. Please try again.");
     } finally {
       setBusy(false);
     }
   };
 
-  const handleVerify = async (e) => {
-    e.preventDefault();
-    if (otp.trim().length < 4) { setError("Enter the code we sent you."); return; }
-    setError(""); setBusy(true);
-    try {
-      const res = await verifyOTP(phone.trim(), otp.trim());
-      const status = res?.status ?? res;
-      if (status !== "approved") { setError("Incorrect or expired code. Please try again."); return; }
-      await loadOrders();
-    } catch (err) {
-      setError(err?.response?.data?.message || "Verification failed. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { ongoing, past } = useMemo(() => {
+    const all = orders || [];
+    return { ongoing: all.filter((o) => !isPast(o)), past: all.filter(isPast) };
+  }, [orders]);
 
-  const reset = () => { setStep("phone"); setOtp(""); setOrders([]); setError(""); setExpanded(null); };
+  const shown = useMemo(() => {
+    const list = tab === "ongoing" ? ongoing : past;
+    return kindFilter === "all" ? list : list.filter((o) => kindOf(o) === kindFilter);
+  }, [tab, ongoing, past, kindFilter]);
 
   return (
-    <Wrapper headerLeftType="home" headertext="Track your order" footer={false}>
+    <>
       <Seo
         title="Track Your Order"
         description="Track your CaterKart catering orders — view order status, menu and payment details."
@@ -260,199 +84,396 @@ export default function TrackOrder() {
         noindex
       />
 
-      <div className="track-order">
-        {step === "phone" && (
-          <form className="to-card" onSubmit={handleSend}>
-            <h1 className="to-title">Track your order</h1>
-            <p className="to-sub">Enter the phone number you used to place the order.</p>
-            <label className="to-label">
-              Phone number
-              <div className="to-phone">
-                <span className="to-cc">+91</span>
-                <input type="tel" inputMode="numeric" autoComplete="tel" maxLength={10}
-                  value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-                  placeholder="10-digit number" autoFocus />
-              </div>
-            </label>
-            {error && <div className="to-error">{error}</div>}
-            <button type="submit" className="to-btn" disabled={busy}>{busy ? "Loading…" : "View my orders"}</button>
-          </form>
-        )}
+      <Wrapper headerLeftType="home" headertext="Track your order" footer={false} bleed>
+        <CaterBoxHeader
+          backTo="/"
+          backLabel="Home"
+          trail={orders ? "My Orders" : "Track order"}
+          note="Live order status"
+          maxWidth={1152}
+        />
 
-        {step === "otp" && (
-          <form className="to-card" onSubmit={handleVerify}>
-            <h1 className="to-title">Verify your number</h1>
-            <p className="to-sub">Enter the code sent to <strong>+91 {phone}</strong>.</p>
-            <label className="to-label">
-              One-time password
-              <input className="to-otp" type="text" inputMode="numeric" maxLength={6}
-                value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                placeholder="••••" autoFocus />
-            </label>
-            {error && <div className="to-error">{error}</div>}
-            <button type="submit" className="to-btn" disabled={busy}>{busy ? "Verifying…" : "Verify & view orders"}</button>
-            <button type="button" className="to-link" onClick={reset}>Change number</button>
-          </form>
-        )}
-
-        {step === "orders" && (
-          <div className="to-orders">
-            <div className="to-orders__head">
-              <div>
-                <h1 className="to-title">Your orders</h1>
-                <p className="to-sub">Showing orders for +91 {phone}</p>
-              </div>
-              <button type="button" className="to-link" onClick={reset}>Use another number</button>
-            </div>
-
-            {orders.length === 0 ? (
-              <div className="to-empty">No orders found for this number.</div>
+        <div className="font-sans min-h-[520px] bg-ck-cream pb-12 pt-6 md:pt-8">
+          <div className="mx-auto w-full max-w-[1152px] px-5 md:px-6">
+            {!orders ? (
+              <PhoneGate
+                phone={phone}
+                setPhone={setPhone}
+                busy={busy}
+                error={error}
+                onSubmit={onSubmit}
+              />
             ) : (
-              <div className="to-list">
-                {orders.map((o, i) => {
-                  const key = orderNoOf(o) || i;
-                  const open = expanded === key;
-                  const oi = inner(o);
-                  const total = totalOf(o);
-                  const paid = paidOf(o);
-                  const pending = Math.max(0, total - paid);
-                  const isPaid = total > 0 && pending === 0;
-                  const bill = billOf(o);
-                  const menu = oi.menu_sections || [];
-                  const services = oi.services || [];
-                  const cust = oi.customerData || oi.customer || {};
-                  const manager = oi.manager || o.manager;
-                  const status = statusOf(o);
-
-                  return (
-                    <div className={`to-order ${open ? "is-open" : ""}`} key={key}>
-                      <button className="to-order__head" onClick={() => setExpanded(open ? null : key)} aria-expanded={open}>
-                        <div className="to-order__head-main">
-                          <span className="to-order__event">
-                            {eventOf(o)}
-                            {mealSlotOf(o) && <span className="to-order__meal">{mealSlotOf(o)}</span>}
-                          </span>
-                          <span className="to-order__sub">
-                            {[cust.name, (cust.area || oi.serviceArea)].filter(Boolean).join(" · ") || `#${orderNoOf(o)}`}
-                          </span>
-                          <span className="to-order__sub to-order__when">🕒 {deliveryDateTimeOf(o)}</span>
-                        </div>
-                        <div className="to-order__head-right">
-                          <span className={`to-status ${status}`}>{status}</span>
-                          <span className="to-order__total">{inr(total)}</span>
-                        </div>
-                        <span className="to-order__chev" aria-hidden>⌄</span>
-                      </button>
-
-                      {open && (
-                        <div className="to-order__body">
-                          <div className="to-sec">
-                            <div className="to-sec__title">Event</div>
-                            <div className="to-kv"><span>Date</span><span>{dateOf(o)}</span></div>
-                            <div className="to-kv"><span>Guests</span><span>{guestsText(o)}</span></div>
-                            {(cust.address || cust.area) && (
-                              <div className="to-kv"><span>Venue</span><span>{[cust.address, cust.area].filter(Boolean).join(", ")}</span></div>
-                            )}
-                          </div>
-
-                          <div className="to-sec">
-                            <div className="to-sec__title">Menu</div>
-                            {menu.length === 0 ? <div className="to-muted">No food items</div> : menu.map((m, idx) => (
-                              <div className="to-line" key={idx}>
-                                <span className="to-line__name">{m.name} <em>×{Number(m.quantity || 0)}</em></span>
-                                <span className="to-line__amt">{inr(lineOf(m))}</span>
-                              </div>
-                            ))}
-                          </div>
-
-                          {services.length > 0 && (
-                            <div className="to-sec">
-                              <div className="to-sec__title">Services &amp; live counters</div>
-                              {services.map((s, idx) => {
-                                const sp = servicePriceOf(s);
-                                const subs = subOptionsOf(s);
-                                return (
-                                  <div className="to-svc" key={idx}>
-                                    <div className="to-svc__head">
-                                      <span className="to-svc__name">{s.title}{s.extraInfo?.plates ? ` · ${s.extraInfo.plates} plates` : ""}</span>
-                                      {sp > 0 && <span className="to-svc__price">{inr(sp)}</span>}
-                                    </div>
-                                    {s.description && <div className="to-muted to-svc__desc">{s.description}</div>}
-                                    {subs.length > 0 && (
-                                      <ul className="to-subs">
-                                        {subs.map((su, j) => (
-                                          <li className="to-subs__row" key={j}>
-                                            <span className="to-subs__label">{su.label}</span>
-                                            {su.price != null && <span className="to-subs__price">{inr(su.price)}</span>}
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-
-                          {manager && (
-                            <div className="to-sec">
-                              <div className="to-sec__title">Your event manager</div>
-                              <div className="to-manager">
-                                <div className="to-manager__avatar">{String(manager).charAt(0).toUpperCase()}</div>
-                                <div className="to-manager__info">
-                                  <div className="to-manager__name">{String(manager)}</div>
-                                  <div className="to-muted">CaterKart event manager · {prettyPhone(MANAGER_PHONE)}</div>
-                                </div>
-                                <a className="to-call" href={`tel:${MANAGER_PHONE}`} aria-label={`Call ${manager}`}>
-                                  <FaPhoneAlt /> Call
-                                </a>
-                              </div>
-                            </div>
-                          )}
-
-                          <div className="to-sec to-bill">
-                            <div className="to-sec__title">Bill details</div>
-                            {bill.itemDiscount > 0 && (
-                              <div className="to-kv"><span>Item-level discounts</span><span className="to-paid">−{inr(bill.itemDiscount)}</span></div>
-                            )}
-                            <div className="to-kv"><span>Subtotal (excl. GST)</span><span>{inr(bill.taxable)}</span></div>
-                            <div className="to-kv"><span>Platform fee</span><span>{inr(bill.platformFee)}</span></div>
-                            <div className="to-kv"><span>Delivery</span><span>{bill.delivery > 0 ? inr(bill.delivery) : "Free"}</span></div>
-                            <div className="to-kv"><span>GST ({GST_RATE}%)</span><span>{inr(bill.gst)}</span></div>
-                            <div className="to-kv to-bill__total"><span>Total payable</span><strong>{inr(total)}</strong></div>
-                          </div>
-
-                          <div className="to-sec to-pay">
-                            <div className="to-kv"><span>Paid</span><span className="to-paid">{inr(paid)}</span></div>
-                            <div className="to-kv"><span>Balance due</span><span className={pending > 0 ? "to-pending" : ""}>{inr(pending)}</span></div>
-                            <div className="to-pay__foot">
-                              {isPaid
-                                ? <span className="to-tag to-tag--paid">✓ Paid in full</span>
-                                : <span className="to-tag to-tag--due">Payment pending</span>}
-                              {!isPaid && pending > 0 && (
-                                <button
-                                  className="to-pay-btn"
-                                  disabled={payingId === o._id}
-                                  onClick={() => handlePay(o)}
-                                >
-                                  {payingId === o._id ? "Opening…" : `Pay ${inr(pending)}`}
-                                </button>
-                              )}
-                              {isPaid && (
-                                <button className="to-invoice" onClick={() => downloadInvoice(o)}>⤓ Download invoice</button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+              <MyOrders
+                phone={phone}
+                ongoing={ongoing}
+                past={past}
+                shown={shown}
+                tab={tab}
+                setTab={setTab}
+                kindFilter={kindFilter}
+                setKindFilter={setKindFilter}
+                onChangeNumber={() => { setOrders(null); setPhone(""); }}
+                onOpen={(o) => navigate(`/caterbox/track/${o._id}`)}
+              />
             )}
           </div>
-        )}
-      </div>
-    </Wrapper>
+        </div>
+      </Wrapper>
+    </>
   );
 }
+
+/** Figma 272:26373 — the only thing on screen until a number is verified. */
+function PhoneGate({ phone, setPhone, busy, error, onSubmit }) {
+  const ready = phone.length === 10 && !busy;
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="mx-auto flex w-full max-w-[440px] flex-col gap-5 rounded-[24px] border border-[rgba(230,221,212,0.7)] bg-white p-6 drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
+    >
+      <div className="flex flex-col gap-1">
+        <span className="text-[11px] font-semibold uppercase leading-[15px] tracking-[0.55px] text-ck-trAccent">
+          Order tracking
+        </span>
+        <h1 className="text-[30px] font-extrabold leading-[38px] tracking-[-0.6px] text-ck-trInk md:text-[36px] md:leading-[42px]">
+          Track your <span className="text-ck-trAccent">order</span>
+        </h1>
+        <p className="text-[14px] leading-5 text-ck-trBody">
+          Enter the phone number used while placing your order to view your ongoing and past
+          orders.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1">
+          <span className="text-[12px] font-bold leading-4 tracking-[0.4px] text-ck-trInk">
+            Mobile number
+          </span>
+          <span className="flex items-center rounded-2xl border border-ck-trLine bg-ck-trWell p-px focus-within:border-ck-trAccent">
+            <span className="border-r border-ck-trLine py-3 pl-4 pr-[17px] text-[14px] font-bold leading-[19px] text-ck-trInk">
+              +91
+            </span>
+            <input
+              value={phone}
+              onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              inputMode="numeric"
+              autoFocus
+              placeholder="98765 43210"
+              aria-label="Mobile number"
+              className="min-w-0 flex-1 bg-transparent px-3 py-3 text-[14px] font-bold text-ck-trInk outline-none placeholder:font-bold placeholder:text-ck-trHint"
+            />
+          </span>
+        </label>
+
+        {error && (
+          <p role="alert" className="text-[13px] font-semibold text-swiggy-red">{error}</p>
+        )}
+
+        <button
+          type="submit"
+          disabled={!ready}
+          className={`w-full rounded-full border px-5 py-3 text-[14px] font-bold leading-5 transition ${
+            ready
+              ? "border-ck-trAccent bg-ck-trAccent text-white hover:brightness-110"
+              : "border-ck-trLine bg-ck-trWell text-ck-trBody"
+          } disabled:cursor-not-allowed`}
+        >
+          {busy ? "Looking up…" : "Continue →"}
+        </button>
+
+        <p className="text-center text-[13px] leading-[18px] text-ck-trBody">
+          We&rsquo;ll show all CaterKart orders linked to this number.
+        </p>
+      </div>
+    </form>
+  );
+}
+
+/** Figma 279:27002 / 279:26742 — the list, its two tabs, and the rail. */
+function MyOrders({
+  phone, ongoing, past, shown, tab, setTab, kindFilter, setKindFilter, onChangeNumber, onOpen,
+}) {
+  const kinds = [["all", "All"], ["mealbox", "Meal Boxes"], ["group", "Group Ordering"], ["instamart", "Instamart"]];
+
+  return (
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.55px] text-ck-trBody">
+            Orders for +91 {phone}
+            <button
+              type="button"
+              onClick={onChangeNumber}
+              className="text-[12px] font-bold normal-case tracking-normal text-ck-trAccent underline underline-offset-2"
+            >
+              Change number
+            </button>
+          </div>
+          <h1 className="text-[30px] font-extrabold leading-[38px] tracking-[-0.6px] text-ck-trInk md:text-[36px] md:leading-[44px]">
+            My <span className="text-ck-trAccent">Orders</span>
+          </h1>
+          <p className="text-[13.5px] text-ck-trBody">Your ongoing and previous orders, all in one place.</p>
+        </div>
+      </div>
+
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* Tabs */}
+          <div className="inline-flex w-fit rounded-full bg-ck-trWell p-1">
+            {[["ongoing", `Ongoing Orders (${ongoing.length})`], ["past", `Past Orders (${past.length})`]].map(
+              ([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setTab(k)}
+                  aria-pressed={tab === k}
+                  className={`rounded-full px-4 py-2 text-[13px] font-bold transition ${
+                    tab === k ? "bg-white text-ck-trInk drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]" : "text-ck-trBody"
+                  }`}
+                >
+                  {label}
+                </button>
+              ),
+            )}
+          </div>
+
+          {/* The kind filter only earns its place on the past tab, where a
+              history can run long enough to need narrowing. */}
+          {tab === "past" && past.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {kinds.map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setKindFilter(k)}
+                  aria-pressed={kindFilter === k}
+                  className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-bold transition ${
+                    kindFilter === k
+                      ? "bg-ck-trAccent text-white"
+                      : "bg-white text-ck-trBody drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {shown.length === 0 ? (
+            <div className="rounded-3xl bg-white p-10 text-center">
+              <div className="text-[15px] font-bold text-ck-trInk">
+                {tab === "ongoing" ? "Nothing in flight right now" : "No past orders yet"}
+              </div>
+              <p className="mx-auto mt-1 max-w-sm text-[13px] text-ck-trBody">
+                {tab === "ongoing"
+                  ? "Orders you place will show here while they're being prepared and delivered."
+                  : "Delivered and cancelled orders will be listed here."}
+              </p>
+            </div>
+          ) : (
+            shown.map((o) => <OrderRow key={o._id} order={o} onOpen={() => onOpen(o)} />)
+          )}
+        </div>
+
+        <HistoryRail tab={tab} ongoing={ongoing} past={past} onOpen={onOpen} />
+      </div>
+    </>
+  );
+}
+
+function OrderRow({ order, onOpen }) {
+  const kind = kindOf(order);
+  const head = headlineOf(order);
+  const prog = progressOf(order);
+  const done = statusOf(order) === "delivered";
+  const cancelled = isCancelled(order);
+  const items = (order.order || order).menu_sections || [];
+
+  return (
+    <article className="overflow-hidden rounded-3xl bg-white drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
+        <span className="flex flex-wrap items-center gap-2">
+          <span
+            className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${
+              kind === "instamart" ? "bg-ck-trMartBg text-ck-trMart" : "bg-ck-chipFoodBg text-ck-trAccent"
+            }`}
+          >
+            {KIND_LABEL[kind]}
+          </span>
+          <span className="text-[12.5px] font-semibold text-ck-trBody">Order {orderRefOf(order)}</span>
+        </span>
+        <span
+          className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${
+            done
+              ? "bg-ck-trDoneBg text-ck-trDone"
+              : cancelled
+                ? "bg-ck-trWell text-ck-trBody"
+                : "bg-ck-chipFoodBg text-ck-trLive"
+          }`}
+        >
+          {head.label}{done && " ✓"}
+        </span>
+      </div>
+
+      <div className="px-5 pb-4 pt-2">
+        <h3 className="text-[16px] font-bold text-ck-trInk">
+          {vendorsOf(order).join(", ") || packagingOf(order)}
+        </h3>
+        <p className="mt-0.5 text-[12.5px] text-ck-trBody">
+          {dayOf(order.createdAt) || "—"} · {guestsOf(order)} guests · {items.length} item
+          {items.length === 1 ? "" : "s"}
+        </p>
+
+        {!cancelled && (
+          <div className="mt-3 flex gap-1.5">
+            {Array.from({ length: prog.total }, (_, i) => (
+              <span
+                key={i}
+                className={`h-1.5 flex-1 rounded-full ${
+                  done || i < prog.done ? "bg-ck-trDone" : i === prog.done ? "bg-ck-trLive" : "bg-ck-trIdle/60"
+                }`}
+              />
+            ))}
+          </div>
+        )}
+        {!done && !cancelled && (
+          <p className="mt-2 text-[12.5px] font-bold text-ck-trLive">
+            Step {Math.min(prog.done + 1, prog.total)} of {prog.total} &middot; {head.body}
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ck-trLine px-5 py-3">
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-ck-trBody">
+            {done ? "Delivered" : "Arriving by"}
+          </div>
+          <div className="text-[14px] font-bold text-ck-trInk">{dayTimeOf(dueAtOf(order)) || "—"}</div>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-[17px] font-extrabold tabular-nums text-ck-trInk">{inr(totalOf(order))}</span>
+          <button
+            type="button"
+            onClick={onOpen}
+            className="rounded-full bg-ck-planOrange px-4 py-2 text-[13px] font-bold text-white transition hover:brightness-105"
+          >
+            {done || cancelled ? "View details" : "Track Order →"}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function HistoryRail({ tab, ongoing, past, onOpen }) {
+  const next = ongoing[0];
+  const delivered = past.filter((o) => statusOf(o) === "delivered");
+  const cancelled = past.filter(isCancelled);
+  const spent = delivered.reduce((n, o) => n + totalOf(o), 0);
+  const lastDelivered = delivered[0];
+
+  // Ongoing shows what lands next; past shows what it all added up to.
+  if (tab === "ongoing") {
+    if (!next) return null;
+    const head = headlineOf(next);
+    return (
+      <aside className="lg:sticky lg:top-28">
+        <div className="flex flex-col gap-4 rounded-3xl bg-ck-trRail p-5 text-white shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1)]">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-white/55">Arriving next</div>
+            <div className="mt-1 text-[15px] font-bold">{vendorsOf(next).join(", ") || KIND_LABEL[kindOf(next)]}</div>
+            <div className="mt-1 text-[26px] font-extrabold leading-8 text-ck-planOrange">
+              {timeOf(dueAtOf(next)) || "—"}
+            </div>
+            <div className="text-[12px] text-white/60">{head.label}</div>
+          </div>
+
+          <div className="h-px w-full bg-ck-trRailLn" />
+
+          <div className="flex flex-col gap-2">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-white/55">Today&rsquo;s deliveries</div>
+            {ongoing.slice(0, 4).map((o) => (
+              <button
+                key={o._id}
+                type="button"
+                onClick={() => onOpen(o)}
+                className="flex items-center justify-between gap-3 rounded-lg px-1 py-1 text-left transition hover:bg-white/10"
+              >
+                <span className="truncate text-[13px] text-white/90">{KIND_LABEL[kindOf(o)]}</span>
+                <span className="shrink-0 text-[12px] font-semibold text-ck-planOrange">
+                  {timeOf(dueAtOf(o)) || "—"}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <Link
+            to="/contact"
+            className="grid h-11 w-full place-items-center rounded-full bg-white text-[13.5px] font-bold text-ck-trInk transition hover:brightness-95"
+          >
+            Need help with an order?
+          </Link>
+        </div>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="lg:sticky lg:top-28">
+      <div className="flex flex-col gap-4 rounded-3xl bg-ck-trRail p-5 text-white shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1)]">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-white/55">
+          Your CaterKart history
+        </div>
+        <dl className="flex flex-col gap-1.5 text-[13px]">
+          <RailRow k="Orders placed" v={past.length + ongoing.length} />
+          <RailRow k="Delivered" v={delivered.length} />
+          <RailRow k="Cancelled" v={cancelled.length} />
+        </dl>
+
+        <div className="h-px w-full bg-ck-trRailLn" />
+
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-white/55">Total spent</div>
+          <div className="text-[26px] font-extrabold leading-8 text-ck-planOrange">{inr(spent)}</div>
+          <div className="text-[12px] text-white/55">Across delivered orders</div>
+        </div>
+
+        {lastDelivered && (
+          <>
+            <div className="h-px w-full bg-ck-trRailLn" />
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-white/55">Order again</div>
+              <div className="mt-1 text-[13.5px] font-bold">
+                {vendorsOf(lastDelivered).join(", ") || KIND_LABEL[kindOf(lastDelivered)]}
+              </div>
+              <div className="text-[12px] text-white/55">
+                {guestsOf(lastDelivered)} guests · {inr(totalOf(lastDelivered))}
+              </div>
+              <Link
+                to="/caterbox"
+                className="mt-3 grid h-11 w-full place-items-center rounded-full bg-ck-planOrange text-[14px] font-bold text-white transition hover:brightness-105"
+              >
+                Reorder →
+              </Link>
+            </div>
+          </>
+        )}
+
+        <Link
+          to="/contact"
+          className="grid h-11 w-full place-items-center rounded-full bg-white text-[13.5px] font-bold text-ck-trInk transition hover:brightness-95"
+        >
+          Need help with a past order?
+        </Link>
+      </div>
+    </aside>
+  );
+}
+
+const RailRow = ({ k, v }) => (
+  <div className="flex items-center justify-between gap-3">
+    <dt className="text-white/70">{k}</dt>
+    <dd className="font-bold tabular-nums text-white">{v}</dd>
+  </div>
+);

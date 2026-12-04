@@ -97,6 +97,8 @@ export default {
           amber:      '#e8873a',  // step-number badge
           rustDeep:   '#954a00',  // "STEP 1 OF 6"
           cream2:     '#fbeee7',  // sidebar heading on dark
+          mealOn:     '#f3e6df',  // chosen meal row (Figma 1:1568)
+          mealRing:   '#ede0d9',  // its empty radio on the rows beside it
           mute:       '#d1c4bd',  // sidebar row labels on dark
 
           // Plan the get-together — /create (Figma 1:2015). The planning
@@ -189,6 +191,15 @@ export default {
           cbGreen:    '#1e8e3e',  // ECO-FRIENDLY / INCLUDED chip text
           cbRust:     '#974800',  // "CUSTOMISE YOUR N-ITEM BOX" eyebrow
 
+          // The combo grid — /caterbox/menu rebuilt from Figma 143:3488. That
+          // frame runs the grid on its own orange, a step hotter than
+          // planOrange, and sets the rest of the screen in Tailwind's stone /
+          // neutral / emerald ramps, so only these four are listed.
+          cbPick:   '#ff6b00',  // section dot, /box price, selected card edge
+          cbCardOn: '#fff8f4',  // ground of the selected combo card
+          cbPanel:  '#fff6ee',  // the interjected customise panel
+          cbPanelEye: '#cc4e00', // its "CUSTOMISE YOUR N-ITEM BOX" eyebrow
+
           // Checkout — /checkout (Figma 1:3162). Reuses the CaterBox rail
           // tones; only these three are new.
           coChip:  '#f4ece8',  // neutral "OPTIONAL" pill
@@ -198,9 +209,85 @@ export default {
           // Sign-in (Figma 1:1934). Again a near-but-not-identical warm set.
           signBadge:  '#efdcd4',  // overline pill + feature icon tiles
           signTint:   '#ffdbc7',  // Swiggy mark circle inside the CTA
+
+          // Order summary rail on the menu builder (Figma 223:16434). The card
+          // itself is planInk and the CTA planOrange — both already exact — but
+          // the copy inside it runs cooler than the cb* tones used elsewhere on
+          // the rail, so the panel carries its own six.
+          osLine:     '#4e3b30',  // hairline between summary groups
+          osInk:      '#faf6f0',  // combo names, amounts
+          osMute:     '#c4b5aa',  // labels, quantities, captions
+          osVeg:      '#1e824c',  // veg mark on the summary
+          osNonVeg:   '#b8332a',  // non-veg mark on the summary
+          osTotal:    '#f27024',  // the grand total figure
           signInk:    '#1e1b19',  // headline, CTA label, feature titles
           signBody:   '#695c56',  // feature body copy
           signRing:   '#f97f1a',  // 2px ring around the primary action
+
+          // Order tracking — /caterbox/track and its detail pages
+          // (Figma 272:26373, 279:27002, 279:26742, 272:25424/25696/25923/26127).
+          trAccent: '#b84a0a',  // eyebrow, the "order" in the headline, links
+          trInk:    '#221914',  // headings and primary rows
+          trBody:   '#665a52',  // secondary copy
+          trHint:   '#857870',  // placeholders
+          trWell:   '#faf6f0',  // field + secondary button fill
+          trLine:   '#e6ddd4',  // field borders and hairlines
+          trRail:   '#2b2118',  // the dark summary rail
+          trRailLn: '#45382f',  // hairlines on that rail
+          trDone:   '#1a7f45',  // completed step, "Delivered" chip text
+          trDoneBg: '#e7f6ec',  // that chip's fill
+          trLive:   '#e8720c',  // the step in progress
+          trIdle:   '#d8cec6',  // steps not reached yet
+          trMart:   '#6d3bbf',  // the Instamart kind chip
+          trMartBg: '#f1eafb',
+
+          // "Invite a guest" dialog (Figma 208:12665). A near-neutral warm
+          // grey set, cooler than the CaterBox peaches around it.
+          igInk:    '#2b2623',  // title, labels, entered values
+          igMuted:  '#6e6762',  // subtitle, placeholders, helper copy
+          igLine:   '#efeae6',  // header rule
+          igField:  '#f5f0eb',  // resting field fill, tablist track, Optional pill
+          igTile:   '#fceee3',  // header icon tile + the Create invite link fill
+          igCtaInk: '#7a3400',  // that button's label
+          igNoteBg: '#fdf5ee',  // "Fast link sharing" card
+          igNoteLn: '#f5d8be',  // its border
+          igDivide: '#e6dfd8',  // the divider beside +91
+
+          // "Divide your guests" dialog (Figma 189:2837). A cooler, higher
+          // contrast set than the warm CaterBox palette — it is a decision
+          // dialog, not a product surface.
+          gsInk:    '#1e130b',  // title, stepper value, labels
+          gsMuted:  '#6e5a4f',  // subtitle and the close glyph
+          gsLine:   '#efe6de',  // dialog border + progress track
+          gsWell:   '#faf2ec',  // total bar, stepper ground, Cancel
+          gsVeg:    '#026d33',  // veg mark, "Remaining", the all-assigned line
+          gsNonVeg: '#9e3324',  // non-veg mark
+          gsBar:    '#d96b27',  // progress fill
+          gsCta:    '#a04100',  // Confirm selection
+
+          // Home page — rebuilt from Figma 192:4790. The two service cards and
+          // the benefit row introduce a browner, lower-contrast set than the
+          // landing palette above; only what is genuinely new is listed.
+          hmTagInk:   '#3d342e',  // "POWERED BY SWIGGY" + cost-panel body
+          hmLabel:    '#7a6e66',  // "IDEAL FOR:" caption
+          hmCtaInk:   '#5d2900',  // CTA label on the orange fill
+          hmBullet:   '#984800',  // bullet in the peach cost panel
+          hmPackInk:  '#ffdbc8',  // "PICK YOUR PACKAGING" on the dark card
+          hmArtLine:  '#e8ddd1',  // benefit card border
+          hmArtHead:  '#492f24',  // benefit card heading
+          hmArtBody:  '#765d4e',  // benefit card body
+          hmArtTick:  '#986035',  // its ✓
+          hmArtNote:  '#76543c',  // the line beside the ✓
+          hmArtNum:   '#7a5c45',  // 01 / 02 / 03 / 04
+          hmArtHair:  '#ece2d6',  // hairline above that line
+
+          // Instamart add-ons — /add-ons (Figma 7:4281). The step runs on
+          // Swiggy's Instamart purple rather than the warm palette, so the
+          // shelf reads as a different service from the food above it.
+          imInk:   '#5b2e9e',  // Instamart purple: headline accent, Add label
+          imTint:  '#f1eafb',  // its wash — tags, discount pills
+          imCard:  '#fbf9ff',  // the intro card's ground
+          imLine:  '#e5ddf5',  // hairline inside that card
         },
         // === Status ===
         info:    '#5D8FD5',
@@ -219,6 +306,9 @@ export default {
           'sans-serif',
         ],
         fredoka: ['"Fredoka"', '"Poppins"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        // The benefit cards on the home page set their micro-copy in DM Sans
+        // (Figma 192:5157 / 5159 / 5160) — the only place the app uses it.
+        dm: ['"DM Sans"', '"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         display: [
           '"Plus Jakarta Sans"',
           '"Gilroy"',
@@ -277,6 +367,26 @@ export default {
         'spin-slow':     { '0%': { transform: 'rotate(0deg)' }, '100%': { transform: 'rotate(360deg)' } },
         'confetti':      { '0%': { transform: 'translateY(0) rotate(0)', opacity: '1' }, '100%': { transform: 'translateY(-220px) rotate(540deg)', opacity: '0' } },
         'gradient-shift':{ '0%, 100%': { backgroundPosition: '0% 50%' }, '50%': { backgroundPosition: '100% 50%' } },
+        // Occasion ambience in the page gutters. Drift is per-flake, passed
+        // in as --drift so one keyframe serves the whole fall.
+        'snowfall':      { '0%':   { transform: 'translate3d(0, -12vh, 0) rotate(0deg)', opacity: '0' },
+                           '12%':  { opacity: '1' },
+                           '88%':  { opacity: '1' },
+                           '100%': { transform: 'translate3d(var(--drift, 10px), 108vh, 0) rotate(220deg)', opacity: '0' } },
+        'twinkle':       { '0%, 100%': { opacity: '0.25', transform: 'scale(0.85)' },
+                           '50%':      { opacity: '0.9',  transform: 'scale(1)' } },
+        // The occasion motif rising into the gutter, with a small overshoot.
+        'pop-from-bottom': { '0%':   { transform: 'translateY(55%) scale(0.88)', opacity: '0' },
+                             '60%':  { transform: 'translateY(-5%) scale(1.03)', opacity: '1' },
+                             '100%': { transform: 'translateY(0) scale(1)', opacity: '1' } },
+        // A slow sway so the motif is not a frozen sticker once it lands.
+        'sway':          { '0%, 100%': { transform: 'rotate(-1.4deg)' },
+                           '50%':      { transform: 'rotate(1.4deg)' } },
+        // New Year: embers lifting rather than falling.
+        'emberrise':     { '0%':   { transform: 'translate3d(0, 108vh, 0) scale(0.6)', opacity: '0' },
+                           '15%':  { opacity: '1' },
+                           '80%':  { opacity: '0.9' },
+                           '100%': { transform: 'translate3d(var(--drift, 10px), -8vh, 0) scale(1)', opacity: '0' } },
       },
       animation: {
         'fade-in':       'fade-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both',
@@ -290,6 +400,11 @@ export default {
         'pulse-ring':    'pulse-ring 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite',
         'spin-slow':     'spin-slow 18s linear infinite',
         'confetti':      'confetti 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'snowfall':      'snowfall linear infinite',
+        'twinkle':       'twinkle 3s ease-in-out infinite',
+        'emberrise':     'emberrise linear infinite',
+        'pop-from-bottom': 'pop-from-bottom 0.85s cubic-bezier(0.2, 0.9, 0.3, 1.25) both',
+        'sway':          'sway 5s ease-in-out infinite',
         'gradient-shift':'gradient-shift 8s ease infinite',
       },
     },

@@ -55,7 +55,7 @@ export default function KitchenPage() {
         <div className="kitchen">
           <header className="kitchen__hero">
             <span className="kitchen__eyebrow">Behind the food</span>
-            <h1 className="kitchen__title">A look inside our kitchen</h1>
+            <h1 className="kitchen__title">A look inside our partner kitchens</h1>
             <p className="kitchen__lead">
               Every CaterKart order is prepared in clean, FSSAI-licensed partner kitchens.
               Here&apos;s a transparent look at the spaces where your food is made.

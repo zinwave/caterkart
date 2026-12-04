@@ -112,7 +112,13 @@ export class ApiError extends Error {
 /**
  * A safe, human message for the UI. We never surface raw Swiggy/MCP error text
  * (it's internal and unfriendly) — the real error is logged for debugging and
- * the user sees a calm, reassuring line instead.
+ * the user sees a calm line instead.
+ *
+ * Every non-401 used to come back as "Swiggy is taking a moment", which was
+ * wrong far more often than it was right: a 404 from our own API, a bug in
+ * our server, a dropped connection and an actual Swiggy hiccup all blamed
+ * Swiggy. That sends people to check a service that is fine and gives them
+ * nothing they can act on. Each case now says what it is.
  */
 export function friendlyError(e: unknown): string {
   if (e instanceof ApiError && e.needsSwiggyAuth) {
@@ -124,6 +130,22 @@ export function friendlyError(e: unknown): string {
   } catch {
     /* ignore */
   }
+
+  // fetch() rejects rather than resolving when the request never completed:
+  // offline, DNS, CORS, or our own API not running. Nothing to do with Swiggy.
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if (offline) return 'You appear to be offline — check your connection and try again.';
+  if (!(e instanceof ApiError)) {
+    return "Couldn't reach CaterKart — check your connection and try again.";
+  }
+
+  if (e.status === 429) return "That's a lot of requests — give it a few seconds and try again.";
+  if (e.status === 404) return "That isn't available right now. Please refresh, or contact us if it persists.";
+  if (e.status >= 500) return 'Something went wrong on our side. Please try again in a moment.';
+  if (e.status === 403) return "You don't have access to that.";
+  if (e.status >= 400) return 'That request could not be completed. Please check the details and try again.';
+
+  // Only what is genuinely upstream gets Swiggy's name on it.
   return 'Swiggy is taking a moment — please try again in a few seconds.';
 }
 

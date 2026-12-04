@@ -34,11 +34,34 @@ const splitValue = (value) => {
 };
 
 /** 30-minute slots across the day, matching the old timeIntervals={30}. */
-const SLOTS = Array.from({ length: 48 }, (_, i) => {
+const ALL_SLOTS = Array.from({ length: 48 }, (_, i) => {
   const h = Math.floor(i / 2);
   const m = i % 2 === 0 ? 0 : 30;
   return `${pad(h)}:${pad(m)}`;
 });
+
+/**
+ * When the meal is known, only offer the hours it is served. The column used
+ * to list all 48 slots, so a breakfast order could be set to 11:30 pm and a
+ * customer scrolled past twenty dead options to reach a plausible one.
+ *
+ * Windows match the hints on /caterbox ("7:00 AM - 10:00 AM", "4:00 PM -
+ * 7:00 PM"). Lunch/Dinner is a single slot covering both services, so it runs
+ * midday to late evening rather than pretending to be only one of them.
+ * `preset` is where the picker lands before anyone touches it.
+ */
+export const MEAL_WINDOWS = {
+  Breakfast: { from: "07:00", to: "10:00", preset: "08:00" },
+  "Lunch/Dinner": { from: "12:00", to: "21:00", preset: "13:00" },
+  Snacks: { from: "16:00", to: "19:00", preset: "17:00" },
+};
+export const windowFor = (slot) => MEAL_WINDOWS[slot] || null;
+
+const slotsFor = (slot) => {
+  const w = windowFor(slot);
+  if (!w) return ALL_SLOTS;
+  return ALL_SLOTS.filter((t) => t >= w.from && t <= w.to);
+};
 
 const prettyTime = (hhmm) => {
   const [h, m] = hhmm.split(":").map(Number);
@@ -47,9 +70,12 @@ const prettyTime = (hhmm) => {
   return `${hour}:${pad(m)} ${period}`;
 };
 
-export default function DateTimePicker({ value, onChange, minDate }) {
+export default function DateTimePicker({ value, onChange, minDate, mealSlot = null }) {
   const { dateKey, time } = splitValue(value);
   const min = minDate ? startOfDay(minDate) : null;
+  const slots = slotsFor(mealSlot);
+  const win = windowFor(mealSlot);
+  const defaultTime = win ? win.preset : "09:00";
 
   // Open on the selected month, else on the first month the customer can book.
   const [cursor, setCursor] = useState(() => {
@@ -79,7 +105,7 @@ export default function DateTimePicker({ value, onChange, minDate }) {
 
   const pickDay = (d) => {
     // Keep the chosen time when only the day changes; default to the first slot.
-    onChange(`${dayKey(d)}T${time || "09:00"}`);
+    onChange(`${dayKey(d)}T${time || defaultTime}`);
   };
   const pickTime = (t) => {
     const base = dateKey || (min ? dayKey(min) : dayKey(new Date()));
@@ -155,10 +181,10 @@ export default function DateTimePicker({ value, onChange, minDate }) {
       {/* ── Time slots ── */}
       <div className="flex w-full flex-col gap-1 lg:w-[228px]">
         <span className="text-xs font-semibold uppercase tracking-[0.6px] text-ck-signBody">
-          Time
+          Time{win ? ` · ${prettyTime(win.from)}–${prettyTime(win.to)}` : ""}
         </span>
         <div className="max-h-[224px] space-y-1.5 overflow-y-auto pr-1">
-          {SLOTS.map((t) => {
+          {slots.map((t) => {
             const selected = t === time;
             return (
               <button

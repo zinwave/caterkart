@@ -343,3 +343,282 @@
   .admin-orders-page .ao-table td { padding: 13px 12px; }
   .admin-orders-page .ao-table th { padding: 11px 12px; }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Toolbar — find, narrow, arrange. Sits above the status pills.
+   ───────────────────────────────────────────────────────────── */
+.admin-orders-page {
+  .ao-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .ao-search {
+    position: relative;
+    flex: 1 1 280px;
+    min-width: 220px;
+    display: flex;
+    align-items: center;
+
+    &__icon {
+      position: absolute;
+      left: 14px;
+      font-size: 15px;
+      color: var(--ck-ink-soft, #6b6b76);
+      pointer-events: none;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 34px 10px 36px;
+      border: 1px solid var(--ck-line, #ededf2);
+      border-radius: 999px;
+      background: #fff;
+      outline: none;
+      font-family: var(--ck-font, inherit);
+      font-size: 14px;
+      color: var(--ck-ink, #201a16);
+
+      &::placeholder { color: #9a938f; }
+      &:focus { border-color: var(--ck-primary, #ec430d); }
+      /* the browser's own clear button would sit under ours */
+      &::-webkit-search-cancel-button { display: none; }
+    }
+
+    &__clear {
+      position: absolute;
+      right: 10px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 999px;
+      background: var(--ck-bg-soft, #f4efec);
+      color: var(--ck-ink-soft, #6b6b76);
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+
+      &:hover { background: var(--ck-grad-soft, #fff3ec); color: var(--ck-primary, #ec430d); }
+    }
+  }
+
+  .ao-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 6px 5px 13px;
+    border: 1px solid var(--ck-line, #ededf2);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ck-ink-soft, #6b6b76);
+    white-space: nowrap;
+
+    select {
+      border: none;
+      background: transparent;
+      outline: none;
+      padding: 4px 6px;
+      font-family: var(--ck-font, inherit);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ck-ink, #201a16);
+      cursor: pointer;
+      max-width: 170px;
+    }
+  }
+
+  .ao-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    border: 1px solid var(--ck-line, #ededf2);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ck-ink-soft, #6b6b76);
+    cursor: pointer;
+    white-space: nowrap;
+
+    input { accent-color: var(--ck-primary, #ec430d); cursor: pointer; }
+  }
+
+  .ao-clear {
+    padding: 9px 14px;
+    border: 1px dashed var(--ck-primary, #ec430d);
+    border-radius: 999px;
+    background: transparent;
+    font-family: var(--ck-font, inherit);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ck-primary, #ec430d);
+    cursor: pointer;
+
+    &:hover { background: var(--ck-grad-soft, #fff3ec); }
+  }
+
+  /* count beside each status pill */
+  .ao-pill__n {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(56, 47, 43, 0.08);
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .ao-pill.is-active .ao-pill__n { background: rgba(255, 255, 255, 0.25); }
+
+  /* ── sortable headers ── */
+  .ao-th--sort { padding: 0 !important; }
+  .ao-th--sort button {
+    width: 100%;
+    padding: 12px 14px;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+
+    &:hover { color: var(--ck-primary, #ec430d); }
+  }
+  th.right .ao-th--sort button,
+  .ao-th--sort.right button { text-align: right; }
+  .ao-th__arrow { font-size: 9px; }
+
+  /* ── customer cell: who placed it, and how to reach them ── */
+  .ao-cust {
+    &__name {
+      display: block;
+      font-weight: 800;
+      color: var(--ck-ink, #201a16);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 190px;
+    }
+    &__meta {
+      display: block;
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--ck-ink-soft, #6b6b76);
+      white-space: nowrap;
+    }
+  }
+
+  /* the status badge was being clipped by the old right-aligned column */
+  .ao-table td:last-child { white-space: nowrap; }
+
+  /* ── what the current view adds up to ── */
+  .ao-totals {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background: var(--ck-panel, #362f2b);
+    color: #f8ebe4;
+
+    &__label { font-size: 13px; font-weight: 700; opacity: 0.85; }
+
+    &__figs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 22px;
+
+      span {
+        display: inline-flex;
+        flex-direction: column;
+        font-size: 15px;
+        font-weight: 800;
+      }
+      em {
+        font-style: normal;
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        opacity: 0.65;
+      }
+    }
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Room for the wider table.
+
+   The page used to be 70vw with ten columns; adding Customer and
+   Guests pushed it past the point where every cell truncated to
+   "DHAN…" / "Udupi Delica…" and the status badge fell off the right
+   edge. Two changes: a wider break-out, and a real minimum width
+   below which the table scrolls sideways instead of crushing.
+   ───────────────────────────────────────────────────────────── */
+.admin-orders-page {
+  width: 88vw;
+  max-width: 1560px;
+  margin-left: calc(50% - min(44vw, 780px));
+  margin-right: calc(50% - min(44vw, 780px));
+
+  @media (max-width: 1024px) {
+    width: auto;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .ao-table-wrap { overflow-x: auto; }
+  .ao-table { min-width: 1320px; }
+
+  /* give the text columns a floor so none of them collapses */
+  .ao-table th:nth-child(1), .ao-table td:nth-child(1) { min-width: 216px; }  /* customer */
+  .ao-table th:nth-child(2), .ao-table td:nth-child(2) { min-width: 86px; }   /* received */
+  .ao-table th:nth-child(3), .ao-table td:nth-child(3) { min-width: 104px; }  /* event    */
+  .ao-table th:nth-child(4), .ao-table td:nth-child(4) { min-width: 128px; }  /* type     */
+  .ao-table th:nth-child(5), .ao-table td:nth-child(5) { min-width: 104px; }  /* meal     */
+  .ao-table th:nth-child(7), .ao-table td:nth-child(7) { min-width: 136px; }  /* vendor   */
+  .ao-table th:last-child,   .ao-table td:last-child   { min-width: 140px; }  /* status   */
+
+  /* these were clamped to one line and lost their tails */
+  .ao-table td.ao-vendor,
+  .ao-table td.capitalize { white-space: normal; }
+  /* A name is worth a second line; an ellipsis in the one column people
+     scan by defeats the point of adding it. */
+  .ao-cust__name {
+    max-width: none;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.25;
+  }
+  .ao-cust__meta { white-space: normal; }
+}
+
+/* Last clipping offenders, measured rather than guessed:
+   COMMISSION (header), Lunch/Dinner (meal), Customized Packaging (type),
+   and the two longest status badges. */
+.admin-orders-page {
+  .ao-table { min-width: 1440px; }
+
+  .ao-table th:nth-child(4), .ao-table td:nth-child(4) { min-width: 150px; }  /* type       */
+  .ao-table th:nth-child(5), .ao-table td:nth-child(5) { min-width: 124px; }  /* meal       */
+  .ao-table th:nth-child(9), .ao-table td:nth-child(9) { min-width: 122px; }  /* commission */
+  .ao-table th:last-child,   .ao-table td:last-child   { min-width: 156px; }
+
+  /* "Lunch/Dinner" is one unbroken token, so wrapping alone cannot save it —
+     it needs either the width or a break opportunity. Both, to be safe. */
+  .ao-table td.ao-meal { white-space: normal; overflow-wrap: anywhere; }
+
+  /* headers wrap rather than truncate — they are two words at most */
+  .ao-table th { white-space: normal; }
+}

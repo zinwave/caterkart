@@ -1,35 +1,17 @@
 import React, { useState, useEffect } from "react";
-import { IconClose, IconGift, IconMapPin, IconShield, IconStar, IconUsers, IconUtensils } from "../../../../../components/icons/Icons";
+import { IconClose, IconGift, IconMapPin, IconShield, IconStar, IconUsers, IconUtensils, IconAlertTriangle } from "../../../../../components/icons/Icons";
 import { fetchCombos } from "../../../../services/combos";
+import { occasionFor } from "../../../../data/occasions";
 import { fetchPublicVendor } from "../../../../services/vendors";
 import { fetchReviews } from "../../../../services/reviews";
 import { carrierSavingPerBox, CO_BRAND_PRICE, BIODEGRADABLE_PRICE } from "../../../../services/pricing";
 import PackagingOptions from "../../../../components/packagingOptions";
-import tissueImg from "../../../../assets/tissue.png";
-import cutleryImg from "../../../../assets/cutlery.png";
-import bottleImg from "../../../../assets/bottle.png";
-import stageBox from "../../../../assets/figma/stage-box.jpg";
-import packBiodegradable from "../../../../assets/figma/pack-biodegradable.jpg";
-import packCustomized from "../../../../assets/figma/pack-customized.jpg";
-import packCarrier from "../../../../assets/figma/pack-carrier.jpg";
-import combo1 from "../../../../assets/figma/combo-1.jpg";
-import combo2 from "../../../../assets/figma/combo-2.jpg";
-import combo3 from "../../../../assets/figma/combo-3.jpg";
-import combo4 from "../../../../assets/figma/combo-4.jpg";
-import combo5 from "../../../../assets/figma/combo-5.jpg";
 import icEdit from "../../../../assets/figma/ic-edit.svg";
-import icCheckSelected from "../../../../assets/figma/ic-check-selected.svg";
-import icCheckCombo from "../../../../assets/figma/ic-check-combo.svg";
-import icCheck from "../../../../assets/figma/ic-check.svg";
 import icArrowRight from "../../../../assets/figma/ic-arrow-right.svg";
-import icCutlery from "../../../../assets/figma/ic-cutlery.svg";
-import icBowl from "../../../../assets/figma/ic-bowl.svg";
-import icChevronDown from "../../../../assets/figma/ic-chevron-down.svg";
+import icComboCheck from "../../../../assets/figma/ic-combo-check.svg";
+import icCaret from "../../../../assets/figma/ic-caret.svg";
+import icTickBox from "../../../../assets/figma/ic-tick-box.svg";
 import "./styles.scss";
-
-/** The frame's five combo photographs, used in order for combos the admin
- *  has not given an image of their own (Figma 1:2964 … 1:3071). */
-const COMBO_IMG = [combo1, combo2, combo3, combo4, combo5];
 
 // read-only or interactive star row
 const Stars = ({ value = 0, onPick }) => (
@@ -49,39 +31,101 @@ const Stars = ({ value = 0, onPick }) => (
   </span>
 );
 
-const itemSummary = (items = []) =>
-  items
-    .map((it) => (typeof it === "string" ? it : it.kind === "choice" ? (it.label || "Choice") : it.name))
-    .filter(Boolean)
-    .join(" · ");
+/**
+ * How many combo cards sit in a row right now — 2 from tablet up, 1 on
+ * phones.
+ *
+ * Two, not three: at three the left column gives each card about 215px, and
+ * the longer combo names ("South Indian Meals ( Mini )", "North Indian
+ * Non-Veg Thali") wrapped to a second line, so cards in the same row ended up
+ * different heights. Two leaves roughly 330px, which every name in the
+ * catalogue clears on one line.
+ *
+ * This is read in JS rather than left to CSS because the customise panel is
+ * placed per ROW (see the grid below), so the component has to know where the
+ * row boundaries fall. matchMedia rather than a resize listener: it fires only
+ * when a boundary is actually crossed.
+ */
+const BREAKPOINTS = ["(min-width: 1180px)", "(min-width: 1024px)", "(min-width: 640px)"];
+
+const useComboColumns = () => {
+  /*
+   * Not monotonic, and deliberately so. The order rail appears at 1024 but
+   * the page container does not reach its cap until 1180, so 1024–1179 is
+   * the narrowest the left column ever gets — about 440px, which is 208px a
+   * card and back to wrapping. That band drops to a single column; above and
+   * below it there is room for two.
+   */
+  const read = () => {
+    if (typeof window === "undefined" || !window.matchMedia) return 2;
+    const [wide, rail, tablet] = BREAKPOINTS.map((q) => window.matchMedia(q).matches);
+    if (wide) return 2;
+    if (rail) return 1;
+    return tablet ? 2 : 1;
+  };
+
+  const [cols, setCols] = useState(read);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const queries = BREAKPOINTS.map((q) => window.matchMedia(q));
+    const sync = () => setCols(read());
+    queries.forEach((q) => q.addEventListener("change", sync));
+    return () => queries.forEach((q) => q.removeEventListener("change", sync));
+  }, []);
+
+  return cols;
+};
+
+/**
+ * The statutory veg / non-veg mark: a filled dot inside a squared outline,
+ * green or brown-red. Drawn rather than imported so it inherits the card's
+ * size, and shown on EVERY card once a mixed order is being built — on a
+ * pure-veg order the whole list is veg, so a green mark on all six is noise.
+ */
+const DietMark = ({ veg }) => (
+  <span
+    title={veg ? "Vegetarian" : "Non-vegetarian"}
+    aria-label={veg ? "Vegetarian" : "Non-vegetarian"}
+    className={`grid size-[13px] shrink-0 place-items-center rounded-[2px] border ${
+      veg ? "border-ck-ocVeg" : "border-swiggy-red"
+    }`}
+  >
+    <span
+      aria-hidden="true"
+      className={`size-[6px] rounded-full ${veg ? "bg-ck-ocVeg" : "bg-swiggy-red"}`}
+    />
+  </span>
+);
 
 // =====================================================
-// CaterBox food selector — Figma 1:2796 ("your box").
+// CaterBox food selector — Figma 1:2796 ("your box"), with the rail's order
+// summary from 223:16434.
 //
 // Two columns: the configurator feed on the left (packaging, then combos with
 // the customise panel nested under whichever is selected) and a sticky dark
-// rail on the right carrying the box visual, the live bill and Checkout.
+// rail on the right carrying the order summary and Checkout.
 //
-// That rail is why this component grew: the frame moves four things into it
-// that used to live elsewhere on the page — the event recap chips and their
-// edit button (EventSummary), the meal-type badge, this component's own
-// header and preview, and the page's full-width Checkout bar. The page now
-// hands down `onCheckout` and `onEditPreset` and renders none of them itself
-// for the CaterBox path.
+// That rail is why this component grew: the frame moves three things into it
+// that used to live elsewhere on the page — the event recap and its edit
+// button (EventSummary), this component's own header, and the page's
+// full-width Checkout bar. The page now hands down `onCheckout` and
+// `onEditPreset` and renders none of them itself for the CaterBox path.
 //
-// Not a transcription in two places:
-//  1. THE STAGE IMAGE. The frame shows a photograph of a packed box. The real
-//     preview is generated from the chosen packaging (BoxLayoutIcon, or the
-//     co-brand / biodegradable / carrier renders), so that is kept.
-//  2. THE FLOATING TAG. The frame hard-codes "Ghee Masala Dosa + Chutney +
-//     Sambar" and "Eco-sealed"; both are derived here from the live selection
-//     and the chosen packaging.
+// The rail carries no photograph. It used to show a render of the chosen
+// packaging on a lit stage; 223:16434 replaces that with the itemised bill,
+// which is what the summary is for — the packaging section below already
+// shows each option full-size, and the stage pushed the total off a laptop
+// screen. Everything in the summary is derived from the live selection; the
+// frame's "Ghee Masala Dosa", "Standard (50 boxes)" and ₹5,850 are sample
+// data, not copy.
 // =====================================================
 
 const CaterBoxFoodSelector = ({
   menuItems = {},
   boxType = 3,
   mealSlot,
+  eventType,
   guests,
   dietConfig = {},
   initialReusableCarrier = false,
@@ -89,17 +133,60 @@ const CaterBoxFoodSelector = ({
   onSelectionChange,
   onCheckout,
   onEditPreset,
+  vendorOpen = false,
+  onVendorOpenChange,
+  onVendorResolved,
 }) => {
   const vegOnly = dietConfig.dietMode === "veg-only";
+  // What the order is FOR. It is chosen first on the configure screen and
+  // then never shown again, which made the recap read as a box spec rather
+  // than an event — so it leads the chips.
+  const occasion = occasionFor(eventType);
   const boxes = Number(guests) || 0;
   const count = Number(boxType) || 3;
+
+  /*
+   * The head counts each track bills against. The configure screen validates
+   * that the split totals the guest count before it lets anyone through, but
+   * the edit sheet can flip to mixed without one — so fall back to an even
+   * split rather than billing zero boxes.
+   */
+  const splitVeg = Number(dietConfig.vegGuests) || 0;
+  const splitNonVeg = Number(dietConfig.nonVegGuests) || 0;
+  // Both sides must be positive to count as a split. A mixed order whose
+  // non-veg side is zero is the common case straight after flipping the
+  // toggle — vegGuests is still the full head count — and taking it at face
+  // value would drop the non-veg track entirely, which looks like the
+  // feature is broken rather than un-filled.
+  const haveSplit = splitVeg > 0 && splitNonVeg > 0;
+  const vegCount = vegOnly ? boxes : haveSplit ? splitVeg : Math.ceil(boxes / 2);
+  const nonVegCount = vegOnly ? 0 : haveSplit ? splitNonVeg : Math.floor(boxes / 2);
+
+  const TRACKS = vegOnly
+    ? [{ key: "veg", veg: true, guests: boxes, title: null }]
+    : [
+        { key: "veg", veg: true, guests: vegCount, title: "Veg box" },
+        { key: "nonveg", veg: false, guests: nonVegCount, title: "Non-veg box" },
+      ];
 
   // ---- combos (fixed price) ----
   const [combos, setCombos] = useState([]);
   const [loaded, setLoaded] = useState(false);
-  const [selectedComboId, setSelectedComboId] = useState(null);
-  const [choices, setChoices] = useState({}); // { itemIndex: chosenOption }
-  const [picked, setPicked] = useState([]); // selected recommended add-on names
+  // Distinct from "none for this slot": a failed request must not be
+  // reported as an empty catalogue, which is what it looked like before.
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  /*
+   * Selection is per TRACK, not per order. A pure-veg order has one track
+   * covering every guest; a mixed order has two — a veg box for the veg
+   * guests and a non-veg box for the rest — each chosen, customised and
+   * billed separately against its own head count.
+   *
+   * { [trackKey]: { id, choices: {itemIndex: option}, picked: [addOnName] } }
+   */
+  const [sel, setSel] = useState({});
+  const patchTrack = (key, patch) =>
+    setSel((p) => ({ ...p, [key]: { id: null, choices: {}, picked: [], ...p[key], ...patch } }));
   // packaging choice — mutually exclusive: "" | "biodegradable" | "cobrand" | "carrier"
   // "plain" from the configure screen means the same thing as "" here.
   const [packaging, setPackaging] = useState(
@@ -112,26 +199,68 @@ const CaterBoxFoodSelector = ({
   const coBranded = packaging === "cobrand";       // customized (branded) sleeve, +₹/box
   const biodegradable = packaging === "biodegradable"; // compostable eco packaging, +₹/box
   const reusableCarrier = packaging === "carrier"; // returnable carriers (eco discount at checkout)
-  const [showVendor, setShowVendor] = useState(false);
+  // The dialog lives here (it is built from combo + vendor data this
+  // component already holds) but is opened from the breadcrumb bar, which the
+  // page owns — hence controlled from above rather than local state.
+  const showVendor = vendorOpen;
+  const setShowVendor = (next) => onVendorOpenChange?.(next);
   const [vendorInfo, setVendorInfo] = useState(null);
   const [reviewData, setReviewData] = useState({ summary: { average: 0, count: 0 }, reviews: [] });
 
   useEffect(() => {
     let active = true;
     setLoaded(false);
-    fetchCombos({ mealSlot, boxType: count })
+    setLoadError(false);
+    fetchCombos({
+      mealSlot,
+      boxType: count,
+      veg: vegOnly || undefined,
+      area: dietConfig.serviceArea || undefined,
+    })
       .then((d) => {
         if (!active) return;
-        const list = (Array.isArray(d) ? d : []).filter((c) => c.active !== false).slice(0, 6);
-        setCombos(list);
-        setSelectedComboId(list[0]?._id || null); // always start on a combo
+        // The cap is a guard against an unbounded admin list, not a curation
+        // rule. Six was set when a slot held five or six combos; a mixed
+        // Lunch/Dinner order now has thirteen, and silently dropping seven of
+        // them made half the catalogue unreachable. Twelve is four full rows
+        // of the 3-across grid.
+        setCombos((Array.isArray(d) ? d : []).filter((c) => c.active !== false));
+        // Start with every combo closed. Auto-opening the first one put a
+        // customise panel on screen before anyone had chosen anything, which
+        // read as a decision already made — and pushed the other combos below
+        // the fold, so the list looked shorter than it is.
+        setSel({});
       })
-      .catch(() => { if (active) { setCombos([]); setSelectedComboId(null); } })
+      .catch(() => { if (active) { setCombos([]); setSel({}); setLoadError(true); } })
       .finally(() => { if (active) setLoaded(true); });
     return () => { active = false; };
-  }, [mealSlot, count]);
+  }, [mealSlot, count, vegOnly, dietConfig.serviceArea, reloadKey]);
 
-  const selectedCombo = combos.find((c) => c._id === selectedComboId) || null;
+  const comboById = (id) => combos.find((c) => c._id === id) || null;
+  const trackCombo = (key) => comboById(sel[key]?.id);
+  // Every track has to be answered before the order is complete.
+  const chosenTracks = TRACKS.filter((t) => t.guests > 0);
+  const allChosen = chosenTracks.length > 0 && chosenTracks.every((t) => trackCombo(t.key));
+
+  /*
+   * The cap is a guard against an unbounded admin list, not a curation rule.
+   * It is applied PER TRACK: a mixed Lunch/Dinner order has six veg and seven
+   * non-veg boxes, and a single list-wide cap would have starved one side of
+   * the split depending on alphabetical order.
+   */
+  const combosFor = (track) =>
+    combos.filter((c) => (c.veg !== false) === track.veg).slice(0, 12);
+
+  // The combo grid, chunked into the rows it is actually drawn as, so the
+  // customise panel can be interjected beneath the row that holds the open
+  // card (Figma 143:3188).
+  const cols = useComboColumns();
+  const rowsFor = (track) => {
+    const list = combosFor(track);
+    const out = [];
+    for (let i = 0; i < list.length; i += cols) out.push(list.slice(i, i + cols));
+    return out;
+  };
 
   // valid options for a choice slot, as { name, price } (price = add-on over base).
   // Falls back to category-derived names (no add-on) for legacy combos.
@@ -150,20 +279,20 @@ const CaterBoxFoodSelector = ({
     return [];
   };
 
-  // add-on price for the currently chosen option in a choice slot
-  const optAddOn = (it, idx) => {
+  // add-on price for the chosen option in a choice slot, for one track
+  const optAddOn = (it, idx, choices) => {
     const opts = optionObjs(it);
-    const name = choices[idx] || opts[0]?.name;
+    const name = choices?.[idx] || opts[0]?.name;
     return Number(opts.find((o) => o.name === name)?.price) || 0;
   };
 
   // per-box price = base + chosen-option add-ons (the food in the box).
   // Recommended add-ons and co-branded packaging are billed as SEPARATE line
   // items (see the emit below), so they are NOT clubbed into this price.
-  const unitPrice = (combo) => {
+  const unitPrice = (combo, choices) => {
     const base = Number(combo.price) || 0;
     const choiceAdd = (combo.items || []).reduce(
-      (sum, it, idx) => sum + (it && it.kind === "choice" ? optAddOn(it, idx) : 0),
+      (sum, it, idx) => sum + (it && it.kind === "choice" ? optAddOn(it, idx, choices) : 0),
       0
     );
     return base + choiceAdd;
@@ -171,67 +300,126 @@ const CaterBoxFoodSelector = ({
 
   // The selected add-ons (recommended add-ons + co-branded packaging), each with
   // a per-box price. Billed separately from the combo.
-  const selectedAddOns = (combo) => {
-    const list = (combo.addOns || []).filter((a) => picked.includes(a.name)).map((a) => ({ name: a.name, price: Number(a.price) || 0 }));
-    if (coBranded) list.push({ name: "Customized packaging", price: CO_BRAND_PRICE });
-    if (biodegradable) list.push({ name: "Biodegradable packaging", price: BIODEGRADABLE_PRICE });
-    return list.filter((a) => a.price > 0);
-  };
+  const selectedAddOns = (combo, picked = []) =>
+    (combo.addOns || [])
+      .filter((a) => picked.includes(a.name))
+      .map((a) => ({ name: a.name, price: Number(a.price) || 0 }))
+      .filter((a) => a.price > 0);
+
+  /*
+   * Packaging is one choice for the whole order, not per box, so its
+   * surcharge is billed once against every guest rather than added to each
+   * track — otherwise a mixed order would be charged for it twice.
+   */
+  const packagingAddOns = [
+    coBranded && { name: "Customized packaging", price: CO_BRAND_PRICE },
+    biodegradable && { name: "Biodegradable packaging", price: BIODEGRADABLE_PRICE },
+  ].filter(Boolean);
 
   // No automatic bulk discount — any discount is negotiated by the team during
   // quote generation. Box bill is simply price per box × number of boxes.
-  const bill = (combo) => {
-    const unit = unitPrice(combo);
-    const subtotal = unit * boxes;
-    return { unit, subtotal, total: subtotal };
+  /** One track's bill: its box, its add-ons, its own head count. */
+  const billTrack = (track) => {
+    const combo = trackCombo(track.key);
+    if (!combo) return null;
+    const t = sel[track.key] || {};
+    const unit = unitPrice(combo, t.choices);
+    const addOns = selectedAddOns(combo, t.picked);
+    const qty = track.guests || 0;
+    return {
+      track,
+      combo,
+      choices: t.choices || {},
+      unit,
+      qty,
+      addOns,
+      subtotal: unit * qty,
+      addOnsSubtotal: addOns.reduce((n, a) => n + a.price * qty, 0),
+    };
   };
 
-  // default each choice slot to its first option when a combo is selected
+  // Default each choice slot to its first option the moment a track's combo
+  // is chosen, so an untouched customise panel still prices correctly.
+  const selectedIds = TRACKS.map((t) => sel[t.key]?.id || "").join("|");
   useEffect(() => {
-    setPicked([]);
-    if (!selectedCombo) { setChoices({}); return; }
-    const init = {};
-    (selectedCombo.items || []).forEach((it, idx) => {
-      if (it && it.kind === "choice") init[idx] = optionObjs(it)[0]?.name || "";
+    setSel((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const t of TRACKS) {
+        const cur = next[t.key];
+        if (!cur?.id) continue;
+        const combo = comboById(cur.id);
+        if (!combo || Object.keys(cur.choices || {}).length) continue;
+        const init = {};
+        (combo.items || []).forEach((it, idx) => {
+          if (it && it.kind === "choice") init[idx] = optionObjs(it)[0]?.name || "";
+        });
+        next[t.key] = { ...cur, choices: init };
+        changed = true;
+      }
+      return changed ? next : prev;
     });
-    setChoices(init);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedComboId]);
+  }, [selectedIds, combos]);
 
-  // emit the selection
+  const bills = TRACKS.map(billTrack).filter(Boolean);
+
+  // emit the selection — one combo line per track, plus its add-ons
   useEffect(() => {
-    const combo = combos.find((c) => c._id === selectedComboId);
-    if (!combo) { onSelectionChange?.({ Items: [] }); return; }
-    const b = bill(combo);
-    const resolved = (combo.items || []).map((it, idx) =>
-      it && it.kind === "choice" ? (choices[idx] || optionObjs(it)[0]?.name || it.label) : (it.name || it)
-    ).filter(Boolean);
-    const chosenAddOns = selectedAddOns(combo);
-    // The combo box (food only). Carries the packaging flags for downstream
-    // label / event-type logic; its price excludes add-ons.
-    const items = [{
-      id: `combo-${combo._id}`,
-      name: combo.name,
-      isCombo: true,
-      vendor: combo.vendor || "",
-      comboItems: resolved,
-      comboCommon: combo.commonItems || [],
-      comboAddOns: chosenAddOns,
-      coBranded,
-      biodegradable,
-      reusableCarrier,
-      quantity: boxes,
-      pricePerItem: b.unit,
-      price: b.subtotal,
-      bulkDiscountPct: 0,
-    }];
-    // Each selected add-on as its own bill line: per-box price × number of boxes.
-    chosenAddOns.forEach((a, i) => {
+    if (!bills.length) { onSelectionChange?.({ Items: [] }); return; }
+    const items = [];
+    for (const b of bills) {
+      const resolved = (b.combo.items || [])
+        .map((it, idx) =>
+          it && it.kind === "choice"
+            ? b.choices[idx] || optionObjs(it)[0]?.name || it.label
+            : it.name || it,
+        )
+        .filter(Boolean);
+      // The combo box (food only). Carries the packaging flags for downstream
+      // label / event-type logic; its price excludes add-ons.
       items.push({
-        id: `addon-${combo._id}-${i}`,
+        id: `combo-${b.track.key}-${b.combo._id}`,
+        name: vegOnly ? b.combo.name : `${b.track.title} — ${b.combo.name}`,
+        isCombo: true,
+        veg: b.track.veg,
+        dietTrack: b.track.key,
+        vendor: b.combo.vendor || "",
+        comboItems: resolved,
+        comboCommon: b.combo.commonItems || [],
+        comboAddOns: b.addOns,
+        coBranded,
+        biodegradable,
+        reusableCarrier,
+        quantity: b.qty,
+        pricePerItem: b.unit,
+        price: b.subtotal,
+        bulkDiscountPct: 0,
+      });
+      // Each selected add-on as its own bill line: per-box price × that
+      // track's boxes.
+      b.addOns.forEach((a, i) => {
+        items.push({
+          id: `addon-${b.track.key}-${b.combo._id}-${i}`,
+          name: vegOnly ? a.name : `${a.name} (${b.track.title.toLowerCase()})`,
+          isAddOn: true,
+          dietTrack: b.track.key,
+          vendor: b.combo.vendor || "",
+          quantity: b.qty,
+          pricePerItem: a.price,
+          price: a.price * b.qty,
+          bulkDiscountPct: 0,
+        });
+      });
+    }
+    // Packaging is one choice for the order, so it bills once across all
+    // guests rather than once per track.
+    packagingAddOns.forEach((a, i) => {
+      items.push({
+        id: `addon-packaging-${i}`,
         name: a.name,
         isAddOn: true,
-        vendor: combo.vendor || "",
+        vendor: bills[0].combo.vendor || "",
         quantity: boxes,
         pricePerItem: a.price,
         price: a.price * boxes,
@@ -240,12 +428,17 @@ const CaterBoxFoodSelector = ({
     });
     onSelectionChange?.({ Items: items });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedComboId, choices, picked, packaging, combos, boxes]);
+  }, [JSON.stringify(sel), packaging, combos, boxes, vegCount, nonVegCount]);
 
-  const pickCombo = (id) => setSelectedComboId(id);
+  /** Choosing a combo for one track; clicking the open one closes it. */
+  const pickCombo = (trackKey, id) =>
+    setSel((p) => {
+      const open = p[trackKey]?.id === id;
+      return { ...p, [trackKey]: { id: open ? null : id, choices: {}, picked: [] } };
+    });
 
   // load the fulfilling vendor's public profile (FSSAI, areas, kitchen media)
-  const fulfilVendorName = selectedCombo?.vendor || "";
+  const fulfilVendorName = bills[0]?.combo?.vendor || "";
   useEffect(() => {
     if (!fulfilVendorName) { setVendorInfo(null); return; }
     let active = true;
@@ -267,240 +460,343 @@ const CaterBoxFoodSelector = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showVendor, fulfilVendorName]);
 
-  // what comes with the selected combo — drives the little preview add-on icons
-  const includedText = [
-    ...((selectedCombo?.commonItems) || []),
-    ...((selectedCombo?.addOns) || []).filter((a) => picked.includes(a.name)).map((a) => a.name),
-  ].join(" ").toLowerCase();
-  const hasTissue = /tissue/.test(includedText);
-  const hasCutlery = /cutlery|spoon|fork/.test(includedText);
-  const hasWater = /water|bottle/.test(includedText);
-
   // the vendor fulfilling this box for the customer's area
-  const fulfilVendor = selectedCombo?.vendor || combos.find((c) => c.vendor)?.vendor || "";
+  const fulfilVendor = bills[0]?.combo?.vendor || combos.find((c) => c.vendor)?.vendor || "";
 
-  // The live contents line on the stage tag — the resolved choice names, so it
-  // changes as the customer picks.
-  const liveContents = selectedCombo
-    ? (selectedCombo.items || [])
-        .map((it, idx) =>
-          it && it.kind === "choice"
-            ? (choices[idx] || optionObjs(it)[0]?.name || it.label)
-            : (it.name || it),
-        )
-        .filter(Boolean)
-        .join(" + ")
-    : "";
-  const packagingTag = reusableCarrier
-    ? "Returnable"
+  useEffect(() => {
+    onVendorResolved?.(fulfilVendor);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fulfilVendor]);
+
+  /*
+   * The summary's one-line recap, in place of the chip row the rail used to
+   * carry: the same facts, but set as a subtitle under the heading the way
+   * the design has it. Parts that aren't chosen yet simply drop out.
+   */
+  const recapLine = [
+    occasion?.label,
+    mealSlot,
+    count ? `${count}-item box` : null,
+    boxes ? `${boxes} ${boxes === 1 ? "guest" : "guests"}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  /**
+   * "Dosa Combo · Ghee Masala Dosa" — the box, then whatever was chosen in it.
+   *
+   * A box with two choice slots can legitimately have the same dish in both.
+   * Repeating the name reads like a rendering fault, so equal picks collapse
+   * to "Veg Curry × 2" — the second portion is still stated, just once.
+   */
+  const comboLine = (bl) => {
+    const picked = (bl.combo.items || [])
+      .map((it, idx) =>
+        it && it.kind === "choice" ? bl.choices[idx] || optionObjs(it)[0]?.name || "" : "",
+      )
+      .filter(Boolean);
+    const counts = new Map();
+    picked.forEach((n) => counts.set(n, (counts.get(n) || 0) + 1));
+    const parts = [...counts].map(([n, c]) => (c > 1 ? `${n} × ${c}` : n));
+    return [bl.combo.name, ...parts].join(" · ");
+  };
+
+  const packagingName = reusableCarrier
+    ? "Reusable carriers"
     : biodegradable
-      ? "Compostable"
+      ? "Biodegradable"
       : coBranded
-        ? "Branded sleeve"
-        : "Eco-sealed";
+        ? "Customized"
+        : "Standard";
 
-  const b = selectedCombo ? bill(selectedCombo) : null;
-  const addOns = selectedCombo ? selectedAddOns(selectedCombo) : [];
-  const addOnsSubtotal = addOns.reduce((s, a) => s + a.price * (boxes || 0), 0);
+  const packagingSubtotal = packagingAddOns.reduce((n, a) => n + a.price * (boxes || 0), 0);
   const carrierOff = reusableCarrier ? carrierSavingPerBox(count) : 0;
   const carrierSaving = carrierOff * (boxes || 0);
-  const netTotal = b ? Math.max(0, b.subtotal + addOnsSubtotal - carrierSaving) : 0;
+  const grossTotal = bills.reduce((n, b) => n + b.subtotal + b.addOnsSubtotal, 0);
+  const netTotal = bills.length
+    ? Math.max(0, grossTotal + packagingSubtotal - carrierSaving)
+    : 0;
 
   return (
     <section aria-label="Choose your box">
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_453px]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_480px]">
         {/* ── Configurator feed ───────────────────────────────── */}
-        <div className="min-w-0 space-y-8 lg:space-y-10">
-          {combos.length > 0 && (
-            <PackagingOptions
-              value={packaging || "plain"}
-              onChange={(v) => setPackaging(v === "plain" ? "" : v)}
-              boxType={count}
-              label="Packaging"
-            />
-          )}
-
+        <div className="flex min-w-0 flex-col gap-8 lg:gap-10">
           {combos.length > 0 ? (
-            <div>
-              <span className="flex items-center gap-1 pb-4 text-[18px] font-bold uppercase leading-6 tracking-[0.9px] text-ck-signInk">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-ck-planOrange" />
-                Pick a combo, then customise it
-              </span>
-
-              <div className="space-y-4">
-                {combos.map((c, i) => {
-                  const on = selectedComboId === c._id;
-                  const fromPrice = (c.items || []).some(
-                    (it) => it && it.kind === "choice" && optionObjs(it).some((o) => o.price > 0),
-                  );
-                  return (
-                    <div key={c._id}>
-                      <button
-                        type="button"
-                        onClick={() => pickCombo(c._id)}
-                        aria-pressed={on}
-                        className={`flex w-full items-center gap-4 rounded-2xl p-4 text-left transition ${
-                          on
-                            ? "bg-ck-dlgTile shadow-[0_0_0_2px_#f97f1a,0_1px_2px_rgba(0,0,0,0.05)]"
-                            : "bg-white shadow-[0_1px_1px_rgba(0,0,0,0.05)] hover:bg-ck-dlgInfo"
-                        }`}
-                      >
-                        <span className="grid h-[72px] w-[72px] shrink-0 place-items-center overflow-hidden rounded-[48px] bg-ck-cbTile">
-                          <img
-                            className="h-full w-full object-cover"
-                            src={c.image || COMBO_IMG[i % COMBO_IMG.length]}
-                            alt=""
-                            loading="lazy"
-                          />
+            <>
+              {/* ── Section 1: combos ── */}
+              {/*
+                One block per diet track. A pure-veg order renders a single
+                unlabelled block over every guest; a mixed order renders two,
+                each with its own head count, its own filtered grid and its
+                own customise panel, so the veg and non-veg boxes are chosen
+                and priced independently.
+              */}
+              {TRACKS.filter((t) => t.guests > 0).map((track) => {
+                const rows = rowsFor(track);
+                const t = sel[track.key] || {};
+                const openCombo = trackCombo(track.key);
+                return (
+                  <div key={track.key} className="flex flex-col gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-xs font-bold uppercase leading-4 tracking-[0.6px] text-neutral-800">
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-ck-cbPick" />
+                        {track.title
+                          ? `${track.title} — pick one`
+                          : "Pick a combo, then customise it"}
+                      </span>
+                      {!vegOnly && (
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${
+                            track.veg
+                              ? "bg-emerald-50 text-ck-ocVeg"
+                              : "bg-rose-50 text-swiggy-red"
+                          }`}
+                        >
+                          <DietMark veg={track.veg} />
+                          For {track.guests} {track.guests === 1 ? "guest" : "guests"}
                         </span>
-
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-2">
-                            <span className="truncate text-base font-bold tracking-[-0.08px] text-ck-signInk">
-                              {c.name}
-                            </span>
-                            {on && (
-                              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ck-planOrange">
-                                <img src={icCheckCombo} alt="" className="h-[7px] w-[9.5px]" />
-                              </span>
-                            )}
-                          </span>
-                          <span className="block truncate text-[13px] leading-[18px] text-ck-body">
-                            {on ? `Select your ${(c.items || []).find((it) => it && it.kind === "choice")?.label?.toLowerCase() || "option"} · ${itemSummary((c.items || []).filter((it) => !it || it.kind !== "choice"))}` : itemSummary(c.items)}
-                          </span>
-                        </span>
-
-                        <span className="shrink-0 whitespace-nowrap text-[17px] font-bold text-ck-planOrange">
-                          {fromPrice ? <span className="font-bold">from </span> : null}
-                          ₹{Number(c.price || 0)}
-                          <small className="text-[13px] font-semibold text-ck-planOrange/80">/box</small>
-                        </span>
-                      </button>
-
-                      {/* Customise panel — nested directly under its combo */}
-                      {on && (
-                        <div className="px-2 pt-[23px]">
-                          <div className="flex flex-col gap-4 rounded-[20px] bg-ck-dlgTile p-4 shadow-[0_1px_1px_rgba(0,0,0,0.05)]">
-                            <div className="flex items-center justify-between border-b border-[rgba(151,72,0,0.1)] pb-1.5">
-                              <span className="text-xs font-bold uppercase tracking-[0.6px] text-ck-cbRust">
-                                Customise your {count}-item box
-                              </span>
-                              <span className="text-[11px] font-bold tracking-[0.44px] text-ck-body">
-                                Step 2 of 2
-                              </span>
-                            </div>
-
-                            {(c.items || []).map((it, idx) =>
-                              it && it.kind === "choice" ? (
-                                <div
-                                  key={idx}
-                                  className="flex h-14 items-center gap-2 rounded-[48px] bg-white px-4"
-                                >
-                                  <img src={icCutlery} alt="" className="h-[15px] w-[15px] shrink-0" />
-                                  <span className="flex-1 truncate text-sm font-medium text-ck-signInk">
-                                    {it.label || `Item ${idx + 1}`}:
-                                  </span>
-                                  <span className="relative shrink-0">
-                                    <select
-                                      value={choices[idx] || ""}
-                                      onChange={(e) =>
-                                        setChoices((p) => ({ ...p, [idx]: e.target.value }))
-                                      }
-                                      className="appearance-none rounded-[32px] bg-ck-planWell py-2 pl-4 pr-8 text-base font-semibold tracking-[-0.08px] text-ck-signInk outline-none focus:ring-2 focus:ring-ck-planOrange/30"
-                                    >
-                                      {optionObjs(it).map((o) => (
-                                        <option key={o.name} value={o.name}>
-                                          {o.name}
-                                          {o.price > 0 ? ` (+₹${o.price})` : ""}
-                                        </option>
-                                      ))}
-                                    </select>
-                                    <img
-                                      src={icChevronDown}
-                                      alt=""
-                                      className="pointer-events-none absolute right-3 top-1/2 h-[5.5px] w-[9px] -translate-y-1/2"
-                                    />
-                                  </span>
-                                </div>
-                              ) : (
-                                <div
-                                  key={idx}
-                                  className="flex h-14 items-center justify-between rounded-[48px] bg-white px-4"
-                                >
-                                  <span className="flex items-center gap-2">
-                                    <img src={icBowl} alt="" className="h-[17px] w-[17px] shrink-0" />
-                                    <span className="text-sm font-medium text-ck-signInk">
-                                      {it.name || it}
-                                    </span>
-                                  </span>
-                                  <span className="rounded-full bg-ck-dlgWin px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.44px] text-ck-cbGreen">
-                                    Included
-                                  </span>
-                                </div>
-                              ),
-                            )}
-
-                            {(c.commonItems || []).length > 0 && (
-                              <div className="flex flex-wrap items-center gap-1 px-2">
-                                <span className="text-[11px] font-bold uppercase tracking-[0.55px] text-ck-dlgHint">
-                                  Also included:
-                                </span>
-                                <span className="text-[13px] font-medium text-ck-signInk">
-                                  {c.commonItems.join(" · ")}
-                                </span>
-                              </div>
-                            )}
-
-                            {(c.addOns || []).length > 0 && (
-                              <div className="flex flex-col gap-1 pt-1">
-                                <span className="text-[11px] font-bold uppercase tracking-[0.55px] text-ck-dlgHint">
-                                  Add extras
-                                </span>
-                                {c.addOns.map((a) => {
-                                  const addOn = picked.includes(a.name);
-                                  return (
-                                    <label
-                                      key={a.name}
-                                      className="flex h-14 cursor-pointer items-center justify-between rounded-[48px] bg-white px-4"
-                                    >
-                                      <span className="flex items-center gap-2">
-                                        <input
-                                          type="checkbox"
-                                          className="sr-only"
-                                          checked={addOn}
-                                          onChange={() =>
-                                            setPicked((p) =>
-                                              addOn ? p.filter((n) => n !== a.name) : [...p, a.name],
-                                            )
-                                          }
-                                        />
-                                        <span
-                                          className={`grid h-6 w-6 place-items-center rounded-md text-[10px] text-white transition ${
-                                            addOn ? "bg-ck-planOrange" : "border-2 border-ck-cbMute"
-                                          }`}
-                                          aria-hidden="true"
-                                        >
-                                          {addOn && <img src={icCheck} alt="" className="h-[8px] w-[11px]" />}
-                                        </span>
-                                        <span className="text-sm font-medium text-ck-signInk">
-                                          {a.name}
-                                        </span>
-                                      </span>
-                                      <span className="text-base font-bold tracking-[-0.08px] text-ck-planOrange">
-                                        +₹{Number(a.price) || 0}
-                                      </span>
-                                    </label>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        </div>
                       )}
                     </div>
-                  );
-                })}
-              </div>
+
+                    {rows.length === 0 && (
+                      <p className="rounded-2xl border border-dashed border-stone-200 bg-white/60 px-4 py-6 text-center text-[13px] text-neutral-500">
+                        No {track.veg ? "vegetarian" : "non-vegetarian"} {count}-item
+                        boxes for {mealSlot || "this meal"} yet.
+                      </p>
+                    )}
+
+                    {/*
+                      The grid runs row by row rather than as one flat grid,
+                      because the customise panel has to land *under the row
+                      that holds the selected card* — spanning the full width,
+                      with its little arrow pointing up at that card. A flat
+                      grid with a col-span-full child would only place it
+                      correctly if the child's source index were a multiple of
+                      the column count, which changes at every breakpoint;
+                      chunking by the live column count keeps it right.
+                    */}
+                    {rows.map((row, r) => {
+                      const selIdx = row.findIndex((c) => c._id === t.id);
+                      return (
+                        <div key={r} className="flex flex-col gap-4">
+                          <div
+                            className="grid gap-4"
+                            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+                          >
+                            {row.map((c) => {
+                              const on = t.id === c._id;
+                              const slots = (c.items || []).filter((it) => it && it.kind === "choice");
+                              const deltas = slots.map((it) =>
+                                optionObjs(it).map((o) => Number(o.price) || 0),
+                              );
+                              const fromPrice = deltas.some((ds) => ds.some((d) => d !== 0));
+                              const minPrice =
+                                Number(c.price || 0) +
+                                deltas.reduce((n, ds) => n + (ds.length ? Math.min(...ds) : 0), 0);
+                              return (
+                                <button
+                                  key={c._id}
+                                  type="button"
+                                  onClick={() => pickCombo(track.key, c._id)}
+                                  aria-pressed={on}
+                                  className={`flex min-h-[80px] flex-col items-start justify-between rounded-2xl border p-[17px] text-left transition ${
+                                    on
+                                      ? "border-ck-cbPick bg-ck-cbCardOn shadow-[0_0_0_2px_rgba(255,107,0,0.1),0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]"
+                                      : "border-stone-200/80 bg-white shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)] hover:border-orange-200"
+                                  }`}
+                                >
+                                  <span className="flex w-full flex-col gap-0.5">
+                                    <span className="flex items-center gap-1.5">
+                                      {!vegOnly && <DietMark veg={c.veg !== false} />}
+                                      <span className="text-[15px] font-bold leading-[20.63px] text-neutral-900">
+                                        {c.name}
+                                      </span>
+                                      {on && <img src={icComboCheck} alt="" className="h-4 w-4 shrink-0" />}
+                                    </span>
+                                  </span>
+
+                                  <span className="flex items-baseline gap-1 pt-1.5">
+                                    {fromPrice && (
+                                      <span className="text-xs font-semibold leading-4 text-ck-cbPick">
+                                        from
+                                      </span>
+                                    )}
+                                    <span className="text-sm font-bold leading-5 tracking-[-0.35px] text-ck-cbPick">
+                                      ₹{Math.max(0, minPrice)}
+                                    </span>
+                                    <span className="text-xs font-medium leading-4 tracking-[-0.35px] text-neutral-400">
+                                      /box
+                                    </span>
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {/* Customise panel — full width, directly beneath its row */}
+                          {selIdx >= 0 && openCombo && (
+                            <div className="relative rounded-2xl border border-orange-300 bg-ck-cbPanel p-[21px] drop-shadow-[0_1px_1px_rgba(0,0,0,0.05)]">
+                              <span
+                                aria-hidden="true"
+                                className="absolute -top-[7px] block h-[14px] w-[14px] -translate-x-1/2 rotate-45 border-l border-t border-orange-300 bg-ck-cbPanel"
+                                style={{ left: `${((selIdx + 0.5) / cols) * 100}%` }}
+                              />
+
+                              <div className="flex items-center justify-between border-b border-orange-200/70 pb-[15px]">
+                                <span className="text-[11px] font-bold uppercase leading-[16.5px] tracking-[0.55px] text-ck-cbPanelEye">
+                                  Customise your {count}-item {vegOnly ? "box" : track.title.toLowerCase()}
+                                </span>
+                                <span className="text-[11px] font-medium leading-[16.5px] text-stone-500">
+                                  Step 2 of 2
+                                </span>
+                              </div>
+
+                              <div className="flex flex-col gap-2.5 pt-3">
+                                {(openCombo.items || []).map((it, idx) =>
+                                  it && it.kind === "choice" ? (
+                                    <div
+                                      key={idx}
+                                      className="flex items-center justify-between gap-3 rounded-xl border border-stone-200/80 bg-white px-[15px] py-[11px]"
+                                    >
+                                      <span className="min-w-0 truncate text-xs font-semibold leading-4 text-neutral-700">
+                                        {it.label || `Item ${idx + 1}`}:
+                                      </span>
+                                      <span className="relative shrink-0">
+                                        <select
+                                          value={t.choices?.[idx] || ""}
+                                          onChange={(e) =>
+                                            patchTrack(track.key, {
+                                              choices: { ...(t.choices || {}), [idx]: e.target.value },
+                                            })
+                                          }
+                                          className="w-full appearance-none rounded-lg border border-stone-200 bg-stone-50 py-[7px] pl-[13px] pr-[29px] text-xs font-medium leading-4 text-neutral-900 outline-none focus:border-orange-300 focus:ring-2 focus:ring-ck-cbPick/20"
+                                        >
+                                          {optionObjs(it).map((o) => (
+                                            <option key={o.name} value={o.name}>
+                                              {o.name}
+                                              {o.price > 0 ? ` (+₹${o.price})` : ""}
+                                            </option>
+                                          ))}
+                                        </select>
+                                        <img
+                                          src={icCaret}
+                                          alt=""
+                                          className="pointer-events-none absolute right-[7.5px] top-1/2 h-[14px] w-[14px] -translate-y-1/2"
+                                        />
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <div
+                                      key={idx}
+                                      className="flex items-center justify-between gap-3 rounded-xl border border-stone-200/80 bg-white px-[15px] py-[11px]"
+                                    >
+                                      <span className="min-w-0 truncate text-xs font-semibold leading-4 text-neutral-700">
+                                        {it.name || it}
+                                      </span>
+                                      <span className="shrink-0 rounded border border-emerald-200 bg-emerald-50 px-[9px] py-[3px] text-[10px] font-bold uppercase leading-[15px] tracking-[0.25px] text-emerald-700">
+                                        Included
+                                      </span>
+                                    </div>
+                                  ),
+                                )}
+                              </div>
+
+                              {((openCombo.commonItems || []).length > 0 ||
+                                (openCombo.addOns || []).length > 0) && (
+                                <div className="mt-3 flex flex-col gap-2 border-t border-orange-200/60 pt-[17px]">
+                                  {(openCombo.commonItems || []).length > 0 && (
+                                    <p className="flex flex-wrap items-center gap-1">
+                                      <span className="text-[10px] font-bold uppercase leading-[15px] text-neutral-400">
+                                        Also included:
+                                      </span>
+                                      <span className="text-[11px] font-medium leading-[16.5px] text-neutral-500">
+                                        {openCombo.commonItems.join(" · ")}
+                                      </span>
+                                    </p>
+                                  )}
+
+                                  {(openCombo.addOns || []).length > 0 && (
+                                    <div className="flex flex-col gap-1.5 pt-2">
+                                      <span className="text-[10px] font-bold uppercase leading-[15px] tracking-[0.5px] text-neutral-500">
+                                        Add extras
+                                      </span>
+                                      {openCombo.addOns.map((a) => {
+                                        const addOn = (t.picked || []).includes(a.name);
+                                        return (
+                                          <label
+                                            key={a.name}
+                                            className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white py-2.5 pl-[14px] pr-[15px]"
+                                          >
+                                            <span className="flex min-w-0 items-center gap-[9px]">
+                                              <input
+                                                type="checkbox"
+                                                className="sr-only"
+                                                checked={addOn}
+                                                onChange={() =>
+                                                  patchTrack(track.key, {
+                                                    picked: addOn
+                                                      ? (t.picked || []).filter((n) => n !== a.name)
+                                                      : [...(t.picked || []), a.name],
+                                                  })
+                                                }
+                                              />
+                                              <span
+                                                aria-hidden="true"
+                                                className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded transition ${
+                                                  addOn ? "bg-ck-cbPick" : "border-2 border-stone-300 bg-white"
+                                                }`}
+                                              >
+                                                {addOn && <img src={icTickBox} alt="" className="h-4 w-4" />}
+                                              </span>
+                                              <span className="truncate text-xs font-semibold leading-4 text-neutral-800">
+                                                {a.name}
+                                              </span>
+                                            </span>
+                                            <span className="shrink-0 text-xs font-bold leading-4 text-ck-cbPick">
+                                              +₹{Number(a.price) || 0}
+                                            </span>
+                                          </label>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+              {/* ── Section 2: packaging ── */}
+              <PackagingOptions
+                className="pt-2"
+                value={packaging || "plain"}
+                onChange={(v) => setPackaging(v === "plain" ? "" : v)}
+                boxType={count}
+                label="Packaging"
+              />
+            </>
+          ) : loaded && loadError ? (
+            // A dead end with no explanation is worse than an error: the
+            // customer cannot tell whether we have no menu or their
+            // connection dropped, and there was nothing to act on.
+            <div className="cbEmpty" role="alert">
+              <span className="cbEmpty__icon" aria-hidden="true"><IconAlertTriangle /></span>
+              <div className="cbEmpty__title">Couldn&rsquo;t load the menu</div>
+              <p className="cbEmpty__text">
+                Something went wrong fetching our combos. Check your connection and try again.
+              </p>
+              <button
+                type="button"
+                onClick={() => setReloadKey((n) => n + 1)}
+                className="mt-3 rounded-full bg-ck-orange px-5 py-2 text-[14px] font-bold text-white transition hover:brightness-105"
+              >
+                Try again
+              </button>
             </div>
           ) : loaded ? (
             <div className="cbEmpty" role="alert">
@@ -515,169 +811,112 @@ const CaterBoxFoodSelector = ({
             <div className="cbEmpty cbEmpty--loading">Loading combos…</div>
           )}
         </div>
-
-        {/* ── Sticky dark rail: box visual + live bill + checkout ── */}
+        {/* ── Sticky dark rail: the order summary (Figma 223:16434) ── */}
+        {/*
+          No box photograph here. The stage used to carry a render of the
+          chosen packaging, but the summary's job is to state what is being
+          bought and what it costs; the picture pushed the figures below the
+          fold on a laptop and repeated what the packaging section already
+          shows full-size.
+        */}
         <aside className="lg:sticky lg:top-24">
-          <div className="relative overflow-hidden rounded-[28px] bg-ck-planInk p-7 shadow-[0_20px_48px_-8px_rgba(58,47,42,0.25)]">
+          <div className="relative overflow-hidden rounded-[28px] bg-ck-planInk p-6 shadow-[0_20px_48px_-8px_rgba(58,47,42,0.25)]">
             <div
               aria-hidden
-              className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-ck-planOrange/10 blur-[64px]"
+              className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-ck-planOrange/10 blur-[64px]"
             />
 
-            {/* Recap chips + edit */}
-            <div className="relative flex items-center justify-between border-b border-[rgba(233,225,221,0.1)] pb-4">
-              <div className="flex flex-wrap items-center gap-1">
-                {mealSlot && (
-                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-[0.3px] text-ck-cbPaper">
-                    {mealSlot}
-                  </span>
+            <div className="relative flex flex-col gap-4">
+              {/* Heading */}
+              <div className="flex items-start justify-between gap-3 border-b border-ck-osLine pb-[13px]">
+                <div className="min-w-0">
+                  <h2 className="text-[20px] font-bold leading-[26px] tracking-[-0.2px] text-ck-osInk">
+                    Order summary
+                  </h2>
+                  <p className="text-[13px] leading-[18px] text-ck-osMute">{recapLine}</p>
+                </div>
+                {onEditPreset && (
+                  <button
+                    type="button"
+                    onClick={onEditPreset}
+                    aria-label="Edit box preset"
+                    className="grid size-[42px] shrink-0 place-items-center rounded-full bg-white/15 text-ck-osInk transition hover:bg-white/25"
+                  >
+                    <img src={icEdit} alt="" className="size-3" />
+                  </button>
                 )}
-                <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-[0.3px] text-ck-cbPaper">
-                  {count}-Item Box
-                </span>
               </div>
-              {onEditPreset && (
-                <button
-                  type="button"
-                  onClick={onEditPreset}
-                  aria-label="Edit box preset"
-                  className="grid h-8 w-8 place-items-center rounded-full bg-white/15 text-ck-cbPaper transition hover:bg-white/25"
-                >
-                  <img src={icEdit} alt="" className="h-3 w-3" />
-                </button>
+
+              {bills.length === 0 ? (
+                <p className="text-[13px] leading-[18px] text-ck-osMute">
+                  Pick a combo and your boxes will be itemised here.
+                </p>
+              ) : (
+                <>
+                  {/* One group per diet track, each itemised and sub-ruled. */}
+                  {bills.map((bl) => (
+                    <div
+                      key={bl.track.key}
+                      className="flex flex-col gap-1 border-b border-ck-osLine pb-[13px]"
+                    >
+                      <span className="flex items-center gap-1 text-[11px] font-semibold uppercase leading-[15px] tracking-[0.3px] text-ck-osMute">
+                        <SummaryMark veg={bl.track.veg} />
+                        {bl.track.veg ? "Veg" : "Non-veg"}
+                      </span>
+                      <p className="text-[13px] leading-[18px] text-ck-osInk">{comboLine(bl)}</p>
+                      <SummaryRow
+                        label={`${bl.qty} ${bl.qty === 1 ? "box" : "boxes"} (₹${bl.unit} × ${bl.qty})`}
+                        value={`₹${bl.subtotal.toLocaleString("en-IN")}`}
+                      />
+                      {bl.addOns.map((a) => (
+                        <SummaryRow
+                          key={a.name}
+                          label={`+ ${a.name} (₹${a.price} × ${bl.qty})`}
+                          value={`₹${(a.price * bl.qty).toLocaleString("en-IN")}`}
+                        />
+                      ))}
+                    </div>
+                  ))}
+
+                  {/* Packaging is one choice for the order, billed once. */}
+                  <div className="flex flex-col gap-1 border-b border-ck-osLine pb-[13px]">
+                    <SummaryRow
+                      label={`Packaging · ${packagingName} (${boxes || 0} ${boxes === 1 ? "box" : "boxes"})`}
+                      value={
+                        packagingSubtotal > 0
+                          ? `₹${packagingSubtotal.toLocaleString("en-IN")}`
+                          : "Included"
+                      }
+                    />
+                    {carrierSaving > 0 && (
+                      <SummaryRow
+                        label={`Reusable carrier saving (₹${carrierOff} × ${boxes || 0})`}
+                        value={`−₹${carrierSaving.toLocaleString("en-IN")}`}
+                      />
+                    )}
+                  </div>
+
+                  {/* Total */}
+                  <div className="flex items-end justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-semibold uppercase leading-[15px] tracking-[0.275px] text-ck-osMute">
+                        Total for {boxes || 0} {boxes === 1 ? "guest" : "guests"}
+                      </div>
+                      <div className="text-[11px] font-semibold leading-[15px] tracking-[0.3px] text-ck-osMute">
+                        Taxes &amp; delivery synced
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-[32px] font-extrabold leading-[38px] tracking-[-0.6px] text-ck-osTotal sm:text-[36px] sm:leading-[42px]">
+                      ₹{netTotal.toLocaleString("en-IN")}
+                    </div>
+                  </div>
+                </>
               )}
-            </div>
 
-            {/* Meal type + selected badge */}
-            <div className="relative flex flex-col gap-1 pt-4">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-base font-bold tracking-[-0.4px] text-ck-cbPaper">
-                  CaterBox (boxed catering)
-                </span>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ck-signTint/20 px-2.5 py-0.5 text-[11px] font-bold tracking-[0.44px] text-ck-cbGlow">
-                  <img src={icCheckSelected} alt="" className="h-[7px] w-[9.5px]" /> Selected
-                </span>
-              </div>
-              <p className="text-[13px] leading-[18px] text-ck-cbMute">
-                Individual meal boxes for easy bulk delivery and distribution.
-              </p>
-            </div>
-
-            {/* Spotlight stage */}
-            <div className="relative py-4">
-              <div className="relative grid min-h-[240px] place-items-center overflow-hidden rounded-2xl bg-gradient-to-b from-ck-cbStageTop to-ck-cbStageBot px-4 py-6 shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)]">
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ck-planOrange/20 blur-[40px]"
-                />
-                <div className="relative grid w-full place-items-center">
-                  <img
-                    className="h-48 w-full rounded-[48px] object-cover shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)]"
-                    src={
-                      coBranded
-                        ? packCustomized
-                        : biodegradable
-                          ? packBiodegradable
-                          : reusableCarrier
-                            ? packCarrier
-                            : stageBox
-                    }
-                    alt={`${packagingTag} meal box`}
-                  />
-                  {(hasTissue || hasCutlery || hasWater) && (
-                    <div className="mt-2 flex items-center gap-2" aria-hidden="true">
-                      {hasTissue && <img className="h-7 w-7 object-contain" src={tissueImg} alt="" />}
-                      {hasCutlery && <img className="h-7 w-7 object-contain" src={cutleryImg} alt="" />}
-                      {hasWater && <img className="h-7 w-7 object-contain" src={bottleImg} alt="" />}
-                    </div>
-                  )}
-                </div>
-
-                {liveContents && (
-                  <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-[32px] bg-ck-cbVeil/80 px-3 py-1.5 backdrop-blur-[12px]">
-                    <span className="truncate text-xs font-semibold tracking-[0.24px] text-ck-cbGlow">
-                      {liveContents}
-                    </span>
-                    <span className="shrink-0 pl-2 text-[11px] font-bold tracking-[0.44px] text-ck-cbMute">
-                      {packagingTag}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Box + vendor metadata */}
-            <div className="relative flex items-center justify-between gap-3 border-b border-[rgba(233,225,221,0.1)] pb-4">
-              <div className="min-w-0">
-                <div className="text-xl font-bold tracking-[-0.3px] text-ck-cbPaper">
-                  Choose your box
-                </div>
-                <div className="truncate text-xs leading-[18px] text-ck-cbMute">
-                  {mealSlot ? `${mealSlot} · ` : ""}{count}-item box
-                  {fulfilVendor && (
-                    <>
-                      {" · "}
-                      <span className="font-semibold text-ck-cbPaper">Vendor: {fulfilVendor}</span>
-                    </>
-                  )}
-                </div>
-              </div>
-              {fulfilVendor && (
-                <button
-                  type="button"
-                  onClick={() => setShowVendor(true)}
-                  className="shrink-0 rounded-full bg-ck-signBadge px-4 py-1.5 text-xs font-semibold tracking-[0.24px] text-ck-cbBtnInk transition hover:brightness-95"
-                >
-                  View details
-                </button>
-              )}
-            </div>
-
-            {/* Live bill */}
-            {b && (
-              <div className="relative flex flex-col gap-1 py-4">
-                <Row label="Price per box" value={`₹${b.unit}`} />
-                <Row
-                  label={`${boxes || 0} ${boxes === 1 ? "box" : "boxes"} (₹${b.unit} × ${boxes || 0})`}
-                  value={`₹${b.subtotal}`}
-                />
-                {addOns.map((a) => (
-                  <Row
-                    key={a.name}
-                    label={`+ ${a.name} (+₹${a.price} × ${boxes || 0})`}
-                    value={`₹${a.price * (boxes || 0)}`}
-                  />
-                ))}
-                {carrierSaving > 0 && (
-                  <Row
-                    label={`Reusable carrier saving (−₹${carrierOff} × ${boxes || 0})`}
-                    value={`−₹${carrierSaving}`}
-                  />
-                )}
-
-                <div className="my-1 h-px w-full bg-[rgba(233,225,221,0.2)]" />
-
-                <div className="flex items-end justify-between gap-3 pt-1">
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-bold uppercase tracking-[0.55px] text-ck-cbMute">
-                      Total for {boxes || 0} {boxes === 1 ? "guest" : "guests"}
-                    </div>
-                    <div className="text-[13px] leading-[18px] text-ck-cbMute">
-                      Taxes &amp; delivery synced
-                    </div>
-                  </div>
-                  <div className="shrink-0 text-[32px] font-extrabold leading-[40px] tracking-[-1.32px] text-ck-planOrange sm:text-[38px] lg:text-[44px] lg:leading-[44px]">
-                    ₹{netTotal}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Checkout */}
-            <div className="relative pt-1">
+              {/* Checkout */}
               <button
                 type="button"
-                disabled={!selectedCombo}
+                disabled={!allChosen}
                 onClick={() => onCheckout?.()}
                 className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-[18px] font-bold tracking-[-0.18px] text-white shadow-[0_8px_24px_-4px_rgba(249,127,26,0.35),0_2px_6px_-1px_rgba(249,127,26,0.2)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-ck-planOrange/40 disabled:text-white/70 disabled:shadow-none"
               >
@@ -788,7 +1027,7 @@ const CaterBoxFoodSelector = ({
                       target="_blank"
                       rel="noreferrer"
                     >
-                      View our kitchen photos →
+                      View our partner kitchens →
                     </a>
                   )}
                 </VendorFact>
@@ -857,12 +1096,34 @@ const VendorFact = ({ icon, title, divided, children }) => (
   </div>
 );
 
-/** One line of the live bill on the dark rail. */
-const Row = ({ label, value }) => (
-  <div className="flex items-center justify-between gap-3">
-    <span className="min-w-0 truncate text-sm leading-[20px] text-ck-cbMute">{label}</span>
-    <span className="shrink-0 text-sm font-semibold leading-[20px] text-ck-cbPaper">{value}</span>
+/** One priced line in the order summary: muted label, bright amount. */
+const SummaryRow = ({ label, value }) => (
+  <div className="flex items-start justify-between gap-3">
+    <span className="min-w-0 text-[13px] leading-[18px] text-ck-osMute">{label}</span>
+    <span className="shrink-0 text-[13px] leading-[18px] text-ck-osInk">{value}</span>
   </div>
+);
+
+/**
+ * The veg / non-veg mark as the summary draws it — the same squared outline as
+ * DietMark but on the rail's darker palette, where the page's greens read too
+ * bright against #3a2f2a.
+ */
+const SummaryMark = ({ veg }) => (
+  <span
+    aria-hidden="true"
+    className={`grid size-[14px] shrink-0 place-items-center rounded-[4px] border ${
+      veg ? "border-ck-osVeg" : "border-ck-osNonVeg"
+    }`}
+  >
+    {veg ? (
+      <span className="size-[6px] rounded-full bg-ck-osVeg" />
+    ) : (
+      <svg width="8" height="8" viewBox="0 0 8 8" className="fill-ck-osNonVeg">
+        <path d="M4 0.5 L7.6 7 H0.4 Z" />
+      </svg>
+    )}
+  </span>
 );
 
 export default CaterBoxFoodSelector;

@@ -22,6 +22,10 @@ $app-bg-color: #fff8f5;
   --ck-primary: #f97f1a;       /* ck.planOrange — the action colour everywhere */
   --ck-primary-2: #ffa96b;     /* ck.planAccent — gradient top stop */
   --ck-primary-dark: #e06500;  /* the darker step, for text ON a tinted fill */
+  /* Orange as TEXT on a light ground. --ck-primary is 2.48:1 on cream, which
+     fails WCAG AA (4.5:1) for body copy and links; this clears it at 4.97:1.
+     Use --ck-primary for fills, this for anything you have to read. */
+  --ck-primary-text: #b84a0a;
   --ck-grad: linear-gradient(135deg, #ffa96b 0%, #f97f1a 100%);
   --ck-grad-soft: linear-gradient(135deg, #fff8f5 0%, #fbe9e0 100%);
 

@@ -84,9 +84,9 @@
     display: grid;
     place-items: center;
     border-radius: 4px;
-    font-size: 13px;
-    font-weight: 800;
-    line-height: 1;
+    /* Holds an SVG plus now, not a "+" glyph: the character's crossbar sits
+       above the optical centre of a 15px tile, which read as misaligned
+       beside the veg mark on the next row. */
     color: var(--ck-on-primary);
     background: var(--ck-primary, #ec430d);
   }

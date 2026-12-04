@@ -38,8 +38,10 @@ const Configure   = page(() => import('./pages/caterbox/index.jsx'));
 const CreateMenu  = page(() => import('./pages/create-menu/index.jsx'));
 const Checkout    = page(() => import('./pages/checkout/index.jsx'));
 const TrackOrder  = page(() => import('./pages/trackOrder/index.jsx'));
+const OrderTrack  = page(() => import('./pages/trackOrder/OrderTrack.jsx'));
 const OrderDone   = page(() => import('./pages/orderConfirmed/index.jsx'));
 const CreateSub   = page(() => import('./pages/createSubscription/index.jsx'));
+const AddOns      = page(() => import('./pages/addOns/index.jsx'));
 
 // Content
 const About       = page(() => import('./pages/about/index.jsx'));
@@ -103,10 +105,26 @@ export const caterkartRoutes = (
     {/* Swiggy-styled, so no .ck-scope typography wrapper. */}
     <Route path="/caterbox" element={<Suspense fallback={<Loading />}><Configure /></Suspense>} />
     <Route path="/caterbox/menu" element={<Scope><CreateMenu /></Scope>} />
+    {/*
+      Reachable by URL only, on purpose. It is meant to sit between the menu
+      and checkout, but nothing links to it until the catalogue is signed off
+      — see the note at the top of pages/addOns.
+    */}
+    <Route path="/caterbox/add-ons" element={<Scope><AddOns /></Scope>} />
     <Route path="/caterbox/checkout" element={<Scope><Checkout /></Scope>} />
     <Route path="/caterbox/track" element={<Scope><TrackOrder /></Scope>} />
+    {/* One order's timeline. Reached from the list, which puts the verified
+        number in sessionStorage; a cold deep link bounces back to the gate. */}
+    <Route path="/caterbox/track/:orderId" element={<Scope><OrderTrack /></Scope>} />
     <Route path="/caterbox/order-confirmed" element={<Scope><OrderDone /></Scope>} />
-    <Route path="/caterbox/subscription" element={<Scope><CreateSub /></Scope>} />
+    {/*
+      Subscriptions are paused while the weekly-billing side is finished.
+      The page is kept — it is complete and the admin console still bills
+      against it — but the customer route redirects, so a stale bookmark or
+      a search result lands somewhere useful instead of a flow that cannot
+      be completed. Restore the element below to turn it back on.
+    */}
+    <Route path="/caterbox/subscription" element={<Navigate to="/caterbox" replace />} />
 
     {/*
       The CaterBox flow used to live on four flat, generic top-level paths.

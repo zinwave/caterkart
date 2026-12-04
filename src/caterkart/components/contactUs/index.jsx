@@ -76,7 +76,7 @@ const Field = React.memo(function Field({ field, value, error, onChange }) {
   );
 });
 
-export default function ContactUs({ orderData }) {
+export default function ContactUs({ orderData, occasion = null }) {
   const navigate = useNavigate();
 
   const [customerData, setCustomerData] = useState(EMPTY_CUSTOMER);
@@ -113,9 +113,12 @@ export default function ContactUs({ orderData }) {
     // `replace` so Back returns to the menu rather than resubmitting checkout.
     navigate('/caterbox/order-confirmed', {
       replace: true,
-      state: { saved, orderData, customerData },
+      // `occasion` travels separately: orderData.eventType holds the
+      // packaging choice on the CaterBox path, so the real occasion would
+      // otherwise be gone by the time the confirmation renders.
+      state: { saved, orderData, customerData, occasion },
     });
-  }, [customerData, orderData, navigate]);
+  }, [customerData, orderData, occasion, navigate]);
 
   // Step 1 — validate, then confirm the order (via an OTP when the gate is on).
   const handleRequestOtp = useCallback(async (e) => {
@@ -133,6 +136,20 @@ export default function ContactUs({ orderData }) {
     // A delivery date & time is mandatory so every order is scheduled.
     if (!orderData?.date) {
       setSubmitError('Please pick a delivery date & time above before placing your order.');
+      return;
+    }
+
+    /*
+     * An empty order was placeable: with nothing in the cart the rail showed
+     * ₹0.00 and Confirm stayed live, so a customer could file a zero-item,
+     * zero-rupee order that the kitchen cannot act on. Services alone are a
+     * legitimate order (a live counter with no boxes), so the check is that
+     * SOMETHING was bought, not specifically food.
+     */
+    const lines = Array.isArray(orderData?.menu_sections) ? orderData.menu_sections.length : 0;
+    const services = Array.isArray(orderData?.services) ? orderData.services.length : 0;
+    if (lines + services === 0) {
+      setSubmitError('Your order is empty — please add at least one item before placing it.');
       return;
     }
 
@@ -155,7 +172,7 @@ export default function ContactUs({ orderData }) {
     } finally {
       if (isMountedRef.current) setSubmitting(false);
     }
-  }, [submitting, customerData.phone, customerData.pincode, orderData?.date, placeOrder]);
+  }, [submitting, customerData.phone, customerData.pincode, orderData?.date, orderData?.menu_sections, orderData?.services, placeOrder]);
 
   // Step 2 — verify the OTP, then place the order.
   const handleVerifyAndOrder = useCallback(async (otp) => {
@@ -205,6 +222,17 @@ export default function ContactUs({ orderData }) {
             {submitting ? 'Please wait…' : 'Confirm order'}
             {!submitting && <IconArrowRight size={13} />}
           </button>
+
+          {/*
+            Says plainly what happens next. Confirming does not take payment
+            and does not finalise the menu — a person calls, and the details
+            are settled then. Better to set that expectation here than let
+            someone press the button expecting a finished transaction.
+          */}
+          <p className="pt-3 text-center text-[13px] leading-[19px] text-ck-body">
+            No payment is taken now. Our team will call you shortly to confirm your
+            order, walk through any customisation, and help with the rest.
+          </p>
         </div>
 
         {submitError && (

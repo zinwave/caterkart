@@ -582,6 +582,20 @@ function DishSkeleton() {
  * goes to Swiggy's restaurant search, so reusing it here would have made typing a
  * restaurant name silently empty the menu.
  */
+/**
+ * The restaurant menu, from Figma 7:3723.
+ *
+ * A 960x832 dialog rather than the 620px sheet it replaces, and the body is
+ * two panes: a 232px category rail on the left and the dish list on the
+ * right. The rail is the substantive change — the old sheet had a horizontal
+ * chip strip that scrolled out of reach once a menu ran past four or five
+ * categories, which is most of them.
+ *
+ * Below `sm` the frame does not apply: there is no room for two panes, so it
+ * falls back to a full-height bottom sheet with the chip strip. Everything
+ * else — filters, search, member picker, cap warning — is unchanged
+ * behaviour in new clothes.
+ */
 function MenuSheet({
   restaurant, menu, loading, error, onRetry,
   members, picking, onPick,
@@ -641,6 +655,18 @@ function MenuSheet({
   const total = menu ? menu.categories.reduce((s, c) => s + c.items.length, 0) : 0;
   const shown = sections.reduce((s, c) => s + c.items.length, 0);
   const isFiltered = vegOnly || bestsellerOnly || !!q.trim();
+  const clearFilters = () => { setQ(''); setVegOnly(false); setBestsellerOnly(false); };
+
+  /*
+   * The rail highlights whatever is at the top of the list, which `onScroll`
+   * sets — but that only fires once someone scrolls. Until then nothing is
+   * marked, so the menu opens with an inert rail. Seed it with the first
+   * section, and re-seed when filtering removes the one that was active.
+   */
+  useEffect(() => {
+    if (!sections.length) { setActiveCat(null); return; }
+    setActiveCat((cur) => (cur && sections.some((s) => s.title === cur) ? cur : sections[0].title));
+  }, [sections]);
 
   function jumpTo(title: string) {
     const el = sectionRefs.current[title];
@@ -669,60 +695,67 @@ function MenuSheet({
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-black/45 flex items-end sm:items-center sm:justify-center animate-fade-in"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(56,47,43,0.55)] animate-fade-in sm:items-center sm:p-6"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`${restaurant.name} menu`}
     >
       <div
-        className="bg-white w-full h-[92vh] sm:h-auto sm:max-h-[86vh] sm:w-[620px] rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden animate-fade-in-up shadow-floating"
+        className="flex h-[92vh] w-full animate-fade-in-up flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0px_20px_48px_-8px_rgba(58,47,42,0.32),0px_8px_16px_-4px_rgba(58,47,42,0.18)] sm:h-[832px] sm:max-h-[86vh] sm:w-[960px] sm:max-w-full sm:rounded-[24px]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* ---------- Sticky header ---------- */}
-        <div className="shrink-0 border-b border-line-subtle">
-          {/* grab handle (mobile) */}
-          <div className="sm:hidden pt-2 pb-1 grid place-items-center">
-            <span className="w-10 h-1 rounded-full bg-line-default" />
-          </div>
+        {/* ── 1. Cover header (168px) ── */}
+        <div className="relative h-[120px] shrink-0 overflow-hidden sm:h-[168px]">
+          <FoodImage
+            src={restaurant.imageUrl}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-gradient-to-t from-[rgba(56,47,43,0.95)] via-[rgba(56,47,43,0.4)] to-[rgba(56,47,43,0)]"
+          />
+          <button
+            onClick={onClose}
+            aria-label="Close menu"
+            className="absolute right-4 top-4 grid size-11 place-items-center rounded-full bg-[rgba(56,47,43,0.65)] text-white transition hover:bg-[rgba(56,47,43,0.85)] sm:size-12"
+          >
+            <IconClose size={14} />
+          </button>
 
-          <div className="px-4 pt-2.5 pb-3 flex items-center gap-3">
-            <FoodImage src={restaurant.imageUrl} alt={restaurant.name} className="w-11 h-11 rounded-xl shrink-0" />
-            <div className="flex-1 min-w-0">
-              <div className="font-bold text-ink-primary truncate">{restaurant.name}</div>
-              <div className="text-[12px] text-ink-tertiary flex items-center gap-2 mt-0.5">
-                <span className="inline-flex items-center gap-1">
-                  <IconStar size={12} className="text-swiggy-green" />
-                  {restaurant.rating != null ? restaurant.rating.toFixed(1) : 'New'}
+          <div className="absolute bottom-4 left-5 right-16 flex flex-col gap-1.5 sm:left-6">
+            <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.56px] text-white drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] sm:text-[28px] sm:leading-[34px]">
+              {restaurant.name}
+            </h2>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="inline-flex items-center rounded-full bg-ck-dlgWin px-2 py-0.5 text-[12px] font-bold leading-4 text-swiggy-green">
+                ★ {restaurant.rating != null ? restaurant.rating.toFixed(1) : 'New'}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-[0.325px] text-[#fef8f5]">
+                <IconClock size={13} />
+                {(restaurant.etaRange || `${restaurant.etaMin} min`).toUpperCase()}
+              </span>
+              {restaurant.cuisines.length > 0 && (
+                <span className="hidden truncate text-[14px] leading-[21px] text-[#d8cec6] sm:inline">
+                  {restaurant.cuisines.join(', ')}
                 </span>
-                <span className="text-line-default">·</span>
-                <span className="inline-flex items-center gap-1"><IconClock size={12} /> {restaurant.etaRange || `${restaurant.etaMin} min`}</span>
-                {restaurant.cuisines.length > 0 && (
-                  <>
-                    <span className="text-line-default hidden sm:inline">·</span>
-                    <span className="truncate hidden sm:inline">{restaurant.cuisines.join(', ')}</span>
-                  </>
-                )}
-              </div>
+              )}
             </div>
-            <button
-              onClick={onClose}
-              aria-label="Close menu"
-              className="w-9 h-9 grid place-items-center rounded-full text-ink-tertiary hover:bg-surface-secondary hover:text-ink-primary transition shrink-0"
-            >
-              <IconClose size={18} />
-            </button>
           </div>
+        </div>
 
+        {/* ── 2. Toolbar ── */}
+        <div className="flex shrink-0 flex-col gap-3 bg-white px-4 py-3 shadow-[0px_1px_0px_#f2dfd5] sm:px-6 sm:py-4">
           {!canAdd && (
-            <div className="mx-4 mb-3 rounded-xl bg-surface-secondary px-3 py-2 text-[12px] font-semibold text-ink-secondary flex items-center gap-2">
+            <div className="flex items-center gap-2 rounded-xl bg-surface-secondary px-3 py-2 text-[12px] font-semibold text-ink-secondary">
               <IconClock size={14} /> This restaurant is currently closed on Swiggy.
             </div>
           )}
 
-          {/* Who's picking */}
-          <div className="px-4 pb-2.5 flex items-center gap-2">
-            <span className="text-[10px] uppercase tracking-[0.14em] font-bold text-ink-tertiary shrink-0">
+          {/* Row 1 — who is picking */}
+          <div className="flex items-center gap-3">
+            <span className="shrink-0 text-[12px] font-bold uppercase leading-[18px] tracking-[0.72px] text-ck-ocLabel">
               For
             </span>
             <div className="min-w-0 flex-1">
@@ -731,7 +764,7 @@ function MenuSheet({
           </div>
 
           {isVegLike(picking) && !vegOnly && (
-            <div className="mx-4 mb-2.5 rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5 text-[11px] font-semibold text-amber-700 flex items-center gap-2">
+            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-semibold text-amber-700">
               <IconAlertTriangle size={13} />
               {picking.name.split(' ')[0]} is {picking.dietary}.
               <button onClick={() => setVegOnly(true)} className="underline underline-offset-2 hover:text-amber-800">
@@ -740,173 +773,219 @@ function MenuSheet({
             </div>
           )}
 
-          {/* Search within menu + filters */}
-          <div className="px-4 pb-2.5">
-            <div className="relative">
+          {/* Row 2 — search + filters */}
+          <div className="flex items-center gap-3">
+            <div className="relative min-w-0 flex-1">
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder={`Search in ${restaurant.name}…`}
-                className="w-full bg-white rounded-xl pl-10 pr-9 py-2.5 text-sm shadow-card border border-line-subtle outline-none focus:border-swiggy-orange focus:ring-2 focus:ring-orange-100 transition placeholder:text-ink-tertiary"
+                className="h-12 w-full rounded-xl bg-white pl-10 pr-10 text-[14px] text-ink-primary shadow-[0px_0px_0px_1px_#8a7f78] outline-none transition placeholder:text-ck-ocLabel focus:shadow-[0px_0px_0px_2px_#b24a0b]"
               />
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-tertiary"><IconSearch size={15} /></span>
+              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ck-ocLabel">
+                <IconSearch size={15} />
+              </span>
               {q && (
                 <button
                   onClick={() => setQ('')}
                   aria-label="Clear menu search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 grid place-items-center rounded-full bg-surface-tertiary text-ink-tertiary"
+                  className="absolute right-3 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-surface-tertiary text-ink-tertiary"
                 >
                   <IconClose size={13} />
                 </button>
               )}
             </div>
 
-            <div className="flex gap-2 overflow-x-auto no-scrollbar mt-2.5">
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 onClick={() => setVegOnly((v) => !v)}
                 aria-pressed={vegOnly}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 text-[12px] font-semibold transition active:scale-95 ${
-                  vegOnly ? 'bg-green-50 text-green-700 border-green-500' : 'bg-white text-ink-secondary border-line-default'
+                className={`inline-flex h-12 items-center gap-2 rounded-full px-4 text-[13px] font-bold transition active:scale-95 ${
+                  vegOnly
+                    ? 'bg-ck-dlgWin text-swiggy-green shadow-[0px_0px_0px_2px_#1e8e3e]'
+                    : 'bg-ck-planWell text-ink-secondary shadow-[0px_0px_0px_1px_#dec1b0]'
                 }`}
               >
-                <span className="inline-grid place-items-center w-3 h-3 border-[1.5px] border-green-600">
-                  <span className="w-1 h-1 rounded-full bg-green-600" />
+                <span className="inline-grid size-3.5 place-items-center rounded-[3px] shadow-[0_0_0_1.5px_#1e8e3e]">
+                  <span className="size-1.5 rounded-full bg-swiggy-green" />
                 </span>
-                Pure Veg
+                <span className="hidden sm:inline">Pure Veg</span>
               </button>
               <button
                 onClick={() => setBestsellerOnly((v) => !v)}
                 aria-pressed={bestsellerOnly}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 text-[12px] font-semibold transition active:scale-95 ${
-                  bestsellerOnly ? 'bg-amber-50 text-amber-700 border-amber-500' : 'bg-white text-ink-secondary border-line-default'
+                className={`inline-flex h-12 items-center gap-2 rounded-full px-4 text-[13px] font-bold transition active:scale-95 ${
+                  bestsellerOnly
+                    ? 'bg-ck-ocPeach text-ck-ocInkOr shadow-[0px_0px_0px_2px_#b24a0b]'
+                    : 'bg-ck-planWell text-ink-secondary shadow-[0px_0px_0px_1px_#dec1b0]'
                 }`}
               >
-                <IconStar size={12} /> Bestseller
+                <IconStar size={13} />
+                <span className="hidden sm:inline">Bestseller</span>
               </button>
               {isFiltered && (
                 <button
-                  onClick={() => { setQ(''); setVegOnly(false); setBestsellerOnly(false); }}
-                  className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12px] font-semibold text-swiggy-orange hover:bg-orange-50 transition"
+                  onClick={clearFilters}
+                  className="inline-flex h-12 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] font-bold text-ck-ocInkOr transition hover:bg-ck-ocPeach"
                 >
                   <IconClose size={12} /> Clear
                 </button>
               )}
-              {isFiltered && shown > 0 && (
-                <span className="shrink-0 self-center chip chip-orange">{shown} of {total}</span>
-              )}
             </div>
           </div>
 
-          {/* Category jump rail */}
+          {/* Category chips — the phone's stand-in for the desktop rail */}
           {sections.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 pb-2.5">
+            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:hidden">
               {sections.map((c) => (
                 <button
                   key={c.title}
                   onClick={() => jumpTo(c.title)}
-                  className={`shrink-0 px-3 py-1 rounded-full text-[12px] font-semibold whitespace-nowrap transition ${
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-semibold transition ${
                     activeCat === c.title
-                      ? 'bg-swiggy-dark text-white'
-                      : 'bg-surface-secondary text-ink-secondary hover:bg-surface-tertiary'
+                      ? 'bg-ck-gcInk text-white'
+                      : 'bg-surface-secondary text-ink-secondary'
                   }`}
                 >
                   {c.title}
-                  <span className="ml-1 opacity-60 tabular-nums">{c.items.length}</span>
+                  <span className="ml-1 tabular-nums opacity-60">{c.items.length}</span>
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        {/* ---------- Scrollable menu ---------- */}
-        <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto px-4 pb-4">
-          {loading ? (
-            <div className="divide-y divide-line-subtle">
-              {[0, 1, 2, 3, 4].map((i) => <DishSkeleton key={i} />)}
-            </div>
-          ) : error ? (
-            <div className="py-12 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-surface-secondary grid place-items-center text-swiggy-red mx-auto mb-3">
-                <IconAlertTriangle size={22} />
-              </div>
-              <div className="font-bold text-ink-primary text-sm">Couldn't load this menu</div>
-              <div className="text-xs text-ink-tertiary mt-1 mb-4 max-w-xs mx-auto leading-relaxed">{error}</div>
-              <button onClick={onRetry} className="btn-secondary inline-flex">
-                <IconRefresh size={16} /> Try again
-              </button>
-            </div>
-          ) : !menu || total === 0 ? (
-            <div className="py-16 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-surface-secondary grid place-items-center text-ink-tertiary mx-auto mb-3">
-                <IconStore size={22} />
-              </div>
-              <div className="font-bold text-ink-primary text-sm">No menu right now</div>
-              <div className="text-xs text-ink-tertiary mt-1 max-w-xs mx-auto leading-relaxed">
-                Swiggy isn't serving a menu for {restaurant.name} at the moment. Try again in a bit.
-              </div>
-            </div>
-          ) : shown === 0 ? (
-            <div className="py-16 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-surface-secondary grid place-items-center text-ink-tertiary mx-auto mb-3">
-                <IconSearch size={22} />
-              </div>
-              <div className="font-bold text-ink-primary text-sm">No dishes match</div>
-              <div className="text-xs text-ink-tertiary mt-1 mb-4 max-w-xs mx-auto leading-relaxed">
-                None of the {total} dishes here match {q.trim() ? `“${q.trim()}”` : 'these filters'}.
-              </div>
-              <button
-                onClick={() => { setQ(''); setVegOnly(false); setBestsellerOnly(false); }}
-                className="btn-secondary inline-flex"
-              >
-                Clear filters
-              </button>
-            </div>
-          ) : (
-            sections.map((c) => (
-              <div
-                key={c.title}
-                ref={(el) => { sectionRefs.current[c.title] = el; }}
-                className="mt-2 first:mt-0"
-              >
-                {/* sticky category header — sticks to the top of the scroll box */}
-                <div className="flex items-center gap-2 py-2 sticky top-0 bg-white/95 backdrop-blur z-[1]">
-                  {/recommend|bestseller/i.test(c.title) && <IconStar size={14} className="text-amber-500" />}
-                  <span className="text-[13px] font-black tracking-tight text-ink-primary">{c.title}</span>
-                  <span className="text-[11px] font-bold text-ink-tertiary tabular-nums">{c.items.length}</span>
-                  <span className="flex-1 h-px bg-line-subtle" />
-                </div>
-                <div className="divide-y divide-line-subtle">
-                  {c.items.map((d) => (
-                    <DishRow
-                      key={d.id}
-                      dish={d}
-                      qty={qtyFor(d)}
-                      onAdd={() => onAdd(d)}
-                      onInc={() => onInc(d)}
-                      onDec={() => onDec(d)}
-                      disabled={!canAdd}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))
+        {/* ── 3. Body: category rail + dish list ── */}
+        <div className="flex min-h-0 flex-1">
+          {/* The rail replaces a chip strip that scrolled out of reach on any
+              menu with more than a handful of categories. */}
+          {sections.length > 1 && (
+            <nav
+              aria-label="Menu categories"
+              className="hidden w-[232px] shrink-0 overflow-y-auto py-2 shadow-[1px_0px_0px_0px_#f2dfd5] sm:block"
+            >
+              {sections.map((c) => {
+                const on = activeCat === c.title;
+                return (
+                  <button
+                    key={c.title}
+                    onClick={() => jumpTo(c.title)}
+                    aria-current={on ? 'true' : undefined}
+                    className={`flex h-12 w-full items-center justify-between px-4 text-left transition ${
+                      on
+                        ? 'bg-ck-dlgTile shadow-[inset_2px_0px_0px_0px_#b24a0b]'
+                        : 'hover:bg-ck-planWell'
+                    }`}
+                  >
+                    <span
+                      className={`truncate text-[15px] leading-[22.5px] ${
+                        on ? 'font-bold text-ck-gcInk' : 'text-ck-body'
+                      }`}
+                    >
+                      {c.title}
+                    </span>
+                    <span
+                      className={`ml-2 shrink-0 text-[14px] leading-[21px] tabular-nums ${
+                        on ? 'font-bold text-ck-ocInkOr' : 'text-ck-signBody'
+                      }`}
+                    >
+                      {c.items.length}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
           )}
+
+          <div
+            ref={scrollRef}
+            onScroll={onScroll}
+            className="min-w-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-6"
+          >
+            {loading ? (
+              <div className="divide-y divide-line-subtle">
+                {[0, 1, 2, 3, 4].map((i) => <DishSkeleton key={i} />)}
+              </div>
+            ) : error ? (
+              <div className="py-12 text-center">
+                <div className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-surface-secondary text-swiggy-red">
+                  <IconAlertTriangle size={22} />
+                </div>
+                <div className="text-sm font-bold text-ink-primary">Couldn't load this menu</div>
+                <div className="mx-auto mb-4 mt-1 max-w-xs text-xs leading-relaxed text-ink-tertiary">{error}</div>
+                <button onClick={onRetry} className="btn-secondary inline-flex">
+                  <IconRefresh size={16} /> Try again
+                </button>
+              </div>
+            ) : !menu || total === 0 ? (
+              <div className="py-16 text-center">
+                <div className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-surface-secondary text-ink-tertiary">
+                  <IconStore size={22} />
+                </div>
+                <div className="text-sm font-bold text-ink-primary">No menu right now</div>
+                <div className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-ink-tertiary">
+                  Swiggy isn't serving a menu for {restaurant.name} at the moment. Try again in a bit.
+                </div>
+              </div>
+            ) : shown === 0 ? (
+              <div className="py-16 text-center">
+                <div className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-surface-secondary text-ink-tertiary">
+                  <IconSearch size={22} />
+                </div>
+                <div className="text-sm font-bold text-ink-primary">No dishes match</div>
+                <div className="mx-auto mb-4 mt-1 max-w-xs text-xs leading-relaxed text-ink-tertiary">
+                  None of the {total} dishes here match {q.trim() ? `“${q.trim()}”` : 'these filters'}.
+                </div>
+                <button onClick={clearFilters} className="btn-secondary inline-flex">Clear filters</button>
+              </div>
+            ) : (
+              sections.map((c) => (
+                <div
+                  key={c.title}
+                  ref={(el) => { sectionRefs.current[c.title] = el; }}
+                  className="pt-5 first:pt-4"
+                >
+                  <div className="sticky top-0 z-[1] flex items-center gap-2 bg-white/95 pb-3 backdrop-blur">
+                    <span className="text-[16px] font-extrabold tracking-[-0.3px] text-ck-gcInk">
+                      {c.title}
+                    </span>
+                    <span className="text-[13px] font-bold tabular-nums text-ck-signBody">
+                      {c.items.length}
+                    </span>
+                  </div>
+                  <div>
+                    {c.items.map((d) => (
+                      <MenuDishRow
+                        key={d.id}
+                        dish={d}
+                        qty={qtyFor(d)}
+                        onAdd={() => onAdd(d)}
+                        onInc={() => onInc(d)}
+                        onDec={() => onDec(d)}
+                        disabled={!canAdd}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
 
-        {/* ---------- Running cart bar ---------- */}
-        <div className="shrink-0 border-t border-line-default sticky-blur">
+        {/* ── Running cart bar ── */}
+        <div className="sticky-blur shrink-0 border-t border-line-default">
           {overCap && (
-            <div className="px-4 py-1.5 bg-amber-50 border-b border-amber-200 text-[11px] font-semibold text-amber-700 flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-[11px] font-semibold text-amber-700 sm:px-6">
               <IconAlertTriangle size={13} />
               Over Swiggy's ₹{SWIGGY_ORDER_CAP.toLocaleString('en-IN')} cap — we'll split this into 2 orders automatically.
             </div>
           )}
-          <div className="px-4 py-3 flex items-center gap-3">
-            <div className="flex-1 min-w-0">
-              <div className="text-[11px] text-ink-tertiary inline-flex items-center gap-1.5">
+          <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
+            <div className="min-w-0 flex-1">
+              <div className="inline-flex items-center gap-1.5 text-[11px] text-ink-tertiary">
                 <IconCart size={12} /> from {restaurant.name}
               </div>
-              <div className="font-black text-ink-primary tabular-nums leading-tight">
+              <div className="font-black leading-tight tabular-nums text-ink-primary">
                 {items === 0
                   ? <span className="text-sm font-bold text-ink-tertiary">No items yet</span>
                   : <>{items} item{items === 1 ? '' : 's'} · ₹{subtotal}</>}
@@ -919,5 +998,86 @@ function MenuSheet({
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * One dish, per Figma 7:3796: text on the left, a 128px photo on the right
+ * with the ADD pill overlapping its bottom edge. Local to this sheet —
+ * the shared DishRow is also used by Home and InviteGuest, which are not
+ * part of this frame.
+ */
+function MenuDishRow({
+  dish, qty, onAdd, onInc, onDec, disabled,
+}: {
+  dish: Dish;
+  qty: number;
+  onAdd: () => void;
+  onInc: () => void;
+  onDec: () => void;
+  disabled?: boolean;
+}) {
+  const out = disabled || !dish.inStock;
+  return (
+    <article className="flex items-start gap-4 pb-6 pt-1 shadow-[0px_1px_0px_0px_#f2dfd5] sm:gap-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2 pb-0.5">
+          <VegDot veg={dish.veg} />
+          {dish.bestseller && (
+            <span className="rounded-full bg-ck-dlgTile px-2 py-0.5 text-[12px] font-bold leading-4 text-ck-ocInkOr">
+              Bestseller
+            </span>
+          )}
+          {/* Dish.rating is a string off the Swiggy payload, not a number. */}
+          {dish.rating && (
+            <span className="rounded-full bg-ck-dlgWin px-1.5 py-0.5 text-[12px] font-bold leading-4 text-swiggy-green">
+              ★ {dish.rating}
+            </span>
+          )}
+        </div>
+
+        <h4 className="text-[16px] font-bold leading-[22px] text-ck-gcInk sm:text-[18px] sm:leading-6">
+          {dish.name}
+        </h4>
+        <div className="text-[15px] font-bold leading-6 text-ck-gcInk sm:text-[16px]">
+          ₹{dish.price}
+        </div>
+        {dish.description && (
+          <p className="line-clamp-2 max-w-[480px] text-[13px] leading-5 text-ck-vdMuted sm:text-[14px]">
+            {dish.description}
+          </p>
+        )}
+      </div>
+
+      <div className="relative size-24 shrink-0 sm:size-32">
+        <div className="size-full overflow-hidden rounded-2xl bg-ck-coChip shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
+          {dish.imageUrl && (
+            <FoodImage src={dish.imageUrl} alt="" className="size-full object-cover" />
+          )}
+        </div>
+
+        {/* Overlaps the photo's bottom edge, as the frame draws it. */}
+        <div className="absolute -bottom-3 left-1/2 w-[104px] -translate-x-1/2">
+          {out ? (
+            <div className="grid h-11 place-items-center rounded-full bg-white text-[12px] font-bold text-ink-tertiary shadow-[0px_4px_12px_0px_rgba(58,47,42,0.12),0px_0px_0px_1.5px_#dec1b0]">
+              Unavailable
+            </div>
+          ) : qty === 0 ? (
+            <button
+              onClick={onAdd}
+              className="grid h-11 w-full place-items-center rounded-full bg-white text-[14px] font-bold leading-[14px] text-ck-ocInkOr shadow-[0px_4px_12px_0px_rgba(58,47,42,0.12),0px_0px_0px_1.5px_#b24a0b] transition active:scale-95"
+            >
+              ADD +
+            </button>
+          ) : (
+            <div className="flex h-11 items-center justify-between rounded-full bg-white px-1 shadow-[0px_4px_12px_0px_rgba(58,47,42,0.12),0px_0px_0px_1.5px_#b24a0b]">
+              <button onClick={onDec} aria-label={`Remove one ${dish.name}`} className="grid size-9 place-items-center rounded-full text-ck-ocInkOr transition hover:bg-ck-ocPeach">−</button>
+              <span className="text-[14px] font-bold tabular-nums text-ck-ocInkOr">{qty}</span>
+              <button onClick={onInc} aria-label={`Add one ${dish.name}`} className="grid size-9 place-items-center rounded-full text-ck-ocInkOr transition hover:bg-ck-ocPeach">+</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
   );
 }

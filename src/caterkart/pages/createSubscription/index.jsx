@@ -1,6 +1,7 @@
 // src/pages/createSubscription/index.jsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import CaterBoxHeader from "../../components/caterboxHeader";
 import Seo from "../../../components/Seo";
 import BoxLayoutIcon from "../../components/boxLayoutIcon";
 import OTPModal from "../../components/otpModal";
@@ -268,20 +269,15 @@ export default function CreateSubscriptionPage() {
         keywords="meal box subscription Bangalore, CaterBox, daily meal delivery, tiffin subscription Bengaluru"
       />
 
-      {/* Inner page, arrived at from CaterBox — a back-link, not a hero. */}
-      <div className="sticky top-0 z-40 border-b border-ck-ocHair/60 bg-white/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-5">
-          <Link to="/caterbox" className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ck-ocLabel transition hover:text-ck-planOrange">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
-            CaterBox
-          </Link>
-          <span className="text-ck-ocHair">/</span>
-          <span className="text-[13.5px] font-bold text-ck-planInk">Subscription</span>
-          <span className="chip chip-green ml-auto hidden sm:inline-flex">Weekly billing</span>
-        </div>
-      </div>
+      <CaterBoxHeader
+        backTo="/caterbox"
+        backLabel="CaterBox"
+        trail="Subscription"
+        note="Weekly billing"
+        maxWidth={1152}
+      />
 
-      <form onSubmit={requestOtp} className="mx-auto max-w-6xl px-4 pb-28 pt-7 sm:px-5 lg:pb-16">
+      <form onSubmit={requestOtp} className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-5 md:pt-8 lg:pb-16">
         <header className="mb-7 max-w-2xl">
           <h1 className="font-display text-[clamp(24px,5vw,34px)] font-black leading-[1.12] tracking-[-0.028em] text-ck-planInk">
             CaterBox subscription

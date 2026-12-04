@@ -82,13 +82,125 @@ export class CombosService {
     // optional paid extras the customer can add (dessert, soft drink, …)
     doc.addOns = this.toOptions(doc.addOns);
 
+    // Is the whole box vegetarian? Defaults to true: every combo written
+    // before this field existed is veg, so absent must not mean "unknown" or
+    // a pure-veg customer would suddenly be shown the entire catalogue.
+    doc.veg = doc.veg === false || doc.veg === 'false' ? false : true;
+
     if (doc.active === undefined) doc.active = true;
     return doc;
   }
 
-  async list(filter: { mealSlot?: string; boxType?: number } = {}): Promise<any[]> {
+  /**
+   * The vendors who can cook for an area, as a name list for a `$in`.
+   *
+   * Returns null — meaning "do not filter" — when the area is unknown or no
+   * vendor claims it. A mis-seeded `serviceAreas` should not silently empty
+   * the whole menu; serviceability already refuses the order upstream when an
+   * area genuinely has no kitchen behind it.
+   */
+  private async vendorsForArea(area?: string): Promise<string[] | null> {
+    if (!area) return null;
+    const rows = await this.connection
+      .collection('Vendors')
+      .find({ serviceAreas: area, active: { $ne: false } }, { projection: { name: 1 } })
+      .toArray();
+    const names = rows.map((v) => v.name).filter(Boolean);
+    return names.length ? names : null;
+  }
+
+  /** Combos a given area + diet can actually be served, as a mongo filter. */
+  private async scopeFor(area?: string, veg?: boolean): Promise<Record<string, any>> {
+    // Deliberately NOT filtering on `active` here. The admin console lists
+    // combos through the same route and has to see the inactive ones to
+    // switch them back on; the storefront drops them client-side, and
+    // availability() applies the filter itself.
+    const q: Record<string, any> = {};
+    if (veg === true) q.veg = { $ne: false };
+    const names = await this.vendorsForArea(area);
+    if (names) {
+      // A combo with no vendor yet is unassigned, not un-servable — keep it
+      // visible rather than making new catalogue entries vanish.
+      q.$and = [
+        { $or: [{ vendor: { $in: names } }, { vendor: '' }, { vendor: { $exists: false } }] },
+      ];
+    }
+    return q;
+  }
+
+  /**
+   * Which meal slots — and which box sizes within each — can actually be
+   * served for this area and diet. Drives the configure screen, which
+   * disables the options that would otherwise lead to an empty menu.
+   *
+   *   { "Breakfast": [3, 8], "Lunch/Dinner": [3], "Snacks": [] }
+   *
+   * The diet rule is not the same as the list filter, and that is the point:
+   *   "veg"   — needs at least one vegetarian box
+   *   "mixed" — needs at least one of EACH, because the menu step asks a
+   *             mixed order to choose a veg box and a non-veg box
+   *             separately. A slot with six veg boxes and no non-veg one
+   *             cannot complete that order, so it is not offered.
+   */
+  async availability(
+    filter: { area?: string; diet?: 'veg' | 'mixed' } = {},
+  ): Promise<Record<string, number[]>> {
     try {
-      const q: Record<string, any> = {};
+      // Scope by area only — both sides are needed to judge a mixed order,
+      // so the veg filter cannot be pushed into the query here.
+      const q = { ...(await this.scopeFor(filter.area)), active: { $ne: false } };
+      const rows = await this.coll
+        .find(q, { projection: { mealSlots: 1, mealSlot: 1, boxType: 1, veg: 1 } })
+        .toArray();
+
+      // key -> { veg, nonVeg } counts
+      const seen = new Map<string, { veg: number; nonVeg: number }>();
+      for (const r of rows) {
+        const slots: string[] = Array.isArray(r.mealSlots) && r.mealSlots.length
+          ? r.mealSlots
+          : r.mealSlot
+            ? [r.mealSlot]
+            : [];
+        const box = Number(r.boxType) || 0;
+        if (!box) continue;
+        for (const slot of slots) {
+          if (!slot) continue;
+          const k = `${slot}\u0000${box}`;
+          const cur = seen.get(k) || { veg: 0, nonVeg: 0 };
+          if (r.veg === false) cur.nonVeg += 1;
+          else cur.veg += 1;
+          seen.set(k, cur);
+        }
+      }
+
+      const ok = ({ veg, nonVeg }: { veg: number; nonVeg: number }) =>
+        filter.diet === 'mixed'
+          ? veg > 0 && nonVeg > 0
+          : filter.diet === 'veg'
+            ? veg > 0
+            : veg + nonVeg > 0;
+
+      const out: Record<string, number[]> = {};
+      for (const [k, counts] of seen) {
+        if (!ok(counts)) continue;
+        const [slot, box] = k.split('\u0000');
+        (out[slot] ||= []).push(Number(box));
+      }
+      for (const slot of Object.keys(out)) out[slot].sort((a, b) => a - b);
+      return out;
+    } catch (err) {
+      this.logger.error('Failed to compute combo availability', err);
+      throw new InternalServerErrorException('Failed to compute combo availability');
+    }
+  }
+
+  async list(
+    filter: { mealSlot?: string; boxType?: number; veg?: boolean; area?: string } = {},
+  ): Promise<any[]> {
+    try {
+      // Same scope the availability map is built from, so a slot the
+      // configure screen offered never opens onto an empty menu.
+      const q: Record<string, any> = await this.scopeFor(filter.area, filter.veg);
       // match combos whose mealSlots[] contains the slot (or legacy mealSlot).
       if (filter.mealSlot) {
         q.$or = [{ mealSlots: filter.mealSlot }, { mealSlot: filter.mealSlot }];
