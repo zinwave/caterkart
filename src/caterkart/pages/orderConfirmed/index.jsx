@@ -325,7 +325,7 @@ export default function OrderConfirmed() {
         viewport. Same layout as before; only paddings, type sizes and the
         band height changed.
       */}
-      <section className="relative flex h-[246px] flex-col items-center overflow-hidden bg-[linear-gradient(164deg,theme(colors.ck.planOrange)_0%,theme(colors.ck.ocHeroEnd)_100%)] px-4 pt-5">
+      <section className="relative flex min-h-[246px] flex-col items-center overflow-hidden bg-[linear-gradient(164deg,theme(colors.ck.planOrange)_0%,theme(colors.ck.ocHeroEnd)_100%)] px-4 pb-24 pt-5">
         <Confetti />
         <ConfettiBurst />
 
@@ -353,7 +353,7 @@ export default function OrderConfirmed() {
           <h1 className="pb-2 text-center text-[28px] font-extrabold leading-tight tracking-[-0.78px] text-ck-planInk drop-shadow-[0_1px_1px_rgba(0,0,0,0.05)] sm:text-[34px] lg:text-[40px] lg:leading-[46px]">
             Your order has been placed! 🎉
           </h1>
-          <p className="max-w-[620px] text-center text-[15px] leading-[22px] text-ck-planInk/95">
+          <p className="mt-1 max-w-[620px] rounded-2xl bg-white/45 px-5 py-2.5 text-center text-[15px] font-semibold leading-[22px] text-ck-planInk shadow-[0_2px_8px_rgba(56,47,43,0.08)] ring-1 ring-white/60">
             Our team will call you shortly to confirm the details and help with
             anything you need.
           </p>
