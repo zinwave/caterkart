@@ -179,10 +179,15 @@ export function progressOf(o) {
 /**
  * The bill, from the breakdown checkout stored rather than a guess.
  *
- * `price._numeric` carries every component — food, discounts, service, GST and
- * the two fees — so the rail can show the same arithmetic the customer agreed
- * to. Older orders predate `_numeric`; those fall back to the total alone, and
- * the rows they cannot substantiate are simply not rendered.
+ * `price._numeric` carries every component — food, discounts, service and the
+ * two fees — so the rail can show the same arithmetic the customer agreed to.
+ * Older orders predate `_numeric`; those fall back to the total alone, and the
+ * rows they cannot substantiate are simply not rendered.
+ *
+ * No tax row: the partner kitchen is the supplier and bills the customer
+ * itself, so GST on the food is the kitchen's to charge and show. Orders
+ * written before that change still carry a `gst` component — it is deliberately
+ * not read back out here.
  */
 export function billOf(o) {
   const p = inner(o).price || o?.price || {};
@@ -197,7 +202,6 @@ export function billOf(o) {
     food,
     service,
     discount,
-    gst: num(n.gst),
     fees,
     total: totalOf(o),
   };

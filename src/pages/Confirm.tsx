@@ -14,7 +14,7 @@ import { isMockOrders, setMockOrders } from '../lib/demo';
 import type { Bill, Cart, CartItemInput, Restaurant } from '../lib/mcp/types';
 import {
   IconStore, IconCart, IconSparkles, IconCheck, IconClock, IconMapPin, IconCalendar,
-  IconTruck, IconBolt, IconUsers, IconTag, IconGift, IconArrowRight, IconWallet,
+  IconTruck, IconBolt, IconTag, IconGift, IconArrowRight, IconWallet,
 } from '../components/icons/Icons';
 import { BEFORE_CONFIRM, SHOW_INSTAMART_STEP } from '../config/features';
 import Spinner from '../components/Spinner';
@@ -26,6 +26,25 @@ import Spinner from '../components/Spinner';
  * we split an over-cap restaurant into several orders.
  */
 const SWIGGY_CAP = 1000;
+
+/**
+ * The event date, for people rather than for machines.
+ *
+ * `date` is stored ISO (`2026-12-05`) because that is what the API wants; it
+ * should never reach a screen in that form. The year is shown only when the
+ * event is not in the current one, which is the ordinary convention and keeps
+ * the hero's metadata row short in the common case.
+ */
+function eventDateLabel(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
+  });
+}
 
 /**
  * Target ITEM total per split part. The cap applies to the final to-pay, which
@@ -343,6 +362,49 @@ export default function Confirm() {
   };
 
   const grandTotal = priced.reduce((s, p) => s + p.bill.toPay, 0);
+
+  /*
+   * When the food lands, as a wall-clock time.
+   *
+   * Swiggy gives ETAs in minutes from placement, so this is "now + the
+   * slowest ETA" — with sync on every kitchen converges there; with it off
+   * that is simply the last arrival. Instamart is ~15 min ahead either way.
+   * Null until Swiggy has given us at least one ETA: a clock invented from
+   * no data is worse than no clock.
+   */
+  /*
+   * One baseline for every clock on this page.
+   *
+   * Swiggy has no scheduled delivery: pressing the button places the orders
+   * NOW, so every arrival is now + ETA — not party-time + ETA. The hero clock
+   * and the timeline used to disagree about this (the hero counted from now,
+   * the timeline from the event's start time), so the same screen showed two
+   * different "ready by" times for the same food. They now share this instant.
+   *
+   * Captured once per cart rather than ticking: a headline that counts down
+   * while you read it is noise, and the number only has to be right at the
+   * moment you decide to place.
+   */
+  const baselineMs = useMemo(
+    () => Date.now(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [restaurantsInCart.length],
+  );
+
+  const arrivalClock = useMemo(() => {
+    const etas = restaurantsInCart.map((r) => r.etaMin).filter((n) => Number.isFinite(n) && n > 0);
+    if (etas.length === 0) return null;
+    const at = (mins: number) =>
+      new Date(baselineMs + mins * 60_000).toLocaleTimeString('en-IN', {
+        hour: '2-digit', minute: '2-digit', hour12: false,
+      });
+    const slowest = Math.max(...etas);
+    return {
+      food: at(slowest),
+      instamart: allAddons.length > 0 ? at(Math.max(slowest - 15, 8)) : null,
+    };
+  }, [restaurantsInCart, allAddons.length, baselineMs]);
+
   const totalSaved = priced.reduce(
     (s, p) => s + p.bill.couponDiscount + (p.bill.deliveryCharge === 0 ? p.bill.deliveryChargeStrikeoff : 0),
     0,
@@ -351,109 +413,155 @@ export default function Confirm() {
   const canPlace =
     !!addressId && priced.length > 0 && !pricing && !anyOverCap && !placing && !placedOrders;
 
+  /** Shared by the rail button and the mobile bar — one source, one wording. */
+  const placeLabel = pricing
+    ? 'Pricing with Swiggy…'
+    : anyOverCap
+      ? "Over Swiggy's ₹1000 cap"
+      : `Place ${priced.length || ''} ${testMode ? 'test' : 'real'} order${priced.length === 1 ? '' : 's'}`;
+
   const couponTarget = useMemo(
     () => priced.find((p) => p.part.key === couponFor),
     [priced, couponFor],
   );
 
   return (
-    <div className="min-h-screen bg-surface-secondary pb-32">
-      {/* ══ Hero ══ */}
-      <div className="bg-gradient-to-br from-swiggy-orange via-cater-coral to-rose-500 text-white">
-        <div className="max-w-5xl mx-auto px-5 pt-8 pb-16">
-          <Link
-            to={BEFORE_CONFIRM}
-            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-white/80 hover:text-white transition"
-          >
-            {SHOW_INSTAMART_STEP ? '← Back to add-ons' : '← Back to cart'}
-          </Link>
+    <div className="min-h-screen bg-ck-cream pb-32">
+      {/* ══ Hero — the dark arrival board (Figma 192:11263) ══ */}
+      <div className="mx-auto w-full max-w-[1200px] px-5 py-6 md:px-8">
+        <section className="relative overflow-hidden rounded-3xl bg-ck-gcInk p-6 shadow-[0_20px_48px_-8px_rgba(58,47,42,0.24)] sm:p-10">
+          {/* Warm ambient glow behind the clock. Decorative, and kept inside
+              the clip so it never widens the page. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-ck-gcOrange/10 blur-2xl"
+          />
 
-          <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/20 backdrop-blur">
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse-soft" />
-                Final step
+          <div className="relative">
+            {/* ── Top row: where you came from, and what this order is ── */}
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-6">
+              <div className="flex items-center gap-3">
+                <Link
+                  to={BEFORE_CONFIRM}
+                  className="inline-flex items-center gap-1.5 text-sm leading-5 text-ck-gcOrange transition hover:brightness-110"
+                >
+                  <span aria-hidden="true">←</span>
+                  {SHOW_INSTAMART_STEP ? 'Back to add-ons' : 'Back to cart'}
+                </Link>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-ck-gcRaised px-3 py-1 text-[12px] leading-4 text-ck-cream">
+                  <span className="size-2 rounded-full bg-ck-gcOrange animate-pulse-soft" />
+                  Final step
+                </span>
               </div>
-              <h1 className="mt-2.5 text-3xl sm:text-[2.6rem] font-black tracking-tight leading-[1.1]">
-                Review &amp; place
-              </h1>
-              <p className="mt-2 text-[15px] text-white/85 max-w-lg leading-relaxed">
-                A Swiggy cart holds one restaurant and caps at ₹1000, so this becomes{' '}
-                <strong className="text-white">
-                  {parts.length} real order{parts.length === 1 ? '' : 's'}
-                </strong>{' '}
-                — each priced by Swiggy itself.
-              </p>
-              <div className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/20 backdrop-blur">
-                <IconWallet size={13} /> Paying with Cash on delivery
+
+              <div className="flex items-center gap-3 rounded-2xl bg-ck-gcRaised/60 px-4 py-2">
+                <span className="text-sm font-bold leading-5 tracking-[-0.025em] text-ck-cream">
+                  {eventTitle}
+                </span>
+                <span className="size-1 rounded-full bg-ck-ocOnDarkMu/40" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 text-[12px] leading-4 text-ck-ocOnDarkMu">
+                  <IconCalendar size={12} /> {eventDateLabel(date)}
+                </span>
+                <span className="size-1 rounded-full bg-ck-ocOnDarkMu/40" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 text-[12px] leading-4 text-ck-ocOnDarkMu">
+                  <IconClock size={12} /> {time}
+                </span>
               </div>
             </div>
 
-            {/* Occasion chip */}
-            <div className="flex items-center gap-3 bg-white/15 backdrop-blur rounded-2xl px-4 py-3 shrink-0">
-              <span className="w-11 h-11 rounded-xl bg-white/20 grid place-items-center shrink-0">
-                <OccasionIcon icon={occasion?.icon} size={24} className="text-white" />
-              </span>
-              <div className="text-sm">
-                <div className="font-bold leading-tight">{eventTitle}</div>
-                <div className="text-white/75 text-[12px] flex items-center gap-2 mt-0.5">
-                  <span className="inline-flex items-center gap-1">
-                    <IconCalendar size={11} /> {date}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <IconClock size={11} /> {time}
+            {/* ── The split: what is happening, and when it lands ── */}
+            <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-8 pb-10 pt-4">
+              <div className="flex min-w-0 max-w-xl flex-col gap-4">
+                <h1 className="text-[32px] font-extrabold leading-[1.08] tracking-[-0.025em] text-ck-cream sm:text-[48px]">
+                  Review &amp; place
+                </h1>
+                <p className="text-base leading-6 text-ck-ocOnDarkMu">
+                  A Swiggy cart holds one restaurant and caps at ₹1000, so this becomes{' '}
+                  <strong className="font-bold text-ck-cream">
+                    {parts.length} real order{parts.length === 1 ? '' : 's'}
+                  </strong>{' '}
+                  — each priced by Swiggy itself.
+                </p>
+                <div>
+                  <span className="inline-flex items-center gap-2 rounded-full bg-ck-gcRaised px-3.5 py-1.5 text-sm leading-5 text-ck-cream">
+                    <IconWallet size={14} /> Paying with Cash on delivery
                   </span>
                 </div>
               </div>
+
+              {/* The arrival clock — the single number the host is deciding on.
+                  Its label flips with sync: together, or merely last. */}
+              {arrivalClock && (
+                <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+                  <div className="text-[12px] font-bold uppercase leading-4 tracking-[0.08em] text-ck-ocOnDarkMu">
+                    {syncedDelivery ? 'Everything ready by' : 'Last order arrives by'}
+                  </div>
+                  <div className="text-[64px] font-extrabold leading-none tracking-[-0.05em] text-ck-gcOrange sm:text-[96px] lg:text-[120px]">
+                    {arrivalClock.food}
+                  </div>
+                  {arrivalClock.instamart && (
+                    <span className="mt-1 inline-flex items-center gap-2 rounded-md bg-black/25 px-2.5 py-1 text-[12px] leading-4 text-ck-cnMartInk">
+                      <span className="size-2 rounded-full bg-ck-cnMartDot" />
+                      Instamart {arrivalClock.instamart}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* ── Bottom strip: the counts, then where it all goes ── */}
+            <div className="flex flex-col gap-3 border-t border-white/10 pt-6">
+              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+                <HeroStat label="Restaurants" value={restaurantsInCart.length} />
+                <HeroStat label="Items" value={totalItems} />
+                <HeroStat label="Instamart add-ons" value={allAddons.length} />
+                <HeroStat label="Guests" value={groupSize} last />
+              </div>
+
+              <div className="flex items-start gap-2">
+                <IconMapPin size={13} className="mt-0.5 shrink-0 text-ck-gcOrange" />
+                <span className="text-[10px] font-bold uppercase leading-4 tracking-[0.05em] text-ck-cream">
+                  Delivering to
+                </span>
+                <span className="min-w-0 flex-1 truncate font-mono text-[12px] leading-4 text-ck-ocOnDarkMu">
+                  {address ? `${address.label} · ${address.display}` : 'No address selected'}
+                </span>
+              </div>
             </div>
           </div>
-
-          {/* Stats */}
-          <div className="mt-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <HeroStat icon={<IconStore size={17} />} label="Restaurants" value={restaurantsInCart.length} />
-            <HeroStat icon={<IconCart size={17} />} label="Items" value={totalItems} />
-            <HeroStat icon={<IconBolt size={17} />} label="Instamart add-ons" value={allAddons.length} />
-            <HeroStat icon={<IconUsers size={17} />} label="Guests" value={groupSize} />
-          </div>
-        </div>
+        </section>
       </div>
 
-      {/* ══ Body — pulled up over the hero ══ */}
-      <div className="max-w-5xl mx-auto px-5 -mt-9">
-        {/* Address strip */}
-        <div className="card p-3.5 flex items-center gap-3">
-          <span className="w-9 h-9 rounded-xl bg-orange-50 text-swiggy-orange grid place-items-center shrink-0">
-            <IconMapPin size={17} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="text-[10px] uppercase tracking-[0.12em] font-bold text-ink-tertiary">
-              Delivering to
-            </div>
-            <div className="text-sm font-semibold text-ink-primary truncate">
-              {address ? `${address.label} · ${address.display}` : 'No address selected'}
-            </div>
-          </div>
-        </div>
-
-        <div className="grid lg:grid-cols-[1fr_370px] gap-6 items-start mt-6">
+      {/* ══ Body ══ */}
+      <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* ── Left column ── */}
-          <div className="space-y-6 min-w-0">
-            <section>
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <h2 className="font-black text-lg tracking-tight text-ink-primary">
+          <div className="flex min-w-0 flex-col gap-6">
+            <section className="flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-2xl font-bold leading-8 tracking-[-0.01em] text-ck-gbInk">
                     Your Swiggy orders
                   </h2>
-                  <p className="text-[12px] text-ink-tertiary">
+                  <p className="text-sm leading-5 text-ck-body">
                     Priced live by Swiggy — tap a coupon to save more
                   </p>
                 </div>
-                {pricing && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-tertiary shrink-0">
-                    <Spinner size={12} />
-                    Pricing…
-                  </span>
-                )}
+                <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-ck-gbPopLn px-3 py-1.5 text-[12px] leading-4 text-ck-body">
+                  {pricing ? (
+                    <>
+                      <Spinner size={10} /> Pricing…
+                    </>
+                  ) : (
+                    <>
+                      <span className="relative inline-flex size-2.5" aria-hidden="true">
+                        <span className="absolute inline-flex size-full rounded-full bg-ck-cnSaveInk/50 animate-pulse-ring" />
+                        <span className="relative inline-flex size-2.5 rounded-full bg-ck-cnSaveInk" />
+                      </span>
+                      Priced live
+                    </>
+                  )}
+                </span>
               </div>
 
               {priceError && (
@@ -469,10 +577,10 @@ export default function Confirm() {
 
               {!pricing && !priceError && priced.length === 0 && (
                 <div className="card p-10 text-center">
-                  <div className="w-12 h-12 rounded-2xl bg-surface-secondary text-ink-tertiary grid place-items-center mx-auto">
+                  <div className="w-12 h-12 rounded-2xl bg-ck-planWell text-ck-dlgHint grid place-items-center mx-auto">
                     <IconCart size={22} />
                   </div>
-                  <p className="mt-3 font-bold text-ink-primary">Nothing in the cart yet</p>
+                  <p className="mt-3 font-bold text-ck-gbInk">Nothing in the cart yet</p>
                   <Link
                     to="/group"
                     className="inline-flex items-center gap-1 text-sm font-bold text-swiggy-orange mt-1 hover:underline"
@@ -482,7 +590,7 @@ export default function Confirm() {
                 </div>
               )}
 
-              <div className="space-y-3">
+              <div className="grid gap-4 sm:grid-cols-2">
                 {priced.map((p) => (
                   <OrderCard
                     key={p.part.key}
@@ -494,146 +602,212 @@ export default function Confirm() {
               </div>
             </section>
 
-            {/* Synced delivery — optional */}
+            {/* Synced delivery — optional (Figma 192:11433) */}
             {restaurantsInCart.length > 0 && (
-              <section>
-                <div className="card p-4 flex items-start gap-3">
-                  <span
-                    className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 transition ${
-                      syncedDelivery
-                        ? 'bg-orange-50 text-swiggy-orange'
-                        : 'bg-surface-secondary text-ink-tertiary'
-                    }`}
-                  >
-                    <IconTruck size={19} />
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-black text-ink-primary">Synced delivery</div>
-                    <p className="text-[12px] text-ink-secondary leading-relaxed mt-0.5">
-                      {syncedDelivery ? (
-                        maxHoldMin > 0 ? (
-                          <>
-                            Slowest kitchen is ordered first; quicker ones are held back up to{' '}
-                            <strong>{maxHoldMin} min</strong> so everything arrives together.{' '}
-                            <span className="text-amber-700 font-semibold">
-                              Keep this tab open while they wait.
-                            </span>
-                          </>
+              <section className="flex flex-col gap-6 rounded-3xl bg-white px-5 pb-8 pt-4 shadow-[0_4px_20px_-2px_rgba(58,47,42,0.06)] sm:px-8">
+                {/* The switch and what it does, in one well */}
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-ck-planWell p-4">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <span
+                      className={`grid size-11 shrink-0 place-items-center rounded-2xl transition ${
+                        syncedDelivery
+                          ? 'bg-ck-signBadge text-ck-cnRust'
+                          : 'bg-ck-cnTrack text-ck-dlgHint'
+                      }`}
+                    >
+                      <IconTruck size={19} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-base font-bold leading-6 text-ck-gbInk">
+                          Synced delivery
+                        </h2>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase leading-4 tracking-[0.04em] ${
+                            syncedDelivery
+                              ? 'bg-ck-cnRust/10 text-ck-cnRust'
+                              : 'bg-ck-cnTrack text-ck-dlgHint'
+                          }`}
+                        >
+                          {syncedDelivery ? 'Active' : 'Off'}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-sm leading-5 text-ck-body">
+                        {syncedDelivery ? (
+                          maxHoldMin > 0 ? (
+                            <>
+                              Slowest kitchen is ordered first; quicker ones are held back up to{' '}
+                              <strong className="font-bold">{maxHoldMin} min</strong> so everything
+                              arrives together.{' '}
+                              <span className="font-semibold text-ck-cnRust">
+                                Keep this tab open while they wait.
+                              </span>
+                            </>
+                          ) : (
+                            'All your restaurants have the same ETA — nothing needs holding back.'
+                          )
                         ) : (
-                          'All your restaurants have the same ETA — nothing needs holding back.'
-                        )
-                      ) : (
-                        'Off — all orders are placed immediately. Food arrives whenever each kitchen is done.'
-                      )}
-                    </p>
+                          'All orders are placed immediately. Food arrives whenever each kitchen is done.'
+                        )}
+                      </p>
+                    </div>
                   </div>
-                  <Toggle
-                    on={syncedDelivery}
-                    onChange={setSyncedDelivery}
-                    label="Toggle synced delivery"
-                  />
-                </div>
-
-                {syncedDelivery && (
-                  <div className="mt-3">
-                    <Timeline
-                      restaurants={restaurantsInCart}
-                      hasInstamart={allAddons.length > 0}
-                      partyTime={time}
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="text-sm font-semibold leading-5 text-ck-body">
+                      {syncedDelivery ? 'On' : 'Off'}
+                    </span>
+                    <Toggle
+                      on={syncedDelivery}
+                      onChange={setSyncedDelivery}
+                      label="Toggle synced delivery"
                     />
                   </div>
-                )}
+                </div>
+
+                {/*
+                  Shown with sync off too. Turning sync off does not remove
+                  the plan, it changes it — the food now arrives in waves,
+                  and that is exactly when seeing the order of arrival
+                  matters most.
+                */}
+                <Timeline
+                  restaurants={restaurantsInCart}
+                  hasInstamart={allAddons.length > 0}
+                  baselineMs={baselineMs}
+                  synced={syncedDelivery}
+                />
               </section>
             )}
 
-            {/* Group readiness */}
-            <section>
-              <h2 className="font-black text-lg tracking-tight text-ink-primary mb-3">
-                Group readiness
-              </h2>
-              <div className="card p-4">
-                <div className="divide-y divide-line-subtle">
-                  {members.map((m) => {
-                    const status = m.isHost ? 'ready' : (m.status ?? 'invited');
-                    const meta: Record<string, { label: string; dot: string; cls: string }> = {
-                      invited: { label: 'Invite sent', dot: 'bg-ink-disabled', cls: 'text-ink-tertiary' },
-                      joined: { label: 'Opened', dot: 'bg-blue-500', cls: 'text-blue-600' },
-                      picking: { label: 'Picking…', dot: 'bg-amber-500', cls: 'text-amber-600' },
-                      ready: { label: 'Ready', dot: 'bg-swiggy-green', cls: 'text-swiggy-green' },
-                    };
-                    const sm = meta[status];
-                    return (
-                      <div key={m.id} className="flex items-center gap-3 py-2.5">
-                        <div
-                          className={`${m.color} w-8 h-8 rounded-full grid place-items-center text-white text-xs font-bold ring-2 ring-white shadow-card shrink-0`}
-                        >
-                          {m.initials}
-                        </div>
-                        <div className="flex-1 min-w-0 flex items-center gap-1.5">
-                          <span className="text-sm font-semibold text-ink-primary truncate">
+            {/* Savings, across the full width of the column */}
+            {totalSaved > 0 && (
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-ck-cnSaveBg px-5 py-3.5">
+                <span className="inline-flex items-center gap-2.5">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ck-cnSaveInk text-white">
+                    <IconTag size={14} />
+                  </span>
+                  <span className="text-sm font-bold leading-5 text-ck-cnSaveInk">
+                    You saved ₹{Math.round(totalSaved).toLocaleString('en-IN')}
+                  </span>
+                </span>
+                <span className="text-[12px] leading-4 text-ck-cnSaveInk/70">
+                  Coupons + free delivery
+                </span>
+              </div>
+            )}
+
+            {/* Group readiness (Figma 192:11528) */}
+            <section className="flex flex-col gap-4 rounded-3xl bg-white p-6 shadow-[0_4px_20px_-2px_rgba(58,47,42,0.06)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-bold leading-7 text-ck-gbInk">Group readiness</h2>
+                <span className="text-[12px] leading-4 text-ck-dlgHint">
+                  {members.length} total participant{members.length === 1 ? '' : 's'}
+                </span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {members.map((m) => {
+                  const status = m.isHost ? 'ready' : (m.status ?? 'invited');
+                  const meta: Record<string, { label: string; dot: string }> = {
+                    invited: { label: 'Invite sent', dot: 'bg-ck-dlgHint' },
+                    joined: { label: 'Opened', dot: 'bg-ck-chipSplit' },
+                    picking: { label: 'Picking…', dot: 'bg-ck-planOrange' },
+                    ready: { label: 'Ready', dot: 'bg-ck-cnSaveInk' },
+                  };
+                  const sm = meta[status];
+                  return (
+                    <div
+                      key={m.id}
+                      className="flex items-center gap-3 rounded-2xl bg-ck-planWell p-3.5"
+                    >
+                      <div
+                        className={`${m.color} grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold text-white shadow-sm`}
+                      >
+                        {m.initials}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-sm font-bold leading-5 text-ck-gbInk">
                             {m.name}
                           </span>
-                          {m.isHost && <span className="chip chip-orange shrink-0">Host</span>}
+                          {m.isHost && (
+                            <span className="shrink-0 rounded-2xl bg-ck-cnTint px-1.5 text-[10px] font-bold uppercase leading-4 tracking-[0.04em] text-ck-gbTintInk">
+                              Host
+                            </span>
+                          )}
                         </div>
-                        <span
-                          className={`text-xs font-bold inline-flex items-center gap-1.5 shrink-0 ${sm.cls}`}
-                        >
-                          <span className={`w-1.5 h-1.5 rounded-full ${sm.dot}`} /> {sm.label}
+                        <span className="mt-0.5 inline-flex items-center gap-1.5 text-[12px] leading-4 text-ck-body">
+                          <span className={`size-1.5 rounded-full ${sm.dot}`} /> {sm.label}
                         </span>
                       </div>
-                    );
-                  })}
-                </div>
+                    </div>
+                  );
+                })}
               </div>
             </section>
           </div>
 
-          {/* ── Bill rail ── */}
-          <aside className="lg:sticky lg:top-24 space-y-3">
+          {/* ── Bill rail (Figma 192:11570) ── */}
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
             {totalSaved > 0 && (
-              <div className="rounded-2xl bg-green-50 border border-green-200 p-3.5 flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-swiggy-green text-white grid place-items-center shrink-0">
-                  <IconTag size={17} />
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-ck-cnSaveBg px-4 py-3">
+                <span className="text-sm font-bold leading-5 text-ck-cnSaveInk">
+                  You saved ₹{Math.round(totalSaved).toLocaleString('en-IN')}
                 </span>
-                <div className="text-sm">
-                  <div className="font-black text-swiggy-green leading-tight">
-                    You saved ₹{Math.round(totalSaved)}
-                  </div>
-                  <div className="text-[11px] text-green-700/70">Coupons + free delivery</div>
-                </div>
+                <span className="text-[12px] leading-4 text-ck-cnSaveInk/70">
+                  Coupons + free delivery
+                </span>
               </div>
             )}
-            {/* Test mode — mock placement so the flow can be rehearsed safely */}
-            <div className={`card p-3.5 ${testMode ? 'border-blue-200 bg-blue-50/50' : ''}`}>
-              <div className="flex items-start gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-black text-ink-primary flex items-center gap-1.5">
-                    Test mode
-                    {testMode && <span className="chip bg-blue-100 text-blue-700 text-[10px]">ON</span>}
-                  </div>
-                  <p className="text-[11px] text-ink-secondary leading-snug mt-0.5">
-                    {testMode
-                      ? 'No real order is placed and nothing is charged — everything else runs for real.'
-                      : 'Rehearse the whole flow without placing a real, paid Swiggy order.'}
-                  </p>
-                </div>
-                <Toggle on={testMode} onChange={toggleTestMode} label="Toggle test mode" />
-              </div>
-            </div>
 
-            <BillSplit bills={priced.map((p) => p.bill)} />
+            <BillSplit
+              bills={priced.map((p) => p.bill)}
+              action={
+                <button
+                  onClick={() => setConfirming(true)}
+                  disabled={!canPlace}
+                  className="hidden h-14 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-base font-bold text-white shadow-[0_8px_24px_-6px_rgba(249,127,26,0.5)] transition hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:saturate-50 lg:inline-flex"
+                >
+                  <IconSparkles size={16} />
+                  {placeLabel}
+                </button>
+              }
+            />
+
+            {/* Test mode — mock placement so the flow can be rehearsed safely */}
+            <div
+              className={`flex items-start gap-3 rounded-2xl bg-white p-4 shadow-[0_4px_20px_-2px_rgba(58,47,42,0.06)] ${
+                testMode ? 'ring-1 ring-ck-chipSplit/30' : ''
+              }`}
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 text-sm font-bold leading-5 text-ck-gbInk">
+                  Test mode
+                  {testMode && (
+                    <span className="rounded-full bg-ck-chipSplitBg px-1.5 text-[10px] font-bold uppercase leading-4 tracking-[0.04em] text-ck-chipSplit">
+                      On
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 text-[12px] leading-4 text-ck-body">
+                  {testMode
+                    ? 'No real order is placed and nothing is charged — everything else runs for real.'
+                    : 'Rehearse the whole flow without placing a real, paid Swiggy order.'}
+                </p>
+              </div>
+              <Toggle on={testMode} onChange={toggleTestMode} label="Toggle test mode" />
+            </div>
           </aside>
         </div>
       </div>
 
       {/* ══ Sticky CTA ══ */}
-      <div className="fixed inset-x-0 bottom-0 sticky-blur border-t border-line-default z-20">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-ck-ocHair sticky-blur lg:hidden">
         <div className="max-w-5xl mx-auto px-5 py-3 flex items-center gap-3">
           <div className="hidden sm:block shrink-0">
-            <div className="text-[10px] uppercase tracking-[0.12em] font-bold text-ink-tertiary">
+            <div className="text-[10px] uppercase tracking-[0.12em] font-bold text-ck-dlgHint">
               Total
             </div>
-            <div className="text-xl font-black tabular-nums text-ink-primary leading-tight">
+            <div className="text-xl font-black tabular-nums text-ck-gbInk leading-tight">
               ₹{grandTotal}
             </div>
           </div>
@@ -643,13 +817,7 @@ export default function Confirm() {
             className="btn-primary flex-1 disabled:opacity-50 disabled:saturate-50"
           >
             <IconSparkles size={18} />
-            <span className="truncate">
-              {pricing
-                ? 'Pricing with Swiggy…'
-                : anyOverCap
-                  ? 'Over Swiggy’s ₹1000 cap'
-                  : `Place ${priced.length || ''} ${testMode ? 'test' : 'real'} order${priced.length === 1 ? '' : 's'}`}
-            </span>
+            <span className="truncate">{placeLabel}</span>
             <span className="sm:hidden opacity-90 tabular-nums">₹{grandTotal}</span>
           </button>
         </div>
@@ -731,22 +899,37 @@ export default function Confirm() {
 
 /* ────────────────────────── pieces ────────────────────────── */
 
-function HeroStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+/**
+ * One figure in the hero's bottom strip (Figma 192:11316).
+ *
+ * Inline rather than tiled: four cards gave equal visual weight to a count and
+ * a delivery address, when the counts are a glance and the address is the thing
+ * worth checking. The hairline separator is drawn after each but the last, so
+ * the row reads as one sentence of numbers.
+ */
+function HeroStat({ label, value, last }: { label: string; value: number; last?: boolean }) {
   return (
-    <div className="bg-white/15 backdrop-blur rounded-2xl px-3.5 py-3 flex items-center gap-3">
-      <span className="w-9 h-9 rounded-xl bg-white/20 grid place-items-center shrink-0 text-white">
-        {icon}
+    <span className="inline-flex items-baseline gap-2">
+      <span className="text-2xl font-extrabold leading-8 tabular-nums text-ck-cream">{value}</span>
+      <span className="text-[11px] font-medium uppercase leading-4 tracking-[0.05em] text-ck-ocOnDarkMu">
+        {label}
       </span>
-      <div className="min-w-0">
-        <div className="text-xl font-black tabular-nums leading-none">{value}</div>
-        <div className="text-[10px] uppercase tracking-[0.1em] font-bold text-white/70 mt-1 truncate">
-          {label}
-        </div>
-      </div>
-    </div>
+      {!last && (
+        <span className="pl-2 text-[12px] leading-4 text-white/20" aria-hidden="true">
+          |
+        </span>
+      )}
+    </span>
   );
 }
 
+/**
+ * One real Swiggy order (Figma 192:11357).
+ *
+ * The three bill figures sit on a single pill rather than three tiles: they are
+ * components of the one number above them, not three facts of equal standing,
+ * and the frame reads them as a sentence — items · delivery · taxes.
+ */
 function OrderCard({
   p,
   couponCode,
@@ -759,108 +942,119 @@ function OrderCard({
   const r = p.part.restaurant;
   const bill = p.bill;
   const split = p.part.of > 1;
-  return (
-    <div className="card overflow-hidden">
-      <div className="p-4 flex items-start gap-3">
-        <FoodImage src={r.imageUrl} alt={r.name} className="w-14 h-14 rounded-xl shrink-0" />
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="font-bold text-ink-primary truncate flex items-center gap-1.5">
-                <span className="truncate">{r.name}</span>
+  return (
+    <div className="flex flex-col justify-between rounded-3xl bg-white p-5 shadow-[0_4px_20px_-2px_rgba(58,47,42,0.06)]">
+      <div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 gap-3">
+            <FoodImage
+              src={r.imageUrl}
+              alt={r.name}
+              className="size-14 shrink-0 rounded-2xl shadow-sm"
+            />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <h3 className="truncate text-base font-bold leading-6 text-ck-gbInk">{r.name}</h3>
                 {split && (
-                  <span className="chip chip-orange shrink-0 text-[10px]">
-                    Order {p.part.index}/{p.part.of}
+                  <span className="shrink-0 rounded-full bg-ck-cnTint px-1.5 text-[10px] font-bold uppercase leading-4 tracking-[0.04em] text-ck-cnRust">
+                    {p.part.index}/{p.part.of}
                   </span>
                 )}
               </div>
-              <div className="text-[11px] text-ink-tertiary truncate">
+              <p className="truncate text-[13px] leading-5 text-ck-body">
                 {p.itemCount} item{p.itemCount === 1 ? '' : 's'}
                 {r.etaMin > 0 && ` · ${r.etaMin} min`}
                 {r.areaName && ` · ${r.areaName}`}
-              </div>
-            </div>
-            <div className="text-right shrink-0">
-              <div className="font-black text-lg tabular-nums text-ink-primary leading-none">
-                ₹{bill.toPay}
-              </div>
-              <div className="text-[10px] text-ink-tertiary mt-0.5">to pay</div>
+              </p>
             </div>
           </div>
+          <div className="shrink-0 text-right">
+            <div className="text-xl font-extrabold leading-7 tabular-nums text-ck-gbInk">
+              ₹{bill.toPay}
+            </div>
+            <div className="text-[10px] font-bold uppercase leading-4 tracking-[0.05em] text-ck-dlgHint">
+              To pay
+            </div>
+          </div>
+        </div>
 
-          {/* Real Swiggy bill breakdown */}
-          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-            <MiniStat label="Items" value={`₹${bill.itemTotal}`} />
-            <MiniStat
-              label="Delivery"
-              value={bill.deliveryCharge === 0 ? 'FREE' : `₹${bill.deliveryCharge}`}
-              tone={bill.deliveryCharge === 0 ? 'green' : undefined}
-            />
-            <MiniStat label="Taxes" value={`₹${Math.round(bill.taxesAndCharges)}`} />
-          </div>
+        {/* Real Swiggy bill breakdown */}
+        <div className="mt-4 flex items-center justify-between gap-2 rounded-[48px] bg-ck-ocTile px-3.5 py-2 text-[12px] leading-4">
+          <BillBit value={`₹${bill.itemTotal}`} label="Items" />
+          <span className="text-ck-dlgHint/50" aria-hidden="true">
+            ·
+          </span>
+          <BillBit
+            value={bill.deliveryCharge === 0 ? 'Free' : `₹${bill.deliveryCharge}`}
+            label="Delivery"
+            tone={bill.deliveryCharge === 0 ? 'green' : undefined}
+          />
+          <span className="text-ck-dlgHint/50" aria-hidden="true">
+            ·
+          </span>
+          <BillBit value={`₹${Math.round(bill.taxesAndCharges)}`} label="Taxes" />
         </div>
       </div>
 
       {/* Coupon row */}
       <button
+        type="button"
         onClick={onCoupon}
-        className={`w-full flex items-center gap-2.5 px-4 py-3 border-t transition text-left ${
-          couponCode
-            ? 'border-green-100 bg-green-50/60 hover:bg-green-50'
-            : 'border-line-subtle hover:bg-surface-secondary'
+        className={`mt-4 flex w-full items-center gap-2.5 rounded-2xl p-3 text-left transition ${
+          couponCode ? 'bg-ck-cnSaveBg hover:brightness-[0.98]' : 'bg-ck-planWell hover:brightness-[0.98]'
         }`}
       >
         <span
-          className={`w-8 h-8 rounded-lg grid place-items-center shrink-0 ${
-            couponCode ? 'bg-swiggy-green text-white' : 'bg-orange-50 text-swiggy-orange'
+          className={`grid size-8 shrink-0 place-items-center rounded-lg ${
+            couponCode ? 'bg-ck-cnSaveInk text-white' : 'bg-ck-signBadge text-ck-cnRust'
           }`}
         >
           {couponCode ? <IconCheck size={15} /> : <IconTag size={15} />}
         </span>
-        <span className="flex-1 min-w-0">
+        <span className="min-w-0 flex-1">
           {couponCode ? (
             <>
-              <span className="block text-sm font-bold text-swiggy-green truncate">
+              <span className="block truncate text-sm font-bold leading-5 text-ck-cnSaveInk">
                 {couponCode} applied
                 {bill.couponDiscount > 0 && ` · saved ₹${bill.couponDiscount}`}
               </span>
-              <span className="block text-[11px] text-green-700/70">Tap to change coupon</span>
+              <span className="block text-[11px] leading-4 text-ck-cnSaveInk/70">
+                Tap to change coupon
+              </span>
             </>
           ) : (
             <>
-              <span className="block text-sm font-bold text-ink-primary">Apply a coupon</span>
-              <span className="block text-[11px] text-ink-tertiary">
+              <span className="block text-sm font-bold leading-5 text-ck-gbInk">Apply a coupon</span>
+              <span className="block text-[11px] leading-4 text-ck-dlgHint">
                 See Swiggy offers for this basket
               </span>
             </>
           )}
         </span>
-        <IconArrowRight size={16} className="text-ink-tertiary shrink-0" />
+        <IconArrowRight size={16} className="shrink-0 text-ck-dlgHint" />
       </button>
 
       {p.overCap && (
-        <div className="px-4 py-2.5 bg-red-50 border-t border-red-100 text-[12px] font-semibold text-swiggy-red">
-          ₹{bill.toPay} still exceeds Swiggy's ₹{SWIGGY_CAP} per-order limit even on its own — this
-          single dish can't be ordered through Swiggy. Remove it to continue.
+        <div className="mt-3 rounded-2xl bg-red-50 px-3.5 py-2.5 text-[12px] font-semibold leading-4 text-swiggy-red">
+          ₹{bill.toPay} still exceeds Swiggy&rsquo;s ₹{SWIGGY_CAP} per-order limit even on its own —
+          this single dish can&rsquo;t be ordered through Swiggy. Remove it to continue.
         </div>
       )}
     </div>
   );
 }
 
-function MiniStat({ label, value, tone }: { label: string; value: string; tone?: 'green' }) {
+function BillBit({ value, label, tone }: { value: string; label: string; tone?: 'green' }) {
   return (
-    <div className="bg-surface-secondary rounded-lg py-1.5">
-      <div
-        className={`text-[13px] font-bold tabular-nums ${
-          tone === 'green' ? 'text-swiggy-green' : 'text-ink-primary'
-        }`}
+    <span className="inline-flex min-w-0 items-baseline gap-1 truncate">
+      <span
+        className={`font-bold tabular-nums ${tone === 'green' ? 'text-ck-cnSaveInk' : 'text-ck-gbInk'}`}
       >
         {value}
-      </div>
-      <div className="text-[9px] uppercase tracking-wider font-bold text-ink-tertiary">{label}</div>
-    </div>
+      </span>
+      <span className="uppercase tracking-[0.04em] text-ck-dlgHint">{label}</span>
+    </span>
   );
 }
 
@@ -870,11 +1064,11 @@ function PricingSkeleton({ n }: { n: number }) {
       {Array.from({ length: Math.min(n, 3) }).map((_, i) => (
         <div key={i} className="card p-4 animate-pulse">
           <div className="flex gap-3">
-            <div className="w-14 h-14 rounded-xl bg-surface-tertiary shrink-0" />
+            <div className="w-14 h-14 rounded-xl bg-ck-cnTrack shrink-0" />
             <div className="flex-1 space-y-2">
-              <div className="h-4 w-1/2 bg-surface-tertiary rounded" />
-              <div className="h-3 w-1/3 bg-surface-tertiary rounded" />
-              <div className="h-8 bg-surface-tertiary rounded mt-2" />
+              <div className="h-4 w-1/2 bg-ck-cnTrack rounded" />
+              <div className="h-3 w-1/3 bg-ck-cnTrack rounded" />
+              <div className="h-8 bg-ck-cnTrack rounded mt-2" />
             </div>
           </div>
         </div>
@@ -901,7 +1095,7 @@ function PlacingOverlay({
   onSkipWait: () => void;
 }) {
   return (
-    <div className="fixed inset-0 bg-ink-primary/60 backdrop-blur-sm z-50 grid place-items-center px-5 animate-fade-in">
+    <div className="fixed inset-0 bg-ck-ink/60 backdrop-blur-sm z-50 grid place-items-center px-5 animate-fade-in">
       <div className="relative bg-white rounded-3xl max-w-sm w-full shadow-floating animate-pop overflow-hidden">
         <div className="relative bg-gradient-to-br from-swiggy-orange to-cater-coral px-6 pt-8 pb-7 text-center overflow-hidden">
           {!placing &&
@@ -936,7 +1130,7 @@ function PlacingOverlay({
           )}
 
           {placing && !holding && (
-            <div className="flex items-center justify-center gap-2 text-[12px] font-semibold text-ink-tertiary py-2">
+            <div className="flex items-center justify-center gap-2 text-[12px] font-semibold text-ck-dlgHint py-2">
               <Spinner />
               Placing {count} order{count === 1 ? '' : 's'}…
             </div>
@@ -952,15 +1146,15 @@ function PlacingOverlay({
                 {o.orderId ? <IconStore size={17} /> : <IconBolt size={17} />}
               </span>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-bold text-ink-primary leading-tight truncate">
+                <div className="text-sm font-bold text-ck-gbInk leading-tight truncate">
                   {o.part.restaurant.name}
                   {o.part.of > 1 && (
-                    <span className="text-ink-tertiary font-semibold">
+                    <span className="text-ck-dlgHint font-semibold">
                       {' '}({o.part.index}/{o.part.of})
                     </span>
                   )}
                 </div>
-                <div className="text-[12px] text-ink-tertiary leading-tight mt-0.5 truncate">
+                <div className="text-[12px] text-ck-dlgHint leading-tight mt-0.5 truncate">
                   {o.orderId ? `Order ${o.orderId}` : o.error}
                 </div>
               </div>
@@ -984,10 +1178,10 @@ function PlacingOverlay({
                 <IconTruck size={17} />
               </span>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-bold text-ink-primary leading-tight">
+                <div className="text-sm font-bold text-ck-gbInk leading-tight">
                   Instamart supplies
                 </div>
-                <div className="text-[12px] text-ink-tertiary leading-tight mt-0.5 truncate">
+                <div className="text-[12px] text-ck-dlgHint leading-tight mt-0.5 truncate">
                   {placing && !instamart
                     ? 'Placing…'
                     : instamart?.orderId
@@ -1006,7 +1200,7 @@ function PlacingOverlay({
           )}
 
           {results?.some((o) => o.orderId) && (
-            <div className="pt-3 flex items-center justify-center gap-2 text-[12px] font-semibold text-ink-tertiary">
+            <div className="pt-3 flex items-center justify-center gap-2 text-[12px] font-semibold text-ck-dlgHint">
               <Spinner />
               Opening your event…
             </div>
@@ -1044,7 +1238,7 @@ function Toggle({
       aria-label={label}
       onClick={() => onChange(!on)}
       className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
-        on ? 'bg-swiggy-orange' : 'bg-line-default'
+        on ? 'bg-ck-cnRust' : 'bg-ck-cnTrack'
       }`}
     >
       <span

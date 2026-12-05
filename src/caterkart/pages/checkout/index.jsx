@@ -5,7 +5,7 @@ import { useLocation } from "react-router-dom";
 import Seo from "../../../components/Seo";
 import { calculateProductPrice, toINR } from "../../utils/util";
 import { calculateLiveCounterPrice } from "../../data/services/celebrationsData";
-import { gstOn, PLATFORM_FEE, DELIVERY_FEE, carrierSavingPerBox } from "../../services/pricing";
+import { PLATFORM_FEE, DELIVERY_FEE, carrierSavingPerBox } from "../../services/pricing";
 import Wrapper from "../../components/wrapper";
 import CaterBoxHeader from "../../components/caterboxHeader";
 import OccasionAmbience from "../../components/occasionAmbience";
@@ -39,7 +39,27 @@ const buildMenuSectionsFromSelectedItems = (selectedItemsFromState = {}) => {
     const price = Number(item.price ?? item.unitPrice ?? item.pricePerItem ?? 0) || 0;
     // No automatic bulk/item discount — discounts are negotiated by the admin at
     // quote time (default 0%). Items are stored at full price.
-    return { id, name, quantity, price, discount: 0, discountedPrice: price };
+    //
+    // The diet fields are persisted with the line, not just used on this page.
+    // Dropping them here was why every saved order came back looking
+    // vegetarian: the confirmation, the tracker and the admin bill all read
+    // `menu_sections`, so a non-veg box lost its red mark the moment it was
+    // filed. `comboItems` / `comboCommon` travel for the same reason — the
+    // box's contents should still be legible on the order a month later.
+    return {
+      id,
+      name,
+      quantity,
+      price,
+      discount: 0,
+      discountedPrice: price,
+      veg: item.veg,
+      dietTrack: item.dietTrack,
+      isAddOn: !!item.isAddOn,
+      isCombo: !!item.isCombo,
+      comboItems: item.comboItems,
+      comboCommon: item.comboCommon,
+    };
   });
 };
 
@@ -329,9 +349,8 @@ const Checkout = () => {
     const foodTotal = Number(foodTotalNumeric || 0);
     const foodDiscountNumeric = getDiscountPrice(foodTotal) + carrierDiscountNumeric;
     const { numeric: serviceNumeric } = computeServicePricing(normalizedCelebrationProducts || []);
-    const taxable = Math.max(0, foodTotal - foodDiscountNumeric) + Number(serviceNumeric.finalPrice || 0);
-    const gst = gstOn(taxable);
-    const finalNumeric = taxable + gst + PLATFORM_FEE + DELIVERY_FEE;
+    const netFood = Math.max(0, foodTotal - foodDiscountNumeric) + Number(serviceNumeric.finalPrice || 0);
+    const finalNumeric = netFood + PLATFORM_FEE + DELIVERY_FEE;
 
     setProductPricing({
       total: Number(serviceNumeric.total || 0),
@@ -346,7 +365,6 @@ const Checkout = () => {
       serviceDiscount: toINR(serviceNumeric.discount),
       platformFee: toINR(PLATFORM_FEE),
       deliveryFee: toINR(DELIVERY_FEE),
-      gst: toINR(gst),
       totalPrice: toINR(foodTotal + serviceNumeric.total),
       discountPax: toINR(foodDiscountNumeric),
       totalDiscount: toINR(foodDiscountNumeric + (serviceNumeric.discount || 0)),
@@ -377,8 +395,7 @@ const Checkout = () => {
 
   const buildOrderData = useCallback((overrides = {}) => {
     const foodDiscountTotal = Number(getDiscountPrice(foodTotalNumeric || 0) || 0) + carrierDiscountNumeric;
-    const taxableNumeric = Math.max(0, (foodTotalNumeric || 0) - foodDiscountTotal) + Number(productPricing.finalPrice || 0);
-    const gstNumeric = gstOn(taxableNumeric);
+    const netNumeric = Math.max(0, (foodTotalNumeric || 0) - foodDiscountTotal) + Number(productPricing.finalPrice || 0);
     const priceNumeric = {
       totalFoodPrice: Number(foodTotalNumeric || 0),
       foodDiscount: foodDiscountTotal,
@@ -387,10 +404,9 @@ const Checkout = () => {
       serviceDiscount: Number(productPricing.discount || 0),
       platformFee: PLATFORM_FEE,
       deliveryFee: DELIVERY_FEE,
-      gst: gstNumeric,
       totalPrice: Number((foodTotalNumeric || 0) + (productPricing.total || 0)),
       totalDiscount: Number(foodDiscountTotal + (productPricing.discount || 0)),
-      finalPrice: Number(taxableNumeric + gstNumeric + PLATFORM_FEE + DELIVERY_FEE),
+      finalPrice: Number(netNumeric + PLATFORM_FEE + DELIVERY_FEE),
     };
 
     const menu_sections = getMenuSection();
@@ -535,6 +551,14 @@ const Checkout = () => {
       quantity: Number(it.quantity || 0),
       price: toINR(Number(it.price || 0)),
       isAddOn: !!it.isAddOn,
+      // Carried through so the rail can mark veg / non-veg correctly and nest
+      // each track's add-ons under the box they belong to. Without these the
+      // rail had to assume every food line was vegetarian.
+      veg: it.veg,
+      dietTrack: it.dietTrack,
+      isCombo: !!it.isCombo,
+      comboItems: it.comboItems,
+      comboCommon: it.comboCommon,
     }));
   }, [selectedItemsFromState]);
 
@@ -545,9 +569,8 @@ const Checkout = () => {
     const food = Number(foodTotalNumeric || 0);
     const discount = Number(getDiscountPrice(food) || 0) + Number(carrierDiscountNumeric || 0);
     const services = Number(productPricing.finalPrice || 0);
-    const taxable = Math.max(0, food - discount) + services;
-    const gst = gstOn(taxable);
-    const total = taxable + gst + PLATFORM_FEE + DELIVERY_FEE;
+    const net = Math.max(0, food - discount) + services;
+    const total = net + PLATFORM_FEE + DELIVERY_FEE;
     const perHead = (n) => (guests > 0 ? toINR(Math.round(n / guests)) : null);
     return {
       food: toINR(food),
@@ -557,8 +580,7 @@ const Checkout = () => {
       platformFee: toINR(PLATFORM_FEE),
       delivery: toINR(DELIVERY_FEE),
       deliveryFree: Number(DELIVERY_FEE) === 0,
-      subtotal: toINR(taxable),
-      gst: toINR(gst),
+      subtotal: toINR(net),
       total: toINR(total),
       perGuestTotal: perHead(total),
     };
@@ -590,7 +612,7 @@ const Checkout = () => {
           }}
           backLabel="Menu builder"
           trail="Checkout"
-          note="No payment now · GST invoice"
+          note="No payment now · kitchen confirms price"
           maxWidth={1152}
         />
 
@@ -655,6 +677,9 @@ const Checkout = () => {
                   <ContactUs
                     orderData={orderData}
                     occasion={eventTypeFromState || dietConfigFromState?.eventType || null}
+                    // The pincode this order was built on — pre-filled, and the
+                    // thing a change in the form is measured against.
+                    configuredPincode={pincodeFromState}
                   />
                 </section>
               </div>

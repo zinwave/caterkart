@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Seo from "../../../components/Seo";
 import CaterBoxHeader from "../../components/caterboxHeader";
 import { OCCASIONS } from "../../data/occasions";
@@ -158,10 +158,20 @@ const validateDietConfig = (cfg, total) => {
 
 export default function CaterBoxConfigure() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [selectedEvent, setSelectedEvent] = useState(OCCASIONS[0].v);
   const [guests, setGuests] = useState(50);
-  const [pincode, setPincode] = useState("");
+  /*
+   * Seeded from the route when checkout sends someone back here after they
+   * changed the delivery pincode. Everything else restarts from scratch — the
+   * menu depends on which kitchens serve the area, which is exactly why the
+   * restart happens — but retyping the pincode they just entered would be
+   * gratuitous. The debounced serviceability check below runs on it
+   * immediately, so a seeded pincode is verified like a typed one.
+   */
+  const [pincode, setPincode] = useState(() =>
+    String(location.state?.pincode ?? "").replace(/\D/g, "").slice(0, 6));
   const [errors, setErrors] = useState({});
 
   const [boxType, setBoxType] = useState(3);

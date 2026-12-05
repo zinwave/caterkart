@@ -138,8 +138,8 @@ const DOCS = {
         h: "The three services, and who is responsible in each",
         p: "CaterKart is not a single service. Read the one that applies to your order — the answer to \"who prepared my food and who do I claim against\" is different in each.",
         points: [
-          "(A) VENDOR CATERING — the aggregator model. For event and bulk catering fulfilled by a partner, CaterKart is a technology platform that connects you with an independent third-party vendor or caterer (\"Vendor\"). The contract for the sale and supply of food is between you and that Vendor. CaterKart is not a party to it and acts only as a facilitator and, where applicable, a limited payment-collection agent on the Vendor's behalf. The Vendor is the sole preparer and seller.",
-          "(B) CATERBOX MEAL BOXES — aggregator model, with CaterKart collecting payment. CaterBox meal boxes are prepared and supplied by independent, FSSAI-licensed partner kitchens (\"Vendors\") working to a menu CaterKart specifies. CaterKart does not cook, prepare, process, package, or sell the food. We design the box, assign a suitable Vendor, collect payment as a limited collection agent on that Vendor's behalf, and coordinate delivery. The Vendor is the preparer and the seller, and the food-safety responsibilities in the section below apply in full.",
+          "(A) VENDOR CATERING — the aggregator model. For event and bulk catering fulfilled by a partner, CaterKart is a technology platform that connects you with an independent third-party vendor or caterer (\"Vendor\"). The contract for the sale and supply of food is between you and that Vendor. CaterKart is not a party to it and acts only as a facilitator. The Vendor is the sole preparer and seller: it confirms your order, sets the final price, raises its own invoice (including any tax it is required to charge) and collects payment from you directly. CaterKart does not collect, hold or route your payment, and takes no cut of it.",
+          "(B) CATERBOX MEAL BOXES — the aggregator model. CaterBox meal boxes are prepared and supplied by independent, FSSAI-licensed partner kitchens (\"Vendors\") working to a menu CaterKart specifies. CaterKart does not cook, prepare, process, package, or sell the food. We design the box, assign a suitable Vendor, and coordinate delivery. The Vendor is the preparer and the seller: it confirms the order, sets the final price, raises its own invoice and collects payment from you directly. CaterKart does not collect, hold or route your payment. The food-safety responsibilities in the section below apply in full.",
           "(C) SWIGGY GROUP ORDERING — placed on your own account. Here CaterKart neither prepares nor sells the food and is not the seller or the merchant of record. You authorise us to place an order on YOUR Swiggy account; the restaurant is the seller, Swiggy is the platform and payment processor, and the transaction is governed by Swiggy's own terms. CaterKart's role is limited to assembling the order from your guests' choices, timing the placement, and showing you the result. Section 4 covers this service in full.",
         ],
       },
@@ -187,13 +187,13 @@ const DOCS = {
         h: "Orders & vendor assignment",
         points: [
           "All orders are subject to availability, Vendor acceptance, and confirmation. Menu items, prices, portions, and availability may change without notice.",
-          "Bulk, corporate, and event orders may require advance notice, a minimum order value, and an advance payment as communicated at the time of booking.",
+          "Bulk, corporate, and event orders may require advance notice and a minimum order value. The Vendor may require an advance; it will tell you its payment terms when it confirms your order, and any advance is paid to the Vendor, not to CaterKart.",
           "CaterKart may, at its discretion and to fulfil your requirement, assign, re-assign, or substitute a Vendor of comparable standard, including where the originally selected Vendor is unavailable.",
         ],
       },
       {
         h: "Pricing, taxes & payment",
-        p: "All prices are in Indian Rupees (INR) and, unless stated otherwise, are shown inclusive or exclusive of applicable taxes at checkout. A platform/convenience and/or delivery fee may apply and will be displayed before you confirm. Where CaterKart collects payment, it does so as a limited payment-collection agent on behalf of the Vendor; the underlying sale consideration belongs to the Vendor.",
+        p: "All prices are in Indian Rupees (INR). Prices shown on the Platform are ESTIMATES: the assigned Vendor confirms your order and sets the final price, and that final price is what you owe. CaterKart charges you no platform fee, no delivery fee and no tax of any kind — it does not supply the food and is not registered under GST, so it neither charges nor collects tax on your order. Any applicable GST on the food is charged by the Vendor, shown on the Vendor's own invoice to you, and remitted by the Vendor. The Vendor collects payment from you directly, on terms it agrees with you; CaterKart does not collect, hold or route that money. CaterKart's own revenue is a commission the Vendor pays it, which is never added to your bill.",
       },
       {
         h: "Delivery",
@@ -201,7 +201,7 @@ const DOCS = {
       },
       {
         h: "Cancellations & refunds",
-        p: "Cancellations and refunds are governed by our Refund & Cancellation Policy. Where a refund is due on account of a food-quality issue, CaterKart will facilitate the refund process, but the underlying responsibility and cost for such issue rests with the Vendor.",
+        p: "Cancellations and refunds are governed by our Refund & Cancellation Policy. Because the Vendor bills and collects payment directly, any refund is made by the Vendor from the amount you paid it; CaterKart holds none of that money and cannot issue a refund itself. We will take up a refund or quality complaint with the Vendor on your behalf, but the underlying responsibility and cost rests with the Vendor.",
       },
       {
         h: "Allergens, dietary requirements & safe consumption",
@@ -240,12 +240,12 @@ const DOCS = {
   refund: {
     title: "Refund & Cancellation Policy",
     intro:
-      "We want you to be happy with every order. This policy covers CaterBox and event catering orders paid to CaterKart. It does NOT cover Swiggy group orders — those are placed on your own Swiggy account and are governed by Swiggy's cancellation and refund rules (see the first section below).",
+      "We want you to be happy with every order. This policy covers CaterBox and event catering orders arranged through CaterKart. One thing to know up front: the partner kitchen bills you and collects payment directly, so refunds are made by the kitchen — CaterKart never holds your money and cannot refund it itself. What we do is take the matter up with the kitchen and see it through. This policy does NOT cover Swiggy group orders — those are placed on your own Swiggy account and are governed by Swiggy's cancellation and refund rules (see the first section below).",
     sections: [
       { h: "Swiggy group orders are not covered by this policy", p: "An order placed through Swiggy group ordering is your order on your Swiggy account, paid through Swiggy. CaterKart is not the seller and holds none of the money, so we cannot cancel, modify, or refund it. Raise cancellations, missing items, and quality complaints with Swiggy or the restaurant through the Swiggy app, where the order and its payment live." },
-      { h: "Cancellations", p: "Standard orders can be cancelled before they are sent to the kitchen for preparation. Bulk and event orders can be cancelled up to the notice period agreed at the time of booking." },
-      { h: "Refunds", p: "Approved refunds are processed to the original payment method within 5–7 business days. Advance amounts for cancelled event orders are refundable as per the agreed notice period." },
-      { h: "Quality issues", p: `If something is wrong with your order, contact us within 2 hours of delivery with photos at ${SUPPORT_EMAIL} or ${SUPPORT_PHONE}, and we'll make it right with a replacement or refund.` },
+      { h: "Cancellations", p: "Standard orders can be cancelled before they are sent to the kitchen for preparation. Bulk and event orders can be cancelled up to the notice period agreed with the kitchen when it confirmed your order." },
+      { h: "Refunds", p: "Approved refunds are paid by the partner kitchen to the payment method you used with it, normally within 5–7 business days of the kitchen approving them. Advances for cancelled event orders are refundable as per the notice period agreed with the kitchen. CaterKart does not process refunds, because it does not process payments; where a refund is agreed and not paid, raise it with us and we will pursue the kitchen on your behalf." },
+      { h: "Quality issues", p: `If something is wrong with your order, contact us within 2 hours of delivery with photos at ${SUPPORT_EMAIL} or ${SUPPORT_PHONE}. We will take it up with the partner kitchen the same day and press for a replacement or a refund from it.` },
       { h: "Non-refundable", p: "Custom-prepared bulk orders already dispatched and add-ons consumed are not refundable except in case of a quality issue." },
     ],
   },
@@ -332,7 +332,7 @@ const DOCS = {
       {
         h: "Third parties that may set their own storage",
         points: [
-          "Razorpay — when you open the payment window, Razorpay sets what it needs to process and secure the transaction, under its own privacy policy.",
+          "Razorpay — used only where a payment window is opened on the Platform. Customer payments for catering orders are collected by the partner kitchen directly, so this does not apply to them.",
           "Google Fonts — used to load the typefaces on this site. It receives the request needed to serve a font file.",
           "Swiggy — if you sign in with Swiggy, that sign-in happens on Swiggy's own domain under Swiggy's own policies.",
         ],

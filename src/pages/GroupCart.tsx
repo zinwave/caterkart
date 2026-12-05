@@ -10,6 +10,9 @@ import {
 } from '../utils/filters';
 import { MemberAvatar } from '../components/MemberAvatar';
 import GroupRail from '../components/GroupRail';
+import GroupBar from '../components/GroupBar';
+import { useNavigate } from 'react-router-dom';
+import type { CartLine } from '../state/CelebrationContext';
 import { useCelebration } from '../state/CelebrationContext';
 import { useSwiggy } from '../state/SwiggyContext';
 import { useMenu, useRestaurants } from '../hooks/useSwiggyData';
@@ -24,6 +27,7 @@ import { AFTER_CART, SHOW_INSTAMART_STEP } from '../config/features';
 const SWIGGY_ORDER_CAP = 1000;
 
 export default function GroupCart() {
+  const navigate = useNavigate();
   const {
     carts, allLines, addLine, changeQty,
     members, host, guests,
@@ -125,6 +129,32 @@ export default function GroupCart() {
     [changeQty, lineIndexOf, openRestaurant, picking.id],
   );
 
+  /*
+   * The rail edits lines directly. incDish/decDish above are bound to the
+   * OPEN restaurant and the member currently being picked for, which is
+   * right inside the menu sheet and wrong here: the rail shows every guest's
+   * tab at once, so a stepper there must move the line it sits on rather
+   * than whatever the page happens to be focused on.
+   */
+  const stepLine = useCallback(
+    (line: CartLine, delta: number) => {
+      const i = allLines.indexOf(line);
+      if (i >= 0) changeQty(i, delta);
+    },
+    [allLines, changeQty],
+  );
+  const incLine = useCallback((l: CartLine) => stepLine(l, 1), [stepLine]);
+  const decLine = useCallback((l: CartLine) => stepLine(l, -1), [stepLine]);
+
+  /** Name + ETA for each restaurant a line points at. */
+  const restaurantsById = useMemo(() => {
+    const map: Record<string, { id: string; name: string; etaMins?: number }> = {};
+    [...restaurantsInCart, ...searchResults].forEach((r) => {
+      if (!map[r.id]) map[r.id] = { id: r.id, name: r.name, etaMins: r.etaMin };
+    });
+    return map;
+  }, [restaurantsInCart, searchResults]);
+
   // status counts
   const readyCount = guests.filter((g) => g.status === 'ready').length + 1; // host
   const pickingCount = guests.filter((g) => g.status === 'picking' || g.status === 'joined').length;
@@ -168,25 +198,7 @@ export default function GroupCart() {
      <div className="mx-auto max-w-[1200px] px-5 py-10">
       {/* ── Title block — Figma 7:3170 ── */}
       <div className="reveal">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-2.5">
-            <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-ck-ocLabel">
-              Step 2 of 3
-            </span>
-            {/* Three segments, two filled — the step, read at a glance. */}
-            <span className="inline-flex items-center gap-1" aria-hidden="true">
-              <span className="h-1.5 w-5 rounded-full bg-ck-gcOrange" />
-              <span className="h-1.5 w-5 rounded-full bg-ck-gcOrange" />
-              <span className="h-1.5 w-5 rounded-full bg-ck-ocOnDarkMu" />
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12px] font-semibold text-ck-ocLabel shadow-[0_1px_2px_rgba(56,47,43,0.06)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-swiggy-green animate-pulse-soft" />
-            Live menu · powered by <SwiggyMark size={13} className="align-middle" />
-          </span>
-        </div>
-
-        <h1 className="mt-4 text-[32px] font-extrabold leading-tight tracking-[-1.5%] text-ck-gcInk sm:text-[40px] lg:text-[48px] lg:leading-[56px]">
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-[-1.5%] text-ck-gcInk sm:text-[40px] lg:text-[48px] lg:leading-[56px]">
           Build the <span className="text-ck-ocInkOr">group cart</span>
         </h1>
         <p className="mt-3 max-w-[600px] text-base leading-6 text-ck-ocLabel">
@@ -202,6 +214,24 @@ export default function GroupCart() {
             <span className="truncate text-ck-ocLabel">{address.display}</span>
           </div>
         )}
+      </div>
+
+      {/*
+        The picker used to live inside the rail. It moved here because the
+        rail now lists everyone's items and would have had two different
+        member UIs stacked in one card — and because "who am I ordering for"
+        has to stay answerable while the restaurant grid scrolls, which a
+        bar above the grid does and a rail beside it does not on mobile.
+      */}
+      <div className="sticky top-[84px] z-20 mt-6">
+        <GroupBar
+          members={members}
+          pickingId={picking.id}
+          onPick={setPickingId}
+          readyCount={readyCount}
+          notOpenedCount={invitedCount}
+          onInvite={() => navigate('/create')}
+        />
       </div>
 
       {/* ── Two columns: the picking surface, and the rail that answers
@@ -395,19 +425,26 @@ export default function GroupCart() {
          rather than pinned, which the 1280 frame does not cover.
        */}
        <aside className="order-first lg:order-none lg:sticky lg:top-24">
+         {/*
+           Delivery and taxes are Swiggy's and are only known once Confirm
+           prices each cart against them — there is no quote at this stage.
+           The frame shows figures here; inventing them would put a total on
+           screen we cannot honour, so the rail passes zero and labels them
+           as quoted at checkout.
+         */}
          <GroupRail
            members={members}
-           readyCount={readyCount}
-           pickingCount={pickingCount}
-           invitedCount={invitedCount}
-           pickingId={picking.id}
-           onPick={setPickingId}
-           totalItems={totalItems}
-           restaurantCount={restaurantsInCart.length}
+           carts={allLines}
+           restaurantsById={restaurantsById}
+           onInc={incLine}
+           onDec={decLine}
            foodTotal={foodTotal}
+           deliveryTotal={null}
+           taxesTotal={null}
            ctaTo={AFTER_CART}
            ctaLabel={SHOW_INSTAMART_STEP ? 'Instamart sides' : 'Review order'}
            ctaDisabled={carts.length === 0}
+           instamartTo={SHOW_INSTAMART_STEP ? AFTER_CART : undefined}
          />
        </aside>
       </div>

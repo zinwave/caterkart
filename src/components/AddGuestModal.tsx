@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect} from 'react';
 import { useCelebration } from '../state/CelebrationContext';
 import type { Contact } from '../lib/api';
 import { MemberAvatar } from './MemberAvatar';
 import { DietMark } from './DietMark';
 import {
-  IconClose, IconSearch, IconCheck, IconMail, IconLink, IconPhone, IconPlus, IconUsers,
+  IconSearch, IconCheck, IconMail, IconUsers,
 } from './icons/Icons';
 import Spinner from './Spinner';
 
@@ -56,7 +56,19 @@ export default function AddGuestModal({ onClose }: { onClose: () => void }) {
     name: string;
     url: string;
     contact?: { type: 'email' | 'phone'; value: string };
+    contacts?: string[];
   } | null>(null);
+
+  /*
+   * Escape closes, like every other dialog in the app. The backdrop already
+   * closes on click, but a keyboard user had no way out at all — the only
+   * other exit is the × button, several tab stops away behind the form.
+   */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const addedContacts = useMemo(
     () =>
@@ -74,11 +86,15 @@ export default function AddGuestModal({ onClose }: { onClose: () => void }) {
       setMinted({
         name: d.name,
         url: inviteUrl,
+        // `contact` still drives any single-address behaviour; `contacts` is
+        // what the confirmation prints, so a guest who gave both is shown
+        // both rather than whichever happened to be checked first.
         contact: d.email
           ? { type: 'email', value: d.email }
           : d.phone
             ? { type: 'phone', value: d.phone }
             : undefined,
+        contacts: [d.email, d.phone].filter(Boolean) as string[],
       });
     } catch (e) {
       setError(
@@ -133,6 +149,7 @@ export default function AddGuestModal({ onClose }: { onClose: () => void }) {
             name={minted.name}
             url={minted.url}
             contact={minted.contact}
+            contacts={minted.contacts}
             onAddAnother={() => setMinted(null)}
             onDone={onClose}
           />
@@ -198,14 +215,47 @@ function NewGuestForm({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const canSubmit = name.trim().length > 0 && !busy;
+  const [errors, setErrors] = useState<{ name?: string; email?: string; phone?: string }>({});
+
+  /*
+   * Validation runs on submit, not on every keystroke, and the button stays
+   * enabled. Disabling it would leave someone with a typo'd email staring at
+   * a dead control and no reason given; pressing it and being told which
+   * field is wrong is the shorter path. Errors clear as soon as the field
+   * they belong to is edited.
+   */
+  const validate = () => {
+    const next: { name?: string; email?: string; phone?: string } = {};
+    if (!name.trim()) next.name = "Please enter the guest's name.";
+    // Both contacts are optional, so only a non-empty malformed value is an
+    // error — "leave this blank" is always a valid answer.
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+      next.email = 'Enter a valid email or leave this blank.';
+    }
+    if (phone.trim() && phone.replace(/\D/g, '').length !== 10) {
+      next.phone = 'Enter a valid phone number or leave this blank.';
+    }
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const clear = (k: 'name' | 'email' | 'phone') =>
+    setErrors((e) => (e[k] ? { ...e, [k]: undefined } : e));
+
+  const fieldCls = (bad?: string) =>
+    `w-full rounded-full border bg-ck-igField py-3.5 pl-[45px] pr-[17px] text-[14px] text-ck-igInk outline-none transition placeholder:text-ck-igMuted ${
+      bad
+        ? 'border-ck-igErr shadow-[0px_0px_0px_2px_rgba(211,58,44,0.18)]'
+        : 'border-transparent focus:border-ck-planOrange focus:bg-white focus:shadow-[0px_0px_0px_2px_rgba(224,113,25,0.3)]'
+    }`;
 
   return (
     <form
+      noValidate
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!canSubmit) return;
+        if (busy || !validate()) return;
         onSubmit({
           name: name.trim(),
           email: email.trim() || undefined,
@@ -219,30 +269,42 @@ function NewGuestForm({
           <img src={icFieldName} alt="" className="pointer-events-none absolute left-4 size-4" />
           <input
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => { setName(e.target.value); clear('name'); }}
             placeholder="e.g. Diya Takkar"
             autoFocus
-            className="w-full rounded-full border border-transparent bg-ck-igField py-3.5 pl-[45px] pr-[17px] text-[14px] text-ck-igInk outline-none transition placeholder:text-ck-igMuted focus:border-ck-planOrange focus:bg-white focus:shadow-[0px_0px_0px_2px_rgba(224,113,25,0.3)]"
+            aria-invalid={!!errors.name}
+            aria-describedby={errors.name ? 'guest-name-err' : undefined}
+            className={fieldCls(errors.name)}
           />
         </span>
+        {errors.name && <FieldError id="guest-name-err">{errors.name}</FieldError>}
       </label>
 
       <OptionalField label="Email address" icon={icFieldEmail}>
         <input
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => { setEmail(e.target.value); clear('email'); }}
           type="email"
           placeholder="name@example.com"
-          className="w-full rounded-full border border-transparent bg-ck-igField py-3.5 pl-[45px] pr-[17px] text-[14px] text-ck-igInk outline-none transition placeholder:text-ck-igMuted focus:border-ck-planOrange focus:bg-white focus:shadow-[0px_0px_0px_2px_rgba(224,113,25,0.3)]"
+          aria-invalid={!!errors.email}
+          aria-describedby={errors.email ? 'guest-email-err' : undefined}
+          className={fieldCls(errors.email)}
         />
       </OptionalField>
+      {errors.email && <FieldError id="guest-email-err">{errors.email}</FieldError>}
 
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
           <span className="text-[13px] font-semibold leading-[18px] text-ck-igInk">Phone number</span>
           <OptionalPill />
         </div>
-        <div className="flex items-center rounded-full border border-transparent bg-ck-igField p-px focus-within:border-ck-planOrange focus-within:bg-white focus-within:shadow-[0px_0px_0px_2px_rgba(224,113,25,0.3)]">
+        <div
+          className={`flex items-center rounded-full border bg-ck-igField p-px ${
+            errors.phone
+              ? 'border-ck-igErr shadow-[0px_0px_0px_2px_rgba(211,58,44,0.18)]'
+              : 'border-transparent focus-within:border-ck-planOrange focus-within:bg-white focus-within:shadow-[0px_0px_0px_2px_rgba(224,113,25,0.3)]'
+          }`}
+        >
           <span className="flex items-center pl-4 pr-2">
             <img src={icFieldPhone} alt="" className="size-4" />
           </span>
@@ -255,13 +317,14 @@ function NewGuestForm({
           <span aria-hidden className="h-4 w-px bg-ck-igDivide" />
           <input
             value={phone}
-            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+            onChange={(e) => { setPhone(e.target.value.replace(/\D/g, '').slice(0, 10)); clear('phone'); }}
             inputMode="numeric"
             placeholder="63959 65952"
             aria-label="Phone number"
             className="min-w-0 flex-1 bg-transparent py-3 pl-3 pr-4 text-[14px] text-ck-igInk outline-none placeholder:text-ck-igMuted"
           />
         </div>
+        {errors.phone && <FieldError id="guest-phone-err">{errors.phone}</FieldError>}
       </div>
 
       <p className="text-[12px] font-medium leading-4 text-ck-igMuted">
@@ -271,7 +334,7 @@ function NewGuestForm({
 
       <button
         type="submit"
-        disabled={!canSubmit}
+        disabled={busy}
         className="mt-1 flex w-full items-center justify-center gap-2 rounded-full bg-ck-igTile px-5 py-3 text-[14px] font-semibold leading-5 text-ck-igCtaInk transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {busy ? (
@@ -285,6 +348,15 @@ function NewGuestForm({
         )}
       </button>
     </form>
+  );
+}
+
+/** One field's validation message, announced when it appears. */
+function FieldError({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <p id={id} role="alert" className="px-1 text-[12px] font-medium leading-4 text-ck-igErr">
+      {children}
+    </p>
   );
 }
 
@@ -351,10 +423,20 @@ function FastLinkNote() {
   );
 }
 
+/**
+ * The link is ready — Figma 208:13073.
+ *
+ * Tighter than the version this replaces, which spent a paragraph explaining
+ * what a link is and offered WhatsApp and email buttons. Those buttons were
+ * guesses: a guest added by name alone has neither address, so both fell
+ * back to an unaddressed compose window that did nothing useful. One copy
+ * action and a line saying where to paste it covers every case honestly.
+ */
 function MintedLink({
   name,
   url,
   contact,
+  contacts,
   onAddAnother,
   onDone,
 }: {
@@ -362,100 +444,96 @@ function MintedLink({
   url: string;
   /** Absent when the guest was added by name alone. */
   contact?: { type: 'email' | 'phone'; value: string };
+  /** Both are shown when both were given — the frame joins them with a dot. */
+  contacts?: string[];
   onAddAnother: () => void;
   onDone: () => void;
 }) {
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
-  const copy = () => {
-    navigator.clipboard?.writeText(url).then(() => {
+  /*
+   * Clipboard access is refused outside a secure context and in some
+   * embedded browsers. Failing silently would leave the one action on this
+   * screen apparently doing nothing, so a refusal selects the link instead
+   * and says to copy it by hand.
+   */
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
       setCopied(true);
+      setCopyFailed(false);
       setTimeout(() => setCopied(false), 1800);
-    });
+    } catch {
+      setCopyFailed(true);
+    }
   };
 
-  const message = `Hey ${name}! Join my celebration — pick your dishes here: ${url}`;
-  // If we have their number, deep-link straight to that chat; else open a
-  // blank share. A guest added by name alone has neither, which is why both
-  // fall back to an unaddressed compose rather than assuming a recipient.
-  const digits = contact?.value.replace(/[^0-9]/g, '') ?? '';
-  const whatsappHref =
-    contact?.type === 'phone' && digits
-      ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
-      : `https://wa.me/?text=${encodeURIComponent(message)}`;
-  const emailHref =
-    `mailto:${contact?.type === 'email' ? contact.value : ''}` +
-    `?subject=${encodeURIComponent('Join my celebration')}&body=${encodeURIComponent(message)}`;
-
   return (
-    <div className="flex flex-col gap-6 pt-6">
-      {/* Centred confirmation — the frame puts the whole block on the axis. */}
-      <div className="flex flex-col items-center pb-1 pt-2">
-        <div className="grid h-[72px] w-[72px] place-items-center rounded-full bg-ck-dlgWin text-ck-chipMove shadow-[0_1px_1px_rgba(0,0,0,0.05)]">
-          <IconCheck size={28} />
-        </div>
-        <h3 className="pt-4 text-center text-[24px] font-extrabold leading-[34px] tracking-[-0.56px] text-ck-planInk sm:text-[28px]">
-          {name} is invited
+    <div className="flex flex-col items-center gap-4 pt-6">
+      <span className="grid size-14 place-items-center rounded-full bg-ck-igTile text-ck-planOrange">
+        <IconCheck size={24} />
+      </span>
+
+      <div className="text-center">
+        <h3 className="text-[19px] font-bold leading-[26px] tracking-[-0.2px] text-ck-igInk">
+          Invite link ready
         </h3>
-        <p className="pt-2.5 text-center text-[15px] leading-[23px] text-ck-dlgMute">
-          Send them this link. They'll open it on their own phone — no app, no account — pick
-          their dishes and set their own food preference, and their choices appear in your cart.
+        <p className="pt-1 text-[13.5px] leading-[19px] text-ck-igMuted">
+          Share this link with {name} to invite them.
         </p>
       </div>
 
-      {/* The link, with Copy sitting inside the field */}
-      <div className="flex h-[52px] items-center justify-between gap-2 overflow-hidden rounded-2xl border border-ck-dlgLine bg-ck-dlgField py-px pl-4 pr-[7px] shadow-[inset_0_2px_4px_1px_rgba(0,0,0,0.05)]">
-        <span className="min-w-0 flex-1 truncate font-mono text-[13px] leading-[20px] text-ck-dlgMute">
+      {/* Who it is for, so the host can tell two links apart. */}
+      <div className="flex w-full items-center gap-3 pt-1">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ck-igField text-[15px] font-bold text-ck-igInk">
+          {name.trim().slice(0, 1).toUpperCase()}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-[14.5px] font-bold text-ck-igInk">{name}</span>
+          {(contacts?.length ? contacts : contact ? [contact.value] : []).length > 0 && (
+            <span className="block truncate text-[12.5px] text-ck-igMuted">
+              {(contacts?.length ? contacts : [contact!.value]).join(' · ')}
+            </span>
+          )}
+        </span>
+      </div>
+
+      <div className="flex w-full items-center gap-2 rounded-full bg-ck-igField py-1.5 pl-4 pr-1.5">
+        <img src={icLink} alt="" className="size-4 shrink-0 opacity-60" />
+        <span className="min-w-0 flex-1 truncate text-[13px] text-ck-igMuted" title={url}>
           {url}
         </span>
         <button
+          type="button"
           onClick={copy}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ck-planOrange px-4 text-sm font-bold text-white shadow-[0_2px_4px_rgba(249,127,26,0.3)] transition hover:brightness-105"
+          className="shrink-0 rounded-full border border-ck-planOrange bg-white px-4 py-2 text-[13px] font-bold text-ck-planOrange transition hover:bg-ck-igTile active:scale-95"
         >
-          {copied ? (
-            <>
-              <IconCheck size={14} /> Copied
-            </>
-          ) : (
-            <>
-              <IconLink size={14} /> Copy
-            </>
-          )}
+          {copied ? 'Copied' : 'Copy link'}
         </button>
       </div>
 
-      {/* Send the link straight over WhatsApp or email */}
-      <div className="flex gap-3">
-        <a
-          href={whatsappHref}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#25d366] text-[15px] font-bold text-white shadow-[0_2px_5px_rgba(37,211,102,0.3)] transition hover:brightness-95 active:scale-[0.98]"
-        >
-          <IconPhone size={16} /> WhatsApp
-        </a>
-        <a
-          href={emailHref}
-          className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-ck-dlgOutline bg-white text-[15px] font-bold text-ck-planInk shadow-[0_1px_1px_rgba(0,0,0,0.05)] transition hover:border-ck-planOrange active:scale-[0.98]"
-        >
-          <IconMail size={16} /> Email
-        </a>
-      </div>
+      <p className="text-center text-[12.5px] leading-[18px] text-ck-igMuted">
+        {copyFailed
+          ? 'Copying is blocked in this browser — select the link above and copy it by hand.'
+          : 'Paste it into WhatsApp, Messages or any app to share.'}
+      </p>
 
-      <div className="flex items-center justify-between border-t border-ck-dlgLine pt-4">
-        <button
-          onClick={onAddAnother}
-          className="inline-flex items-center gap-1.5 text-base font-bold tracking-[-0.08px] text-ck-planInk transition hover:text-ck-planOrange"
-        >
-          <IconPlus size={12} /> Invite another
-        </button>
-        <button
-          onClick={onDone}
-          className="h-[52px] rounded-full bg-ck-planOrange px-8 text-base font-bold text-white shadow-[0_4px_8px_rgba(249,127,26,0.4)] transition hover:brightness-105"
-        >
-          Done
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={onDone}
+        className="h-[52px] w-full rounded-full bg-ck-planOrange text-[16px] font-bold text-white shadow-[0_4px_8px_rgba(249,127,26,0.4)] transition hover:brightness-105 active:scale-[0.99]"
+      >
+        Done
+      </button>
+
+      <button
+        type="button"
+        onClick={onAddAnother}
+        className="text-[14px] font-bold text-ck-planOrange transition hover:brightness-110"
+      >
+        Invite another guest
+      </button>
     </div>
   );
 }

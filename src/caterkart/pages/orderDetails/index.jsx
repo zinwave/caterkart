@@ -1,14 +1,15 @@
 // src/pages/admin/OrderDetailsPage.jsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { fetchOrderById, updateOrder, assignCommissionInvoice, assignPayoutNo } from '../../services/order';
+import { fetchOrderById, updateOrder, assignCommissionInvoice } from '../../services/order';
 import { fetchFoodInventoryTree } from '../../services/food';
 import { fetchServicesByEvent } from '../../services/services';
 import { fetchVendors } from '../../services/vendors';
 import { createPaymentLink, syncOrderPayment } from '../../services/payments';
-import { commissionPctFor, splitOrderEconomics, GST_RATE, COMMISSION_GST_RATE } from '../../services/pricing';
-import { buildCommissionInvoice, buildPayoutStatement } from '../../services/invoice';
-import { printInvoice, printPayout } from '../../services/invoicePrint';
+import { commissionPctFor, splitOrderEconomics, TDS_194H_PCT, COLLECT_CUSTOMER_PAYMENTS } from '../../services/pricing';
+import { ItemMark, comboContentsLabel, groupOrderItems } from '../../utils/orderItems';
+import { buildCommissionInvoice } from '../../services/invoice';
+import { printDocument } from '../../services/invoicePrint';
 import { liveCounterOptions, calculateLiveCounterPrice } from '../../data/services/celebrationsData';
 import Wrapper from "../../components/wrapper";
 import { FaPen, FaRegTrashAlt, FaDownload, FaRegCalendarAlt } from "react-icons/fa";
@@ -982,10 +983,11 @@ export default function OrderDetailsPage() {
   const foodGross = Math.round(sumFood((unit, qty) => unit * qty));
   const foodNet = Math.round(sumFood((unit, qty, m) => (m.discountedPrice != null) ? Number(m.discountedPrice) : unit * qty));
   const itemDiscount = Math.max(0, foodGross - foodNet);
-  // liveTotal is GST-inclusive — derive the ex-GST taxable subtotal, then split
-  // it into food vs services so neither line absorbs the other's GST.
-  const taxableSubtotal = Math.round(liveTotal / (1 + GST_RATE / 100));
-  const servicePortion = Math.max(0, taxableSubtotal - foodNet);
+  // liveTotal is the quoted total as-is — no tax is added or backed out of it.
+  // CaterKart does not supply the food and charges the customer no tax, so the
+  // quote is a single flat amount split across food and services.
+  const quotedSubtotal = Math.round(liveTotal);
+  const servicePortion = Math.max(0, quotedSubtotal - foodNet);
   // distribute the anchored services total across services by their computed weight,
   // so each service shows a real price that still sums to the services subtotal.
   const serviceRaws = services.map(rawServicePrice);
@@ -997,22 +999,20 @@ export default function OrderDetailsPage() {
   const isCaterBox = String(orderInner?.mealType || "").toLowerCase() === "caterbox";
   const adminDiscount = Number(orderInner?.adminDiscount || 0);
   const carrierDiscount = Number(orderInner?.price?._numeric?.carrierDiscount || 0);
-  // Negotiated discount (and reusable-carrier saving) come off the base food
-  // BEFORE tax — so GST, commission and payout all recompute on the reduced base.
+  // Negotiated discount (and reusable-carrier saving) come off the base food,
+  // reducing the amount the kitchen settles and therefore the commission too.
   const foodNetEffective = Math.max(0, foodNet - carrierDiscount - adminDiscount);
   const finalQuote = Math.max(0, liveTotal - adminDiscount);
-  // GST embedded in the (GST-inclusive) final total — shown for transparency.
-  const gstEmbedded = Math.max(0, finalQuote - Math.round(finalQuote / (1 + GST_RATE / 100)));
-  // CaterKart economics (Sec 9(5) ECO model): commission on the ex-GST food value
-  // + 18% GST on it; CaterKart remits the 5% food GST itself; the vendor receives
-  // the remainder. total = payout + commission + commissionGst + foodGst.
+  // CaterKart economics (facilitator model): the kitchen collects `finalQuote`
+  // from the customer and owes commission on that finalised amount. No payout
+  // leg — the money never passes through CaterKart.
   const orderVendorName = orderInner?.vendor || activeDoc?.vendor || "";
   const orderVendorObj = (realVendors || []).find((v) => v?.name === orderVendorName);
   const commissionPct = commissionPctFor(orderVendorObj, orderInner?.mealType);
-  const economics = splitOrderEconomics(foodNetEffective, commissionPct);
-  const commission = economics.commission;        // commission revenue (ex GST)
-  const commissionGstAmt = economics.commissionGst; // 18% GST on the commission
-  const vendorPayout = economics.payout;           // vendor net cash
+  const economics = splitOrderEconomics(quotedSubtotal, commissionPct);
+  const commission = economics.commission;          // CaterKart's gross revenue
+  const commissionTds = economics.tds;              // kitchen deducts under s.194H
+  const commissionNet = economics.netReceivable;    // cash CaterKart receives
   const advancePercent = orderInner?.advancePercent ?? 50;
   const advanceAmount = Math.round((finalQuote * Number(advancePercent || 0)) / 100);
   const balanceDue = Math.max(0, finalQuote - advanceAmount);
@@ -1043,24 +1043,13 @@ export default function OrderDetailsPage() {
   const docDate = orderInner?.date || activeDoc?.date || "";
   const orderDocId = activeDoc?._id;
   const downloadCommissionInvoice = async () => {
-    let invoiceNo;
+    let docNo;
     if (orderDocId) {
-      try { invoiceNo = (await assignCommissionInvoice(orderDocId))?.commissionInvoiceNo; } catch { /* derived fallback */ }
+      try { docNo = (await assignCommissionInvoice(orderDocId))?.commissionInvoiceNo; } catch { /* derived fallback */ }
     }
-    printInvoice(buildCommissionInvoice({
-      base: foodNetEffective, pct: commissionPct, vendor: vendorParty,
-      refNo: docRef, issuedAt: docDate, interState: false, invoiceNo,
-    }));
-  };
-  const downloadPayout = async () => {
-    let statementNo;
-    if (orderDocId) {
-      try { statementNo = (await assignPayoutNo(orderDocId))?.payoutNo; } catch { /* derived fallback */ }
-    }
-    printPayout(buildPayoutStatement({
-      vendor: vendorParty, refNo: docRef, issuedAt: docDate, statementNo,
-      foodValue: foodNetEffective, // ex-GST food value (after negotiated/carrier discount)
-      commissionPct,
+    printDocument(buildCommissionInvoice({
+      base: quotedSubtotal, pct: commissionPct, vendor: vendorParty,
+      refNo: docRef, issuedAt: docDate, docNo,
     }));
   };
 
@@ -1085,7 +1074,6 @@ export default function OrderDetailsPage() {
           {activeDoc?.status === "payment done" && (
             <div className="od-docs">
               <button type="button" className="od-docBtn" onClick={downloadCommissionInvoice} disabled={!vendorParty.name}><FaDownload aria-hidden="true" /> Commission invoice</button>
-              <button type="button" className="od-docBtn" onClick={downloadPayout} disabled={!vendorParty.name}><FaDownload aria-hidden="true" /> Payout statement</button>
             </div>
           )}
         </div>
@@ -1588,20 +1576,42 @@ export default function OrderDetailsPage() {
               {menuSections.length === 0 ? (
                 <div className="small muted">No food items</div>
               ) : (
-                menuSections.map((m) => {
-                  const qty = Number(m.quantity || 0);
-                  const unit = (m.unitPrice != null) ? Number(m.unitPrice) : (m.price && qty ? Number(m.price) / qty : 0);
-                  const line = (m.discountedPrice != null) ? Number(m.discountedPrice) : unit * qty;
+                // Grouped and diet-marked, same reading as the customer's
+                // copy — the team is often looking at this while the customer
+                // is looking at theirs, and a non-veg box must be unmistakable
+                // on both.
+                groupOrderItems(menuSections).map(({ item: m, children }) => {
+                  const lineOf = (x) => {
+                    const q = Number(x.quantity || 0);
+                    const u = (x.unitPrice != null) ? Number(x.unitPrice) : (x.price && q ? Number(x.price) / q : 0);
+                    return (x.discountedPrice != null) ? Number(x.discountedPrice) : u * q;
+                  };
+                  const contents = comboContentsLabel(m);
                   return (
-                    <div className="od-bd-row" key={m.id || m.name}>
-                      <span className="od-bd-name">{m.name} <em>×{qty}</em></span>
-                      <span className="mono">{formatINR(line)}</span>
+                    <div key={m.id || m.name}>
+                      <div className="od-bd-row">
+                        <span className="od-bd-name od-bd-name--marked">
+                          <ItemMark item={m} size={13} />
+                          {m.name} <em>×{Number(m.quantity || 0)}</em>
+                        </span>
+                        <span className="mono">{formatINR(lineOf(m))}</span>
+                      </div>
+                      {(contents || children.length > 0) && (
+                        <div className="od-bd-sublines">
+                          {contents && <div className="od-bd-subline">{contents}</div>}
+                          {children.map((c) => (
+                            <div className="od-bd-subline" key={c.id || c.name}>
+                              + {c.name} ×{Number(c.quantity || 0)} · {formatINR(lineOf(c))}
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   );
                 })
               )}
               <div className="od-bd-row od-bd-sub">
-                <span>Food subtotal <em>(excl. GST)</em></span>
+                <span>Food subtotal</span>
                 <span className="mono">{formatINR(foodNet)}</span>
               </div>
             </div>
@@ -1623,7 +1633,7 @@ export default function OrderDetailsPage() {
                 ))
               )}
               <div className="od-bd-row od-bd-sub">
-                <span>Services subtotal <em>(excl. GST)</em></span>
+                <span>Services subtotal</span>
                 <span className="mono">{formatINR(servicePortion)}</span>
               </div>
             </div>
@@ -1632,8 +1642,8 @@ export default function OrderDetailsPage() {
 
           <div className="od-pay-rows">
             <div className="od-pay-row">
-              <span>Subtotal <em>(excl. GST)</em></span>
-              <span className="mono">{formatINR(taxableSubtotal)}</span>
+              <span>Subtotal</span>
+              <span className="mono">{formatINR(quotedSubtotal)}</span>
             </div>
             {itemDiscount > 0 && (
               <div className="od-pay-row">
@@ -1650,12 +1660,8 @@ export default function OrderDetailsPage() {
               </div>
             </div>
 
-            <div className="od-pay-row">
-              <span>GST ({GST_RATE}%) <em>(incl. in total)</em></span>
-              <span className="mono">{formatINR(gstEmbedded)}</span>
-            </div>
             <div className="od-pay-row od-pay-row--total">
-              <span>Total price <em>(incl. GST)</em></span>
+              <span>Quoted total <em>(kitchen confirms &amp; collects)</em></span>
               <span className="mono">{formatINR(finalQuote)}</span>
             </div>
             <div className="od-pay-row">
@@ -1665,42 +1671,53 @@ export default function OrderDetailsPage() {
             {commission > 0 && (
               <>
                 <div className="od-pay-row">
-                  <span>CaterKart commission ({commissionPct}% of food, internal)</span>
+                  <span>CaterKart commission ({commissionPct}% of quoted total, internal)</span>
                   <span className="mono">{formatINR(commission)}</span>
                 </div>
                 <div className="od-pay-row">
-                  <span>GST on commission ({COMMISSION_GST_RATE}%)</span>
-                  <span className="mono">{formatINR(commissionGstAmt)}</span>
-                </div>
-                <div className="od-pay-row">
-                  <span>Food GST ({GST_RATE}%) <em>— remitted by CaterKart (Sec 9(5))</em></span>
-                  <span className="mono">{formatINR(economics.foodGst)}</span>
+                  <span>Less: TDS deducted by kitchen ({TDS_194H_PCT}%, s.194H)</span>
+                  <span className="mono od-neg">−{formatINR(commissionTds)}</span>
                 </div>
                 <div className="od-pay-row od-pay-row--total">
-                  <span>Vendor net payout <em>(internal)</em></span>
-                  <span className="mono">{formatINR(vendorPayout)}</span>
+                  <span>Commission receivable <em>(internal)</em></span>
+                  <span className="mono">{formatINR(commissionNet)}</span>
                 </div>
               </>
             )}
 
-            <div className="od-pay-row od-pay-row--edit">
-              <span>Advance payment (%){paidSoFar > 0 ? <em className="od-locked"> · locked, advance collected</em> : null}</span>
-              <div className="od-pay-input">
-                <input className="input" type="number" min={0} max={100} value={orderInner?.advancePercent ?? 50}
-                  disabled={paidSoFar > 0}
-                  onChange={(e) => setOrderField("advancePercent", e.target.value === "" ? 0 : Number(e.target.value))} />
-                <span className="od-suffix">%</span>
-              </div>
-            </div>
-            <div className="od-pay-row od-pay-row--advance">
-              <span>Advance required</span>
-              <span className="mono">{formatINR(advanceAmount)}</span>
-            </div>
-            <div className="od-pay-row">
-              <span>Balance due (on/before event)</span>
-              <span className="mono">{formatINR(balanceDue)}</span>
-            </div>
+            {/* Advance / balance terms belong to whoever collects the money.
+                The kitchen does, and on its own terms, so these are hidden
+                rather than deleted — they come back with the payment stack. */}
+            {COLLECT_CUSTOMER_PAYMENTS && (
+              <>
+                <div className="od-pay-row od-pay-row--edit">
+                  <span>Advance payment (%){paidSoFar > 0 ? <em className="od-locked"> · locked, advance collected</em> : null}</span>
+                  <div className="od-pay-input">
+                    <input className="input" type="number" min={0} max={100} value={orderInner?.advancePercent ?? 50}
+                      disabled={paidSoFar > 0}
+                      onChange={(e) => setOrderField("advancePercent", e.target.value === "" ? 0 : Number(e.target.value))} />
+                    <span className="od-suffix">%</span>
+                  </div>
+                </div>
+                <div className="od-pay-row od-pay-row--advance">
+                  <span>Advance required</span>
+                  <span className="mono">{formatINR(advanceAmount)}</span>
+                </div>
+                <div className="od-pay-row">
+                  <span>Balance due (on/before event)</span>
+                  <span className="mono">{formatINR(balanceDue)}</span>
+                </div>
+              </>
+            )}
           </div>
+
+          {!COLLECT_CUSTOMER_PAYMENTS && (
+            <p className="small muted od-collect-note">
+              {vendorParty.name || "The kitchen"} bills the customer and collects payment
+              directly, on its own terms. CaterKart invoices {vendorParty.name || "the kitchen"}
+              {" "}for commission once the order is delivered.
+            </p>
+          )}
 
           {(paidSoFar > 0 || paymentStatusVal !== "unpaid") && (
             <div className="od-paid">
@@ -1731,18 +1748,22 @@ export default function OrderDetailsPage() {
             </div>
           )}
 
-          {linkOutstanding > 0 ? (
-            <button className="btn cutomer-edit-button od-pay-link" onClick={() => sendPaymentLink(linkKind)} disabled={linkBusy}>
-              {linkBusy
-                ? "Creating link…"
-                : `${paymentLink ? "Resend" : "Send"} ${linkKind} link (${formatINR(linkOutstanding)})`}
-            </button>
-          ) : (
-            <div className="small muted">✓ Fully paid — nothing to collect.</div>
+          {COLLECT_CUSTOMER_PAYMENTS && (
+            <>
+              {linkOutstanding > 0 ? (
+                <button className="btn cutomer-edit-button od-pay-link" onClick={() => sendPaymentLink(linkKind)} disabled={linkBusy}>
+                  {linkBusy
+                    ? "Creating link…"
+                    : `${paymentLink ? "Resend" : "Send"} ${linkKind} link (${formatINR(linkOutstanding)})`}
+                </button>
+              ) : (
+                <div className="small muted">✓ Fully paid — nothing to collect.</div>
+              )}
+              <button type="button" className="btn" style={{ marginLeft: 8 }} onClick={refreshPaymentStatus} disabled={syncing}>
+                {syncing ? "Checking…" : "↻ Refresh payment status"}
+              </button>
+            </>
           )}
-          <button type="button" className="btn" style={{ marginLeft: 8 }} onClick={refreshPaymentStatus} disabled={syncing}>
-            {syncing ? "Checking…" : "↻ Refresh payment status"}
-          </button>
           {linkErr && <div className="ao-error" style={{ marginTop: 8 }}>{linkErr}</div>}
           {paymentLink && (
             <div className="od-paylink">

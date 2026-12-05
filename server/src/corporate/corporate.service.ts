@@ -291,7 +291,7 @@ export class CorporateService {
     for (const p of inv.breakdown) for (const it of p.items) lines.push(row(p.name, it.restaurantName, it.dishName, it.qty, it.amount));
     lines.push('', row('', '', '', 'Food subtotal', food));
     lines.push(row('', '', '', 'Delivery + platform', inv.subtotal - food));
-    lines.push(row('', '', '', 'GST (5%)', inv.tax));
+    if (inv.restaurantTaxes > 0) lines.push(row('', '', '', 'Taxes charged by restaurant', inv.restaurantTaxes));
     lines.push(row('', '', '', 'Total', inv.total));
     if (inv.placement) {
       lines.push('', row('Swiggy sub-orders', `paid: ${inv.placement.paymentUsed} (intended: ${inv.placement.paymentIntended})`));

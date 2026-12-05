@@ -67,9 +67,13 @@ Celebrations cascade: deleting one removes its members, picks, sub-orders,
 settlements and invites in the same statement (`onDelete: Cascade`).
 
 **Not yet on a schedule:** CaterBox orders in MongoDB. They are financial
-records with a statutory retention of their own (GST invoices: 6 years+), so
-they need a *tax-aware* policy rather than a flat TTL — the order document and
-the invoice line items likely want different windows. Tracked as open work.
+records with a statutory retention of their own, so they need a *tax-aware*
+policy rather than a flat TTL — the order document and the commission lines
+likely want different windows. Note the retention driver is CaterKart's own
+books, not GST: CaterKart is not GST-registered and issues no tax invoice (the
+partner kitchen bills the customer and keeps those records). What CaterKart must
+retain is its commission invoices to kitchens, under the Companies Act and the
+Income Tax Act. Tracked as open work.
 
 ---
 

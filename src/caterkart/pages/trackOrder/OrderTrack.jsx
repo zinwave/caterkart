@@ -413,7 +413,6 @@ function SummaryRail({ model }) {
                 <Row k="Food total" v={inr(bill.food)} />
                 {bill.service > 0 && <Row k="Services & add-ons" v={inr(bill.service)} />}
                 {bill.discount > 0 && <Row k="Discount" v={`−${inr(bill.discount)}`} />}
-                <Row k="GST" v={inr(bill.gst)} />
                 <Row k="Delivery & platform" v={bill.fees > 0 ? inr(bill.fees) : "Free"} />
               </>
             ) : (

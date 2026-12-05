@@ -1,4 +1,9 @@
 import React from "react";
+import {
+  ItemMark,
+  comboContentsLabel,
+  groupOrderItems,
+} from "../../../../utils/orderItems";
 
 // =====================================================
 // Sticky order summary — Figma 1:3166.
@@ -74,7 +79,11 @@ export default function OrderRail({
         </div>
       </div>
 
-      {/* ── Food menu ── */}
+      {/* ── Food menu ──
+          Grouped, not flat: each box shows what is in it and what was added to
+          it, so a water bottle no longer reads as a peer of the box it came
+          with. Marks come from the item's own diet track — a non-veg box and
+          anything riding on it are red. */}
       {items.length > 0 && (
         <div className="relative flex flex-col gap-2">
           <div className="flex items-center justify-between">
@@ -83,46 +92,55 @@ export default function OrderRail({
               {items.length} {items.length === 1 ? "item" : "items"}
             </span>
           </div>
-          <div className="flex flex-col gap-3 pt-1">
-            {items.map((it) => (
-              <div key={it.id} className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  {it.isAddOn ? (
-                    <span
-                      aria-hidden
-                      className="grid h-4 w-4 shrink-0 place-items-center rounded-[2px] bg-ck-planOrange text-white"
-                    >
-                      <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                        <path d="M6 2v8M2 6h8" />
-                      </svg>
+          <div className="flex flex-col gap-3.5 pt-1">
+            {groupOrderItems(items).map(({ item, children }) => {
+              const contents = comboContentsLabel(item);
+              return (
+                <div key={item.id} className="flex flex-col gap-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <span className="mt-0.5">
+                        <ItemMark item={item} size={16} onDark />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-base font-semibold tracking-[-0.08px] text-ck-cbPaper">
+                          {item.name}
+                        </span>
+                        {item.quantity > 0 && (
+                          <span className="text-[13px] leading-[18px] text-ck-cbMute">
+                            × {item.quantity}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    <span className="shrink-0 pl-2 text-base font-semibold tracking-[-0.08px] text-ck-cbPaper">
+                      {item.price}
                     </span>
-                  ) : (
-                    <span
-                      aria-hidden
-                      className="grid h-4 w-4 shrink-0 place-items-center rounded-[2px] border border-ck-cbGreen bg-white/5 p-[3px]"
-                    >
-                      <span className="block h-2 w-2 rounded-full bg-ck-cbGreen" />
-                    </span>
-                  )}
-                  <span className="truncate text-base font-semibold tracking-[-0.08px] text-ck-cbPaper">
-                    {it.name}
-                  </span>
-                  {it.isAddOn && (
-                    <span className="shrink-0 rounded-2xl bg-ck-planOrange/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.5px] text-ck-signTint">
-                      Add-on
-                    </span>
-                  )}
-                  {it.quantity > 0 && (
-                    <span className="shrink-0 text-[13px] leading-[18px] text-ck-cbMute">
-                      × {it.quantity}
-                    </span>
+                  </div>
+
+                  {/* What is actually in the box, and what was added to it —
+                      secondary by design: it is orientation, not a bill. */}
+                  {(contents || children.length > 0) && (
+                    <div className="flex flex-col gap-0.5 pl-[26px]">
+                      {contents && (
+                        <p className="text-[12px] leading-[17px] text-ck-cbMute">{contents}</p>
+                      )}
+                      {children.map((c) => (
+                        <div key={c.id} className="flex items-baseline justify-between gap-2">
+                          <span className="min-w-0 truncate text-[12px] leading-[17px] text-ck-cbMute">
+                            + {c.name}
+                            {c.quantity > 0 && ` × ${c.quantity}`}
+                          </span>
+                          <span className="shrink-0 text-[12px] leading-[17px] text-ck-cbMute">
+                            {c.price}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
-                <span className="shrink-0 pl-2 text-base font-semibold tracking-[-0.08px] text-ck-cbPaper">
-                  {it.price}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -161,14 +179,13 @@ export default function OrderRail({
           <div className="my-1 h-px w-full bg-white/15" />
 
           <Row label="Subtotal" value={bill.subtotal} strong />
-          <Row label="GST (5%)" value={bill.gst} />
 
           <div className="my-1 w-full border-t border-dashed border-white/20" />
 
           <div className="flex items-end justify-between gap-3 pt-2">
             <div className="min-w-0">
               <div className="text-[18px] font-bold leading-6 tracking-[-0.18px] text-ck-cbPaper">
-                Total payable
+                Estimated total
               </div>
               {bill.perGuestTotal && (
                 <div className="text-[13px] leading-[18px] text-ck-cbMute">

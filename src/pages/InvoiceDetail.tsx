@@ -85,16 +85,13 @@ export default function InvoiceDetail() {
                   <div className="text-[11px] text-white/60">{company.addressLabel}</div>
                 </div>
               </div>
-              {inv.gstin && (
-                <div className="mt-3 text-[11px] text-white/70">
-                  <span className="uppercase tracking-widest text-white/40 mr-1.5">GSTIN</span>
-                  <span className="font-mono font-bold">{inv.gstin}</span>
-                </div>
-              )}
+              <div className="mt-3 text-[11px] text-white/60">
+                Spend statement · not a tax invoice
+              </div>
             </div>
             <div className="text-right">
               <div className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] font-black text-white/80 bg-white/10 px-2.5 py-1 rounded-full">
-                Consolidated {inv.billingLinked ? 'tax invoice' : 'statement'}
+                Consolidated statement
               </div>
               <div className="font-mono font-black text-xl mt-2">{inv.number}</div>
               <div className="text-[11px] text-white/60 mt-0.5">Issued {longDate(inv.issuedAt)}</div>
@@ -162,7 +159,9 @@ export default function InvoiceDetail() {
           <div className="ml-auto max-w-xs space-y-1.5 text-sm">
             <TotalRow label="Food subtotal" value={inr(inv.breakdown.reduce((s, p) => s + p.amount, 0))} />
             <TotalRow label="Delivery + platform" value={inr(inv.subtotal - inv.breakdown.reduce((s, p) => s + p.amount, 0))} muted />
-            <TotalRow label="GST (5%)" value={inr(inv.tax)} muted />
+            {inv.restaurantTaxes > 0 && (
+              <TotalRow label="Taxes charged by restaurants" value={inr(inv.restaurantTaxes)} muted />
+            )}
             <div className="flex items-center justify-between pt-2 mt-1 border-t-2 border-ink-primary">
               <span className="font-black text-ink-primary">Total payable</span>
               <span className="font-black text-xl text-ink-primary">{inr(inv.total)}</span>
@@ -178,17 +177,20 @@ export default function InvoiceDetail() {
           <div className="flex-1">
             {inv.billingLinked ? (
               <>
-                <div className="text-sm font-bold text-ink-primary">GST tax invoice available</div>
+                <div className="text-sm font-bold text-ink-primary">Restaurant GST invoice available</div>
                 <a href={inv.gstInvoiceUrl ?? '#'} className="text-xs text-swiggy-green font-bold hover:underline">
-                  Download Swiggy GST invoice for input credit →
+                  Download the restaurant's GST invoice →
                 </a>
               </>
             ) : (
               <>
                 <div className="text-sm font-bold text-ink-primary">Finance-grade statement</div>
                 <p className="text-xs text-ink-secondary leading-relaxed">
-                  This consolidated statement is claim-ready. Link Swiggy Corporate billing under
-                  the company GSTIN to also attach the official GST tax invoice for input-tax credit.
+                  A consolidated record of what this team spent, ready for reimbursement. It is not
+                  a tax invoice — CaterKart is a facilitator, not the supplier of the food. Link
+                  Swiggy Corporate billing to also attach the restaurant's own GST invoice. Note
+                  that input tax credit on food and catering is generally blocked under s.17(5) of
+                  the CGST Act, whichever invoice you hold.
                 </p>
               </>
             )}

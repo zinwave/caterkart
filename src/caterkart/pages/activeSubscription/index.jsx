@@ -13,9 +13,9 @@ import {
 import { fetchCombos } from "../../services/combos";
 import { fetchVendors } from "../../services/vendors";
 import { createDirectPaymentLink } from "../../services/payments";
-import { carrierSavingPerBox, CO_BRAND_PRICE, BIODEGRADABLE_PRICE, GST_RATE, COMMISSION_GST_RATE, gstOn, commissionPctFor, splitOrderEconomics } from "../../services/pricing";
-import { buildSubscriptionWeekInvoice } from "../../services/invoice";
-import { printInvoice } from "../../services/invoicePrint";
+import { carrierSavingPerBox, CO_BRAND_PRICE, BIODEGRADABLE_PRICE, TDS_194H_PCT, COLLECT_CUSTOMER_PAYMENTS, commissionPctFor, splitOrderEconomics } from "../../services/pricing";
+import { buildSubscriptionWeekSummary } from "../../services/invoice";
+import { printDocument } from "../../services/invoicePrint";
 import PackagingOptions from "../../components/packagingOptions";
 import "../create-menu/components/SubscriptionModal.scss"; // shared .sub* field styles
 import "../subscriptionDetails/styles.scss";               // reuse sd* card styles
@@ -161,10 +161,13 @@ export default function ActiveSubscriptionPage() {
           qty: d.people,
           amount: comboUnit(d.combo) * (Number(d.people) || 0),
         }));
-        const taxable = lines.reduce((s, l) => s + l.amount, 0);
+        const grossFood = lines.reduce((s, l) => s + l.amount, 0);
 
-        // per-line payout split (commission varies by the combo's vendor)
-        let commission = 0, commissionGst = 0, payout = 0;
+        // per-line commission split (the rate varies by the combo's vendor).
+        // Charged on each line's QUOTED value, before the plan's negotiated
+        // discount: the discount is the kitchen's concession and the kitchen
+        // absorbs it, so CaterKart's commission does not move with it.
+        let commission = 0, tds = 0;
         const vendorSet = new Set();
         w.items.forEach((d) => {
           const amt = comboUnit(d.combo) * (Number(d.people) || 0);
@@ -172,22 +175,19 @@ export default function ActiveSubscriptionPage() {
           if (c?.vendor) vendorSet.add(c.vendor);
           const vPct = commissionPctFor(vendorByName.get(c?.vendor), "caterbox");
           const e = splitOrderEconomics(amt, vPct);
-          commission += e.commission; commissionGst += e.commissionGst; payout += e.payout;
+          commission += e.commission; tds += e.tds;
         });
         const vendors = [...vendorSet];
 
-        // customer invoice (negotiated discount absorbed by CaterKart's margin)
-        const discount = Math.round((taxable * pct) / 100);
-        const netFood = Math.max(0, taxable - discount);
-        const gst = gstOn(netFood);
-        const total = netFood + gst;
-        const ckNet = commission - discount;             // platform margin after concession
-        const govtGst = gst + commissionGst;             // total GST CaterKart remits
+        // what the kitchen bills the customer for the week (negotiated discount
+        // absorbed out of CaterKart's commission, not added to the customer)
+        const discount = Math.round((grossFood * pct) / 100);
+        const total = Math.max(0, grossFood - discount);
+        const ckNet = commission - tds;                  // margin after TDS only
 
         return {
-          ...w, lines, taxable, pct, discount, netFood, gst, total, vendors,
-          commission, commissionGst, commissionTotal: commission + commissionGst,
-          payout, ckNet, govtGst,
+          ...w, lines, grossFood, pct, discount, total, vendors,
+          commission, tds, ckNet,
         };
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -271,12 +271,12 @@ export default function ActiveSubscriptionPage() {
   const downloadWeekInvoice = async (w) => {
     const vendorName = combos.find((c) => preferredCombos.includes(c.name))?.vendor || "";
     const vendorProfile = vendorByName.get(vendorName) || {};
-    let invoiceNo;
-    try { invoiceNo = (await assignSubscriptionWeekInvoice(id, w.key))?.invoiceNo; } catch { /* derived fallback */ }
-    printInvoice(buildSubscriptionWeekInvoice(
+    let docNo;
+    try { docNo = (await assignSubscriptionWeekInvoice(id, w.key))?.invoiceNo; } catch { /* derived fallback */ }
+    printDocument(buildSubscriptionWeekSummary(
       sub,
-      { number: w.key, from: w.start, to: w.end, taxableTotal: w.taxable, lines: w.lines },
-      { vendorName, vendorProfile, invoiceNo },
+      { number: w.key, from: w.start, to: w.end, amountTotal: w.total, lines: w.lines },
+      { vendorName, vendorProfile, docNo },
     ));
   };
 
@@ -292,14 +292,14 @@ export default function ActiveSubscriptionPage() {
         name: sub?.contactName || "Customer",
         phone: sub?.phone || "",
         email: sub?.email || "",
-        description: `CaterKart weekly invoice ${fmtDay(w.start)}–${fmtDay(w.end)}`,
+        description: `CaterKart weekly total ${fmtDay(w.start)}–${fmtDay(w.end)}`,
         notes: { subscriptionId: id, week: w.key },
       });
       await setWeekPayment(w.key, { linkUrl: url, amount: w.total, sentAt: new Date().toISOString() });
       const digits = String(sub?.phone || "").replace(/\D/g, "");
       const wphone = digits.length === 10 ? `91${digits}` : digits;
       const msg = encodeURIComponent(
-        `Hi ${sub?.contactName || ""}, your CaterKart weekly invoice (${fmtDay(w.start)}–${fmtDay(w.end)}) is ₹${w.total} incl. GST for ${w.items.length} ${w.items.length === 1 ? "delivery" : "deliveries"}. Please complete your payment here: ${url}`
+        `Hi ${sub?.contactName || ""}, your CaterKart weekly total (${fmtDay(w.start)}–${fmtDay(w.end)}) is ₹${w.total} for ${w.items.length} ${w.items.length === 1 ? "delivery" : "deliveries"}. Please complete your payment here: ${url}`
       );
       window.open(`https://wa.me/${wphone}?text=${msg}`, "_blank");
     } catch (e) {
@@ -404,7 +404,7 @@ export default function ActiveSubscriptionPage() {
               <div className="sdWeek" key={w.key}>
                 <div className="sdWeek__head">
                   <span className="sdWeek__range">{fmtDay(w.start)} – {fmtDay(w.end)}</span>
-                  <span className="sdWeek__total">{inr(w.total)} <em>incl. GST</em></span>
+                  <span className="sdWeek__total">{inr(w.total)}</span>
                 </div>
                 <ul className="sdWeek__list">
                   {w.items.map((d) => (
@@ -419,34 +419,36 @@ export default function ActiveSubscriptionPage() {
                 {/* in-depth payment breakdown */}
                 <div className="sdBreak">
                   <div className="sdBreak__col">
-                    <span className="sdBreak__head">Customer invoice</span>
-                    <div className="sdBreak__row"><span>Food subtotal</span><span>{inr(w.taxable)}</span></div>
+                    <span className="sdBreak__head">Kitchen bills customer</span>
+                    <div className="sdBreak__row"><span>Food subtotal</span><span>{inr(w.grossFood)}</span></div>
                     {w.discount > 0 && (
                       <div className="sdBreak__row sdBreak__row--off"><span>Negotiated discount ({w.pct}%)</span><span>− {inr(w.discount)}</span></div>
                     )}
                     <div className="sdBreak__row"><span>Platform fee</span><span>{inr(0)}</span></div>
                     <div className="sdBreak__row"><span>Delivery</span><span>Free</span></div>
-                    <div className="sdBreak__row"><span>GST ({GST_RATE}%)</span><span>{inr(w.gst)}</span></div>
-                    <div className="sdBreak__row sdBreak__row--total"><span>Total payable</span><span>{inr(w.total)}</span></div>
+                    <div className="sdBreak__row sdBreak__row--total"><span>Week total</span><span>{inr(w.total)}</span></div>
+                    <p className="sdBreak__note">The kitchen adds any GST on its own invoice and collects directly.</p>
                   </div>
                   <div className="sdBreak__col">
-                    <span className="sdBreak__head">Payout &amp; settlement</span>
-                    <div className="sdBreak__row"><span>Vendor payout</span><span>{inr(w.payout)}</span></div>
-                    <div className="sdBreak__row sdBreak__row--muted"><span>CaterKart commission</span><span>{inr(w.commission)}</span></div>
-                    <div className="sdBreak__row sdBreak__row--muted"><span>Commission GST ({COMMISSION_GST_RATE}%)</span><span>{inr(w.commissionGst)}</span></div>
-                    {w.discount > 0 && (
-                      <div className="sdBreak__row sdBreak__row--off"><span>Discount absorbed</span><span>− {inr(w.discount)}</span></div>
-                    )}
+                    <span className="sdBreak__head">CaterKart commission</span>
+                    <div className="sdBreak__row"><span>Commission on quoted value</span><span>{inr(w.grossFood)}</span></div>
+                    <div className="sdBreak__row"><span>Commission due</span><span>{inr(w.commission)}</span></div>
+                    <div className="sdBreak__row sdBreak__row--off"><span>Less: TDS by kitchen ({TDS_194H_PCT}%, s.194H)</span><span>− {inr(w.tds)}</span></div>
                     <div className="sdBreak__row sdBreak__row--total"><span>CaterKart net margin</span><span>{inr(w.ckNet)}</span></div>
-                    <div className="sdBreak__row sdBreak__row--muted"><span>GST remitted to govt</span><span>{inr(w.govtGst)}</span></div>
+                    {w.discount > 0 && (
+                      <p className="sdBreak__note">The {w.pct}% plan discount is the kitchen's concession to the customer and does not reduce commission.</p>
+                    )}
                   </div>
                 </div>
 
-                {/* payout options */}
+                {/* Commission collection. The direction is the opposite of a
+                    payout: the kitchen collects the week's total from the
+                    customer, then settles CaterKart's commission. */}
                 <div className="sdPayout">
                   <div className="sdPayout__left">
                     <span className="sdPayout__label">
-                      Pay {w.vendors.length === 1 ? w.vendors[0] : w.vendors.length > 1 ? "vendors" : "vendor"} {inr(w.payout)} via
+                      Collect {inr(w.commission - w.tds)} commission from{" "}
+                      {w.vendors.length === 1 ? w.vendors[0] : w.vendors.length > 1 ? "vendors" : "vendor"} via
                     </span>
                     <select className="subSelect sdPayout__method" value={method}
                       onChange={(e) => setPayout(w.key, { method: e.target.value })}>
@@ -457,22 +459,24 @@ export default function ActiveSubscriptionPage() {
                   </div>
                   {po.paid ? (
                     <button type="button" className="sdPayout__done" onClick={() => setPayout(w.key, { paid: false, paidAt: null })}>
-                      <FaCheck aria-hidden="true" /> Vendor paid{po.paidAt ? ` · ${fmtDay(po.paidAt.slice(0, 10))}` : ""}
+                      <FaCheck aria-hidden="true" /> Commission received{po.paidAt ? ` · ${fmtDay(po.paidAt.slice(0, 10))}` : ""}
                     </button>
                   ) : (
-                    <button type="button" className="sdPayout__mark" onClick={() => setPayout(w.key, { paid: true, paidAt: new Date().toISOString(), amount: w.payout })}>
-                      Mark vendor paid
+                    <button type="button" className="sdPayout__mark" onClick={() => setPayout(w.key, { paid: true, paidAt: new Date().toISOString(), amount: w.commission - w.tds })}>
+                      Mark commission received
                     </button>
                   )}
                 </div>
 
                 <div className="sdWeek__actions">
-                  <button type="button" className="sdInvoiceBtn" onClick={() => downloadWeekInvoice(w)}><FaDownload aria-hidden="true" /> Weekly invoice</button>
-                  <button type="button" className="sdInvoiceBtn sdInvoiceBtn--pay" onClick={() => sendPaymentLink(w)} disabled={linkBusy === w.key}>
-                    <FaPaperPlane aria-hidden="true" /> {linkBusy === w.key ? "Creating link…" : weekPayments[w.key]?.linkUrl ? "Resend payment link" : "Send payment link"}
-                  </button>
+                  <button type="button" className="sdInvoiceBtn" onClick={() => downloadWeekInvoice(w)}><FaDownload aria-hidden="true" /> Weekly summary</button>
+                  {COLLECT_CUSTOMER_PAYMENTS && (
+                    <button type="button" className="sdInvoiceBtn sdInvoiceBtn--pay" onClick={() => sendPaymentLink(w)} disabled={linkBusy === w.key}>
+                      <FaPaperPlane aria-hidden="true" /> {linkBusy === w.key ? "Creating link…" : weekPayments[w.key]?.linkUrl ? "Resend payment link" : "Send payment link"}
+                    </button>
+                  )}
                 </div>
-                {weekPayments[w.key]?.linkUrl && (
+                {COLLECT_CUSTOMER_PAYMENTS && weekPayments[w.key]?.linkUrl && (
                   <a className="sdWeek__link" href={weekPayments[w.key].linkUrl} target="_blank" rel="noreferrer">
                     Payment link active — open ↗
                   </a>

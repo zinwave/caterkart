@@ -164,6 +164,41 @@ export default {
           gcOrange: '#e98639',  // progress segments, cart total, primary fill
           gcRaised: '#4c423c',  // HOST tag and unselected pill, lifted off gcInk
 
+          // Group cart rail (Figma 261:22627). A deeper, warmer ground than
+          // gcInk — the frame sets the cart apart from the restaurant list
+          // beside it rather than matching the page chrome.
+          gcRail:    '#33251d',  // rail ground
+          gcRailIn:  '#423128',  // the inner per-guest panel
+          gcRailLn:  '#4e3b30',  // hairline between sections
+          gcInkHi:   '#faf6f0',  // names, dish titles, amounts
+          gcInkLo:   '#c4b5aa',  // restaurant line, labels, captions
+          gcAccent:  '#f27024',  // total, CTA, stepper glyphs
+          gcAccentLo:'#c24e0b',  // the CTA's resting edge
+          // Guest avatars cycle these; the host keeps gcAccent.
+          gcAv1:     '#2563eb',
+          gcAv2:     '#b45309',
+          gcAv3:     '#7c3aed',
+
+          // Sticky group bar + "select for whom" picker (Figma 261:23793).
+          gbInk:     '#1e1b19',  // names and the celebration count
+          gbMute:    '#695c56',  // the label, "1 not opened", popover footer
+          gbReady:   '#17663c',  // "N ready" and its dot
+          gbIdle:    '#7a6f68',  // the not-opened dot
+          gbSep:     '#dec1b0',  // the 4px dot between the two statuses
+          gbBrand:   '#b24a0b',  // label bar, trigger border, selected rail
+          gbTint:    '#f8eae1',  // selected row fill and the trigger's HOST pill
+          gbTintLn:  '#ebdcd3',  // the popover row's HOST pill
+          gbTintInk: '#7a3408',  // HOST label on both
+          gbPopLn:   '#eee7e3',  // the popover's footer rule
+          // Avatar hues, in assignment order. The host always takes the first.
+          gbA1:      '#dd701b',
+          gbA2:      '#87baf9',
+          gbA3:      '#dd9c1b',
+          gbA4:      '#8b3a62',
+          gbA5:      '#1d70b8',
+          gbA6:      '#107c41',
+          gbAInk:    '#3d1d00',  // initials on the light avatars
+
           // Order confirmation — /caterbox/order-confirmed (Figma 5:273).
           // Shares planOrange/planInk with the planning frames, and adds the
           // warm neutrals the summary card is built from. The hero gradient
@@ -224,6 +259,22 @@ export default {
           signBody:   '#695c56',  // feature body copy
           signRing:   '#f97f1a',  // 2px ring around the primary action
 
+          // Review & place — /confirm, the last step of the Swiggy group flow
+          // (Figma 192:11258 synced / 192:11715 independent). The screen is
+          // built on two dark panels (gcInk) over cream, so most of it reuses
+          // the gc*/oc* tones already here; these are the ones it adds.
+          cnRust:    '#974800',  // synced toggle ON, the "ready by" flag, ACTIVE chip ink
+          cnTint:    '#ffdbc7',  // restaurant lane chip, HOST pill, auto-coordinated chip
+          cnMart:    '#5b2e9e',  // Instamart lane fill
+          cnMartBg:  '#f1eafb',  // its lane track and chip
+          cnMartDot: '#9e7ad2',  // the Instamart dot on the hero clock pill
+          cnMartInk: '#c9b3f2',  // and its label
+          cnTrack:   '#f4ece8',  // the food lanes' empty track
+          cnSaveBg:  '#dff3e6',  // "You saved" strip and the applied-coupon row
+          cnSaveInk: '#17663c',  // its figure, and the "Ready" status dot
+          cnPeople:  '#204830',  // "N people" chip on the dark bill panel
+          cnLive:    '#ba1a1a',  // the live dot on the timeline heading
+
           // Order tracking — /caterbox/track and its detail pages
           // (Figma 272:26373, 279:27002, 279:26742, 272:25424/25696/25923/26127).
           trAccent: '#b84a0a',  // eyebrow, the "order" in the headline, links
@@ -252,6 +303,8 @@ export default {
           igNoteBg: '#fdf5ee',  // "Fast link sharing" card
           igNoteLn: '#f5d8be',  // its border
           igDivide: '#e6dfd8',  // the divider beside +91
+          igErr:    '#d33a2c',  // field-level validation copy and ring
+          igOk:     '#1e8e3e',  // the "link ready" tick
 
           // "Divide your guests" dialog (Figma 189:2837). A cooler, higher
           // contrast set than the warm CaterBox palette — it is a decision

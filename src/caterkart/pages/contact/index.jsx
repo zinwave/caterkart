@@ -1,7 +1,7 @@
 import React from "react";
 import Seo from "../../../components/Seo";
 import Wrapper from "../../components/wrapper";
-import { COMPANY, CONTACT, GRIEVANCE_OFFICER, formattedAddress } from "../../../lib/company";
+import { COMPANY, CONTACT, GRIEVANCE_OFFICER, formattedAddress, filled } from "../../../lib/company";
 import "../legal/styles.scss";
 
 /**
@@ -52,7 +52,15 @@ export default function ContactPage() {
     },
     {
       h: "Registered office",
-      lines: [COMPANY.legalName, formattedAddress(), `CIN: ${COMPANY.cin}`, `GSTIN: ${COMPANY.gstin}`],
+      // Each identifier is shown only once it is real. A GSTIN line would
+      // represent that the entity is GST-registered, and it is not; a "TODO:"
+      // CIN just reads as a broken page.
+      lines: [
+        COMPANY.legalName,
+        formattedAddress(),
+        ...(filled(COMPANY.cin) ? [`CIN: ${COMPANY.cin}`] : []),
+        ...(filled(COMPANY.gstin) ? [`GSTIN: ${COMPANY.gstin}`] : []),
+      ].filter(Boolean),
       note: "CaterKart is a brand operated by this entity. Correspondence and legal notices should be addressed here.",
     },
   ];

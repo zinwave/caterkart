@@ -7,7 +7,7 @@ import { fetchSubscriptionById, updateSubscription } from "../../services/subscr
 import { fetchCombos } from "../../services/combos";
 import { fetchVendors } from "../../services/vendors";
 import {
-  carrierSavingPerBox, CO_BRAND_PRICE, BIODEGRADABLE_PRICE, gstOn, GST_RATE, PLATFORM_FEE, DELIVERY_FEE,
+  carrierSavingPerBox, CO_BRAND_PRICE, BIODEGRADABLE_PRICE, PLATFORM_FEE, DELIVERY_FEE,
   commissionPctFor, splitOrderEconomics,
 } from "../../services/pricing";
 // load SubscriptionModal.scss before packagingOptions (consistent CSS order, see create-menu)
@@ -186,8 +186,9 @@ export default function SubscriptionDetailsPage() {
 
   // Estimated pricing. The per-combo "times a week" mix sets the (weighted)
   // average box price; "Number of meals" is the total quantity (falling back to
-  // boxes/week × duration if meals aren't entered). Bulk discount, platform fee
-  // and GST are then applied. Estimate only.
+  // boxes/week × duration if meals aren't entered). The negotiated discount and
+  // platform fee are then applied. No tax: the kitchen bills the customer and
+  // adds any GST on its own invoice. Estimate only.
   const pricing = useMemo(() => {
     if (!form) return null;
     const byName = new Map(combos.map((c) => [c.name, c]));
@@ -211,10 +212,12 @@ export default function SubscriptionDetailsPage() {
       const perWeek = Number(form.comboFreq[name]) || 0;
       const boxes = perWeek * people;       // boxes/week for this combo
       const weekly = effective * boxes;     // ₹/week for this combo
-      // commission is CaterKart's cut + its 18% GST, per the combo vendor's
-      // CaterBox % from vendor config (Sec 9(5) model)
+      // commission the kitchen owes CaterKart on this combo's weekly QUOTED
+      // value, at the combo vendor's CaterBox % from vendor config. Deliberately
+      // before the negotiated discount below: that discount is the kitchen's
+      // concession to the customer, and the kitchen prices the commission in.
       const vPct = commissionPctFor(vendorByName.get(c?.vendor), "caterbox");
-      weeklyCommission += splitOrderEconomics(weekly, vPct).commissionTotal;
+      weeklyCommission += splitOrderEconomics(weekly, vPct).commission;
       lines.push({ name, perWeek, effective, boxes, weekly });
       effSum += effective;
       weeklyTotal += weekly;
@@ -236,8 +239,7 @@ export default function SubscriptionDetailsPage() {
     const discountedFood = Math.max(0, subtotal - negotiatedDiscount);
     const platformFee = PLATFORM_FEE;       // ₹0 for now (shown on the bill)
     const delivery = DELIVERY_FEE;          // ₹0 for now
-    const gst = gstOn(discountedFood + platformFee);
-    const total = discountedFood + platformFee + delivery + gst;
+    const total = discountedFood + platformFee + delivery;
     const advance = Math.round(total * 0.5);
     const commission = weeklyCommission * weeks; // internal CaterKart cut
 
@@ -245,19 +247,18 @@ export default function SubscriptionDetailsPage() {
     const installments = weeks;
     const perPayment = installments > 0 ? Math.round(total / installments) : 0;
 
-    // per-week figures (reflect the negotiated discount + GST) — shown for
-    // ongoing plans where there's no fixed plan length.
+    // per-week figures (reflect the negotiated discount) — shown for ongoing
+    // plans where there's no fixed plan length.
     const weeklyDiscount = Math.round((weeklyTotal * pct) / 100);
     const weeklyNet = Math.max(0, weeklyTotal - weeklyDiscount);
-    const weeklyGst = gstOn(weeklyNet + platformFee);
-    const weeklyWithGst = weeklyNet + platformFee + delivery + weeklyGst;
+    const weeklyBilled = weeklyNet + platformFee + delivery;
 
     return {
       lines, carrierOff, coBrandAdd, bioAdd, avgBox, weighted: wDen > 0, weeks, people, weeklyTotal, boxesPerWeek, totalBoxes,
-      subtotal, pct, negotiatedDiscount, platformFee, delivery, gst, total, advance, balance: total - advance,
+      subtotal, pct, negotiatedDiscount, platformFee, delivery, total, advance, balance: total - advance,
       carrierSavings: carrierOff * totalBoxes, coBrandSurcharge: coBrandAdd * totalBoxes, bioSurcharge: bioAdd * totalBoxes, commission,
       installments, perPayment,
-      weeklyDiscount, weeklyNet, weeklyGst, weeklyWithGst,
+      weeklyDiscount, weeklyNet, weeklyBilled,
       ready: weeklyTotal > 0,
       hasDuration: weeks > 0,
     };
@@ -711,10 +712,6 @@ export default function SubscriptionDetailsPage() {
                         <td>Delivery</td>
                         <td>{pricing.delivery > 0 ? inr(pricing.delivery) : "Free"}</td>
                       </tr>
-                      <tr>
-                        <td>GST ({GST_RATE}%)</td>
-                        <td>{inr(pricing.gst)}</td>
-                      </tr>
                       <tr className="sdPrice__total">
                         <td>Estimated total</td>
                         <td>{inr(pricing.total)}</td>
@@ -734,13 +731,9 @@ export default function SubscriptionDetailsPage() {
                           <td>− {inr(pricing.weeklyDiscount)}</td>
                         </tr>
                       )}
-                      <tr>
-                        <td>GST ({GST_RATE}%)</td>
-                        <td>{inr(pricing.weeklyGst)}</td>
-                      </tr>
                       <tr className="sdPrice__total">
                         <td>Estimated / week</td>
-                        <td>{inr(pricing.weeklyWithGst)}</td>
+                        <td>{inr(pricing.weeklyBilled)}</td>
                       </tr>
                     </>
                   )}
@@ -785,7 +778,7 @@ export default function SubscriptionDetailsPage() {
               {pricing.hasDuration && pricing.bioSurcharge > 0 && (
                 <p className="sdCard__note">Includes {inr(pricing.bioSurcharge)} across the plan for biodegradable packaging.</p>
               )}
-              <p className="sdCard__note">Incl. {GST_RATE}% GST. Platform fee &amp; delivery are ₹0 for now. Commission is CaterKart's internal cut (not charged to the customer). Estimate only — confirm before quoting.</p>
+              <p className="sdCard__note">Platform fee &amp; delivery are ₹0 for now. The kitchen confirms the final price, adds any GST on its own invoice and collects from the customer directly. Commission is what the kitchen then owes CaterKart — charged on the quoted value, before any negotiated discount, so a discount the kitchen offers is its own to absorb. Internal; never charged to the customer. Estimate only — confirm before quoting.</p>
               {form.status !== "confirmed" && (
                 <p className="sdCard__note">Mark this subscription <strong>Confirmed</strong> to activate it — weekly invoices are then generated from the actual deliveries below.</p>
               )}

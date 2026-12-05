@@ -56,7 +56,7 @@ export default function OrdersPage() {
   }, []);
 
   // Vendors carry the per-product-line CaterKart commission %, needed to derive
-  // each order's commission & vendor payout for the table columns.
+  // each order's commission for the table columns.
   useEffect(() => {
     let alive = true;
     fetchVendors()
@@ -159,48 +159,41 @@ export default function OrdersPage() {
     return Number.isFinite(n) ? n : 0;
   };
 
-  const formatINR = (n) => `₹${(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
-
-  // Ex-GST food net for an order (mirrors the order-details bill): per item use the
-  // negotiated discountedPrice when present, else unit price × quantity.
-  const getFoodNet = (o) => {
-    const inner = o.order || o;
-    const priceObj = o.price || inner?.price || {};
-    const numeric = priceObj._numeric || {};
-    const menu = Array.isArray(inner?.menu_sections) ? inner.menu_sections : [];
-    const gross = menu.reduce((acc, m) => {
-      const qty = Number(m.quantity || 0);
-      const unit = (m.unitPrice != null) ? Number(m.unitPrice) : (m.price && qty ? Number(m.price) / qty : 0);
-      const line = (m.discountedPrice != null) ? Number(m.discountedPrice) : unit * qty;
-      return acc + (Number.isFinite(line) ? line : 0);
-    }, 0);
-    // Subtract discounts that reduce what the customer pays but aren't reflected
-    // in the per-item prices: the reusable-carrier saving and the admin's
-    // negotiated discount. Keeps the commission base aligned with the real total.
-    const carrierDiscount = Number(numeric.carrierDiscount || 0);
-    const adminDiscount = Number(inner?.adminDiscount || 0);
-    return Math.max(0, Math.round(gross - carrierDiscount - adminDiscount));
+  /**
+   * The figure CaterKart quoted, before any negotiated discount.
+   *
+   * The stored `finalPrice` already has the admin/negotiated discount taken off,
+   * so add it back. This — not the settled total — is the commission base: a
+   * discount is the kitchen's concession to its customer, and the kitchen is
+   * expected to price the commission in before offering one.
+   */
+  const getQuotedTotal = (o) => {
+    const priceObj = o.price || o.order?.price;
+    const n = priceObj?._numeric || {};
+    return getPriceNumeric(o) + (Number(n.adminDiscount) || 0);
   };
 
-  // Canonical economics for an order: CaterKart cut vs vendor payout, split by
-  // the vendor's commission % across both the food value and the food GST.
+  const formatINR = (n) => `₹${(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+
+  // Canonical economics for an order (facilitator model): the kitchen collects
+  // from the customer and owes CaterKart commission on the QUOTED total, before
+  // any negotiated discount. See getQuotedTotal.
   const getEconomics = (o) => {
     const inner = o.order || o;
     const vendorName = o.vendor || o.vendorName || inner?.vendor || inner?.vendorName || "";
     const vendorObj = (vendorsList || []).find((v) => v?.name === vendorName);
     const pct = commissionPctFor(vendorObj, inner?.mealType);
-    return splitOrderEconomics(getFoodNet(o), pct);
+    return splitOrderEconomics(getQuotedTotal(o), pct);
   };
 
-  // CaterKart commission revenue (ex GST). Its 18% GST is shown in the GST column.
+  // CaterKart's gross commission on the order.
   const getCommission = (o) => getEconomics(o).commission;
 
-  // Combined GST CaterKart remits = food GST (5%) + commission GST (18%).
-  const getGst = (o) => getEconomics(o).govtGst;
+  // TDS the kitchen deducts from that commission under s.194H and remits itself.
+  const getTds = (o) => getEconomics(o).tds;
 
-  // Vendor net payout = food value − commission − commission GST.
-  // Reconciles as: Total = Commission + GST + Payout.
-  const getPayout = (o) => getEconomics(o).payout;
+  // Cash CaterKart actually receives. Reconciles as: Commission = TDS + Receivable.
+  const getReceivable = (o) => getEconomics(o).netReceivable;
 
   const getPriceDisplay = (o) => {
     const priceObj = o.price || o.order?.price;
@@ -261,7 +254,7 @@ export default function OrdersPage() {
       guests: (a, b) => (getGuests(a) - getGuests(b)) * dir,
       vendor: (a, b) => getVendor(a).localeCompare(getVendor(b)) * dir,
       total: (a, b) => (getPriceNumeric(a) - getPriceNumeric(b)) * dir,
-      payout: (a, b) => (getPayout(a) - getPayout(b)) * dir,
+      receivable: (a, b) => (getReceivable(a) - getReceivable(b)) * dir,
       status: (a, b) => statusOf(a).localeCompare(statusOf(b)) * dir,
     }[sort.key];
 
@@ -282,11 +275,11 @@ export default function OrdersPage() {
         (acc, o) => ({
           total: acc.total + getPriceNumeric(o),
           commission: acc.commission + getCommission(o),
-          gst: acc.gst + getGst(o),
-          payout: acc.payout + getPayout(o),
+          tds: acc.tds + getTds(o),
+          receivable: acc.receivable + getReceivable(o),
           guests: acc.guests + getGuests(o),
         }),
-        { total: 0, commission: 0, gst: 0, payout: 0, guests: 0 },
+        { total: 0, commission: 0, tds: 0, receivable: 0, guests: 0 },
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [filtered, vendorsList],
@@ -305,7 +298,7 @@ export default function OrdersPage() {
   /** Download what is on screen, for the finance hand-off. */
   const exportCsv = () => {
     const head = ["Ref", "Customer", "Phone", "Received", "Event", "Type", "Meal",
-                  "Guests", "Vendor", "Area", "Total", "Commission", "GST", "Payout", "Status"];
+                  "Guests", "Vendor", "Area", "Total", "Commission", "TDS", "Receivable", "Status"];
     const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const rows = filtered.map((o) => {
       const ev = getEventDateTime(o);
@@ -314,7 +307,7 @@ export default function OrdersPage() {
         getRef(o), name, phone, getReceivedDate(o),
         typeof ev === "string" ? ev : `${ev.date} ${ev.time}`.trim(),
         getEventType(o), getMealSlot(o), getGuests(o), getVendor(o), getArea(o),
-        getPriceNumeric(o), getCommission(o), getGst(o), getPayout(o), statusOf(o),
+        getPriceNumeric(o), getCommission(o), getTds(o), getReceivable(o), statusOf(o),
       ].map(cell).join(",");
     });
     const blob = new Blob([[head.map(cell).join(","), ...rows].join("\n")], {
@@ -392,8 +385,8 @@ export default function OrdersPage() {
           {!vendorScope && <col style={{ width: 142 }} />}{/* vendor     */}
           <col style={{ width: 112 }} />{/* total      */}
           {!vendorScope && <col style={{ width: 124 }} />}{/* commission */}
-          {!vendorScope && <col style={{ width: 96 }} />}{/* gst        */}
-          <col style={{ width: 112 }} />{/* payout     */}
+          {!vendorScope && <col style={{ width: 96 }} />}{/* tds        */}
+          {!vendorScope && <col style={{ width: 118 }} />}{/* receivable */}
           <col style={{ width: 158 }} />{/* status     */}
         </colgroup>
         <thead>
@@ -407,8 +400,8 @@ export default function OrdersPage() {
             {!vendorScope && <SortTh k="vendor" show={showHead}>Vendor</SortTh>}
             <SortTh k="total" className="right" show={showHead}>Total</SortTh>
             {!vendorScope && <th className="right">{showHead ? "Commission" : ""}</th>}
-            {!vendorScope && <th className="right">{showHead ? "GST" : ""}</th>}
-            <SortTh k="payout" className="right" show={showHead}>Payout</SortTh>
+            {!vendorScope && <th className="right">{showHead ? "TDS" : ""}</th>}
+            {!vendorScope && <SortTh k="receivable" className="right" show={showHead}>Receivable</SortTh>}
             <SortTh k="status" show={showHead}>Status</SortTh>
           </tr>
         </thead>
@@ -447,8 +440,8 @@ export default function OrdersPage() {
                 {!vendorScope && <td className="ao-vendor">{getVendor(o)}</td>}
                 <td className="right strong">{getPriceDisplay(o)}</td>
                 {!vendorScope && <td className="right ao-commission">{formatINR(getCommission(o))}</td>}
-                {!vendorScope && <td className="right ao-gst">{formatINR(getGst(o))}</td>}
-                <td className="right ao-payout">{formatINR(getPayout(o))}</td>
+                {!vendorScope && <td className="right ao-gst">{formatINR(getTds(o))}</td>}
+                {!vendorScope && <td className="right ao-payout">{formatINR(getReceivable(o))}</td>}
                 <td>
                   <span className={`ao-status ${status}`}>{status}</span>
                 </td>
@@ -589,8 +582,8 @@ export default function OrdersPage() {
               <span className="ao-totals__figs">
                 <span><em>Total</em>{formatINR(totals.total)}</span>
                 {!vendorScope && <span><em>Commission</em>{formatINR(totals.commission)}</span>}
-                {!vendorScope && <span><em>GST</em>{formatINR(totals.gst)}</span>}
-                <span><em>Payout</em>{formatINR(totals.payout)}</span>
+                {!vendorScope && <span><em>TDS</em>{formatINR(totals.tds)}</span>}
+                {!vendorScope && <span><em>Receivable</em>{formatINR(totals.receivable)}</span>}
               </span>
             </div>
           </>

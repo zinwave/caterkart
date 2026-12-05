@@ -42,8 +42,8 @@ export default function BudgetSettings() {
               <div className="text-sm font-bold text-ink-primary">Swiggy Corporate GST billing</div>
               <p className="text-xs text-ink-secondary max-w-md leading-relaxed">
                 {company.billingLinked
-                  ? 'Linked — orders auto-issue an official GST tax invoice under your GSTIN.'
-                  : 'Not linked — you get finance-grade consolidated statements. Link to also issue GST tax invoices for input-tax credit.'}
+                  ? "Linked — the restaurant's own GST invoice is attached to each order under your GSTIN."
+                  : 'Not linked — you get consolidated spend statements from CaterKart. Link to also attach the restaurant\'s GST invoice. (Input tax credit on food and catering is generally blocked under s.17(5), CGST Act.)'}
               </p>
             </div>
           </div>

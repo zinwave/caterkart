@@ -105,3 +105,12 @@
     .ckRow__value { color: #1a8a3c; font-weight: 700; }
   }
 }
+
+// The facilitator disclosure under the total. Quiet, but always present: the
+// kitchen sets the final price, so the number above it is an estimate.
+.ckBill__estimateNote {
+  margin: 12px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ck-ink-faint, #9a9aa5);
+}

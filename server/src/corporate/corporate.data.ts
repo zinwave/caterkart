@@ -64,7 +64,6 @@ export const CURRENT_ADMIN_ID = 'e_admin';
 // ── Invoice math (one place, reused by seed + live placements) ────────────────
 const DELIVERY_PER_RESTAURANT = 35;
 const PLATFORM_FEE = 6;
-const GST_RATE = 0.05;
 
 export function buildInvoiceFromOrder(
   order: Omit<TeamOrder, 'invoiceId'>,
@@ -84,8 +83,11 @@ export function buildInvoiceFromOrder(
   const food = breakdown.reduce((s, p) => s + p.amount, 0);
   const delivery = restaurantCount * DELIVERY_PER_RESTAURANT;
   const subtotal = food + delivery + PLATFORM_FEE;
-  const tax = Math.round(food * GST_RATE);
-  const total = subtotal + tax;
+  // No CaterKart tax line: the restaurant is the supplier and charges its own
+  // GST on its own invoice. Anything it reported is passed through untouched;
+  // we never derive a tax figure ourselves.
+  const restaurantTaxes = Math.max(0, Math.round(Number((order as any).restaurantTaxes) || 0));
+  const total = subtotal + restaurantTaxes;
 
   const d = new Date(order.date);
   const periodLabel = d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
@@ -111,7 +113,7 @@ export function buildInvoiceFromOrder(
     restaurantCount,
     breakdown,
     subtotal,
-    tax,
+    restaurantTaxes,
     total,
     gstInvoiceUrl: company.billingLinked ? 'https://swiggy.com/corp/invoice/' + number : null,
     billingLinked: company.billingLinked,

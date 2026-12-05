@@ -36,10 +36,29 @@ export const COMPANY = {
     country: 'India',
   },
 
-  // TODO: from the certificate of incorporation / GST registration. Leave the
-  // placeholder visible rather than inventing one.
+  // TODO: from the certificate of incorporation. Leave the placeholder visible
+  // rather than inventing one.
   cin: 'TODO: CIN',
-  gstin: 'TODO: GSTIN',
+
+  /**
+   * GSTIN — deliberately empty, and not a TODO.
+   *
+   * Zinwave Innovations Pvt Ltd is not registered under GST. That is not a gap
+   * waiting to be filled in: it is the current fact, and the whole commercial
+   * model depends on it. CaterKart is a pure facilitator — the partner kitchen
+   * supplies the food, charges and remits its own GST, and bills the customer
+   * directly, because s.32(1) CGST Act bars an unregistered person from
+   * collecting any amount by way of tax.
+   *
+   * Everything that renders company identity must therefore OMIT this line when
+   * it is empty, never print a placeholder: a GSTIN field on a document is a
+   * representation that we are registered.
+   *
+   * When registration happens, filling this in is not sufficient on its own —
+   * see COLLECT_CUSTOMER_PAYMENTS in src/caterkart/services/pricing.js for the
+   * rest of what has to change with it.
+   */
+  gstin: '',
 } as const;
 
 export const CONTACT = {
@@ -83,10 +102,34 @@ export const SOCIAL = {
   instagram: '',
 } as const;
 
-/** Single-line address, for footers and invoice blocks. */
+/**
+ * True when a field is still an unfilled placeholder.
+ *
+ * The TODOs above are deliberate — a wrong CIN is worse than a blank one — but
+ * they must never reach a rendered page. These values now appear on documents a
+ * customer or a partner kitchen keeps, where the literal text "TODO: CIN" reads
+ * as a broken product rather than as a note to ourselves.
+ */
+export function isPlaceholder(value: string): boolean {
+  return !value || value.trim().toUpperCase().startsWith('TODO');
+}
+
+/** A value for display, or '' when it is still a placeholder. */
+export function filled(value: string): string {
+  return isPlaceholder(value) ? '' : value;
+}
+
+/**
+ * Single-line address, for footers and invoice blocks.
+ *
+ * Placeholder segments are dropped rather than printed, so an address that is
+ * only partly known renders as "Bengaluru, Karnataka, India" instead of
+ * advertising its own TODOs.
+ */
 export function formattedAddress(): string {
   const a = COMPANY.address;
-  return [a.line1, a.line2, `${a.city} ${a.pincode}`, a.state, a.country]
+  const cityLine = [filled(a.city), filled(a.pincode)].filter(Boolean).join(' ');
+  return [filled(a.line1), filled(a.line2), cityLine, filled(a.state), filled(a.country)]
     .filter(Boolean)
     .join(', ');
 }

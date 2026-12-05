@@ -9,7 +9,7 @@
 
 /**
  * CaterKart for Work — the corporate console (cost centres, per-head caps,
- * consolidated GST invoices). Hidden from the landing page, the footer and the
+ * consolidated spend statements). Hidden from the landing page, the footer and the
  * profile menu; /work and everything under it still resolve.
  */
 export const SHOW_WORK = false;

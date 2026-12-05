@@ -1,60 +1,47 @@
-// Customer tax-invoice builder for CaterKart.
+// Customer- and vendor-facing document builders for CaterKart.
 //
-// Model: COMMISSION / MARKETPLACE. The food is supplied by the vendor (the
-// supplier of record on the tax invoice); CaterKart facilitates and issues the
-// invoice on the vendor's behalf. CaterKart's commission is billed to the
-// vendor separately (not on this customer invoice).
+// Model: PURE FACILITATOR (see services/pricing.js for the full note).
+//   - The partner kitchen is the supplier of the food. It confirms the order,
+//     finalises the price, raises its OWN invoice to the customer and collects
+//     payment directly. Any GST on the food is the kitchen's to charge, remit
+//     and show on that invoice.
+//   - CaterKart's only document to a customer is a non-tax ORDER SUMMARY: a
+//     record of what was ordered, carrying no tax line and no GSTIN.
+//   - CaterKart's only revenue document is a COMMISSION INVOICE to the kitchen.
+//     Zinwave Innovations Pvt Ltd is not GST-registered, so that invoice
+//     charges no GST — s.32(1) CGST Act bars an unregistered person from
+//     collecting any amount by way of tax. It is a plain invoice, not a tax
+//     invoice, and the kitchen cannot claim input credit on it.
 //
-// Amounts charged to the customer are GST-inclusive (matches how totals are
-// stored and shown on Track Order). The builder back-computes the taxable value
-// and the CGST/SGST (or IGST) split from that inclusive total so the invoice
-// always reconciles to what the customer actually paid.
+// There is deliberately no payout statement here. Money never flows through
+// CaterKart, so there is nothing to settle to a vendor; the only cash leg is
+// the kitchen paying CaterKart its commission.
 
-import { GST_RATE, ADVANCE_PCT, PLATFORM_FEE, DELIVERY_FEE, COMMISSION_GST_RATE, splitOrderEconomics } from "./pricing";
+import { COMPANY, CONTACT, formattedAddress } from "../../lib/company";
+import { splitOrderEconomics, TDS_194H_PCT } from "./pricing";
 
-const GST_FRACTION = GST_RATE / 100;
 const round = (n) => Math.round(Number(n) || 0);
 const num = (v) => {
   const n = Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
   return Number.isFinite(n) ? n : 0;
 };
 
-// --- Seller / platform legal config (FILL with your registered details) -----
-// In the commission model these identify CaterKart as the *facilitator*; the
-// food supplier on the invoice is the vendor (see buildOrderInvoice).
-export const SELLER = {
-  brand: "CaterKart",
-  legalName: "<CaterKart legal entity — update>",
-  gstin: "<CATERKART_GSTIN — update>",
-  address: "<Registered office, Bengaluru, Karnataka 560001 — update>",
-  state: "Karnataka",
-  stateCode: "29",
-  phone: "+91 72042 42111",
-  email: "support@caterkart.in",
+// --- CaterKart's own identity ----------------------------------------------
+// Sourced from lib/company.ts so the registered name and address cannot drift
+// between the footer, the contact page and a document someone keeps. No GSTIN
+// field: there is no registration to print, and a placeholder on a document is
+// worse than its absence.
+export const ISSUER = {
+  brand: COMPANY.brand,
+  legalName: COMPANY.legalName,
+  address: formattedAddress(),
+  state: COMPANY.address.state,
+  phone: CONTACT.phoneDisplay,
+  email: CONTACT.supportEmail,
   website: "caterkart.in",
 };
 
-// GST treatment of the food supply — configurable, default: the vendor (as
-// supplier of record) collects & remits the food GST. Switch later once your
-// CA confirms whether catering via the platform is an ECO supply.
-export const TAX_CONFIG = {
-  ecoMode: "section-9-5", // "vendor-remits" | "tcs" | "section-9-5" — CaterKart is the ECO (Sec 9(5))
-  tcsPct: 1,                // % TCS on the vendor's net supply (Sec 52) when ecoMode === "tcs"
-  homeState: "Karnataka",
-  homeStateCode: "29",
-  foodSac: "9963",          // SAC for restaurant / outdoor-catering service
-  commissionSac: "9985",    // SAC for support / intermediary services
-};
-
-// Split a (post-discount) taxable value into CGST/SGST (intra-state) or IGST.
-export const splitGst = (taxable, interState = false, ratePct = GST_RATE) => {
-  const tax = round((Number(taxable) || 0) * ratePct / 100);
-  if (interState) return { igst: tax, cgst: 0, sgst: 0, ratePct };
-  const half = round(tax / 2);
-  return { cgst: half, sgst: tax - half, igst: 0, ratePct };
-};
-
-// Indian-format amount in words (used on the invoice, legally expected).
+// Indian-format amount in words (expected on an invoice).
 const ones = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
   "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
 const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
@@ -75,7 +62,7 @@ export function amountInWords(value) {
   return `Rupees ${out.trim()} Only`;
 }
 
-// Financial year string (Apr–Mar) for invoice numbering.
+// Financial year string (Apr–Mar) for document numbering.
 const fyOf = (d) => {
   const dt = d ? new Date(d) : new Date();
   const y = dt.getFullYear();
@@ -83,23 +70,12 @@ const fyOf = (d) => {
   return `${String(start).slice(-2)}-${String(start + 1).slice(-2)}`;
 };
 
-// Display invoice number. NOTE: the canonical, gap-free sequential number must
-// be assigned server-side per supplier per FY — prefer order.invoiceNo when the
-// backend provides it; this is a deterministic fallback for display/preview.
-const deriveInvoiceNo = (o) => {
+// Display document number. NOTE: the canonical, gap-free sequential number is
+// assigned server-side per FY — prefer the backend's value when present; this
+// is a deterministic fallback for display/preview.
+const deriveDocNo = (kind, o) => {
   const tail = String(o.orderNumber || o._id || "").replace(/[^A-Za-z0-9]/g, "").slice(-6).toUpperCase();
-  return `CK/${fyOf(o.date || o.createdDate)}/${tail || "000000"}`;
-};
-
-const eco = () => {
-  const mode = TAX_CONFIG.ecoMode;
-  if (mode === "section-9-5") {
-    return { mode, note: `GST on this supply is paid by ${SELLER.brand} as an e-commerce operator under Section 9(5) of the CGST Act.` };
-  }
-  if (mode === "tcs") {
-    return { mode, note: `${SELLER.brand} collects TCS under Section 52 on the supplier's net taxable supply.` };
-  }
-  return { mode, note: `Food is supplied & GST is remitted by the vendor named above. ${SELLER.brand} is the facilitator.` };
+  return `CK/${fyOf(o.date || o.createdDate)}/${kind}-${tail || "000000"}`;
 };
 
 const lineOf = (m) => {
@@ -108,9 +84,26 @@ const lineOf = (m) => {
   return m.discountedPrice != null ? Number(m.discountedPrice) : unit * qty;
 };
 
-// Build a normalized customer tax-invoice model from a completed order.
-// `opts`: { vendorProfile, interState, invoiceNo, issuedAt }
-export function buildOrderInvoice(rawOrder, opts = {}) {
+/**
+ * The standing disclosure on every customer-facing document.
+ *
+ * It has to say three things, because all three are true and the customer's
+ * rights depend on them: who they are actually buying from, that the amount is
+ * the kitchen's to finalise, and that this paper is not a tax invoice. The
+ * Consumer Protection (E-Commerce) Rules also require a marketplace to identify
+ * the seller, which is why the kitchen is named rather than implied.
+ */
+const customerNote = (kitchenName) => {
+  const who = kitchenName || "Your partner kitchen";
+  return `This is an order summary from ${COMPANY.brand}, not a tax invoice and not a demand for payment. `
+    + `${who} prepares and supplies this order, confirms the final price, raises its own invoice `
+    + `(including any GST it is required to charge) and collects payment from you directly. `
+    + `${COMPANY.brand} is a facilitator and does not collect payment for this order.`;
+};
+
+// --- Customer order summary (NOT a tax invoice) ----------------------------
+// `opts`: { vendorProfile, docNo, issuedAt }
+export function buildOrderSummary(rawOrder, opts = {}) {
   const o = (rawOrder && rawOrder.order) || rawOrder || {};
   const price = o.price || {};
   const total = (price._numeric && typeof price._numeric.finalPrice === "number")
@@ -128,20 +121,9 @@ export function buildOrderInvoice(rawOrder, opts = {}) {
     })),
   ].filter((l) => l.name);
 
-  const interState = opts.interState ?? false;
-  const taxable = round(total / (1 + GST_FRACTION));
-  const { cgst, sgst, igst } = splitGst(taxable, interState);
-  const grandTotal = taxable + cgst + sgst + igst;
-  const roundOff = round(total - grandTotal); // reconcile any ₹ rounding to the charged total
-
-  const advancePaid = opts.advancePaid != null
-    ? round(opts.advancePaid)
-    : (o.paidAmount != null ? round(num(o.paidAmount)) : round(total * ADVANCE_PCT / 100));
-  const balanceDue = Math.max(0, total - advancePaid);
-
   const cust = o.customerData || o.customer || {};
   const vp = opts.vendorProfile || {};
-  const placeOfSupply = [cust.area, TAX_CONFIG.homeState].filter(Boolean).join(", ");
+  const kitchenName = o.vendor || vp.name || "";
 
   const diet = o.dietConfig || {};
   const guestsText = diet.dietMode === "veg+nonveg"
@@ -149,82 +131,73 @@ export function buildOrderInvoice(rawOrder, opts = {}) {
     : (o.people != null ? `${o.people} guests` : "");
 
   return {
-    kind: "order",
-    invoiceNo: o.invoiceNo || opts.invoiceNo || deriveInvoiceNo(o),
-    invoiceDate: opts.issuedAt || o.date || o.createdDate || null,
+    kind: "order-summary",
+    docTitle: "Order Summary",
+    docNo: o.summaryNo || opts.docNo || deriveDocNo("ORD", o),
+    docDate: opts.issuedAt || o.date || o.createdDate || null,
     refNo: o.orderNumber || o._id || "",
-    placeOfSupply,
-    interState,
-    sac: TAX_CONFIG.foodSac,
-    gstRate: GST_RATE,
 
-    // Supplier of record in the commission model = the vendor.
+    // Named so the customer knows who they are contracting with and paying.
     supplier: {
-      name: o.vendor || vp.name || "Vendor",
+      label: "Prepared & billed by",
+      name: kitchenName || "Partner kitchen",
       gstin: vp.gstin || "",
       fssai: vp.fssaiNumber || "",
       address: vp.address || "",
-      state: vp.state || TAX_CONFIG.homeState,
+      state: vp.state || COMPANY.address.state,
     },
-    facilitator: SELLER, // CaterKart, issuing on the vendor's behalf
+    issuer: ISSUER,
 
     recipient: {
+      label: "Ordered by",
       name: cust.name || "Customer",
       phone: cust.phone || "",
       address: [cust.address, cust.area].filter(Boolean).join(", "),
       pincode: cust.pincode || o.pincode || "",
-      state: TAX_CONFIG.homeState,
     },
 
     meta: { eventType: o.eventType || "Order", eventDate: o.date || "", guestsText },
     lines,
 
-    taxable, cgst, sgst, igst, roundOff,
-    total,
+    totalLabel: "Estimated order total",
+    total: round(total),
     amountWords: amountInWords(total),
-    advancePaid, balanceDue,
-    platformFee: PLATFORM_FEE, delivery: DELIVERY_FEE,
-    eco: eco(),
+    note: customerNote(kitchenName),
   };
 }
 
-// Build a weekly customer tax-invoice for a subscription. `week` carries the
-// billable taxable amount for the week and any descriptive lines:
-//   { number, from, to, taxableTotal, lines: [{name, qty, amount}] }
-export function buildSubscriptionWeekInvoice(sub = {}, week = {}, opts = {}) {
-  const interState = opts.interState ?? false;
-  const taxable = round(week.taxableTotal || 0);
-  const { cgst, sgst, igst } = splitGst(taxable, interState);
-  const total = taxable + cgst + sgst + igst;
-
-  const placeOfSupply = [sub.area, TAX_CONFIG.homeState].filter(Boolean).join(", ");
+// --- Customer weekly subscription summary (NOT a tax invoice) --------------
+// `week`: { number, from, to, amountTotal, lines: [{name, qty, amount}] }
+export function buildSubscriptionWeekSummary(sub = {}, week = {}, opts = {}) {
+  const total = round(week.amountTotal || 0);
   const vp = opts.vendorProfile || {};
+  const kitchenName = opts.vendorName || vp.name || "";
 
   return {
-    kind: "subscription-week",
-    invoiceNo: opts.invoiceNo || `CK/${fyOf(week.to || week.from)}/SUB-${String(sub._id || "").slice(-6).toUpperCase()}-W${week.number || ""}`,
-    invoiceDate: opts.issuedAt || week.to || null,
+    kind: "subscription-week-summary",
+    docTitle: "Weekly Order Summary",
+    docNo: opts.docNo
+      || `CK/${fyOf(week.to || week.from)}/SUB-${String(sub._id || "").slice(-6).toUpperCase()}`
+         + `-W${String(week.number || "").replace(/\D/g, "")}`,
+    docDate: opts.issuedAt || week.to || null,
     refNo: sub._id || "",
-    placeOfSupply,
-    interState,
-    sac: TAX_CONFIG.foodSac,
-    gstRate: GST_RATE,
 
     supplier: {
-      name: opts.vendorName || vp.name || "Vendor",
+      label: "Prepared & billed by",
+      name: kitchenName || "Partner kitchen",
       gstin: vp.gstin || "",
       fssai: vp.fssaiNumber || "",
       address: vp.address || "",
-      state: vp.state || TAX_CONFIG.homeState,
+      state: vp.state || COMPANY.address.state,
     },
-    facilitator: SELLER,
+    issuer: ISSUER,
 
     recipient: {
+      label: "Ordered by",
       name: sub.contactName || "Customer",
       phone: sub.phone || "",
       address: [sub.organisation, sub.area].filter(Boolean).join(", "),
       pincode: sub.pincode || "",
-      state: TAX_CONFIG.homeState,
     },
 
     meta: {
@@ -234,99 +207,70 @@ export function buildSubscriptionWeekInvoice(sub = {}, week = {}, opts = {}) {
     },
     lines: Array.isArray(week.lines) ? week.lines : [],
 
-    taxable, cgst, sgst, igst, roundOff: 0,
+    totalLabel: "Week total",
     total,
     amountWords: amountInWords(total),
-    advancePaid: 0, balanceDue: total, // subscriptions are billed weekly in arrears
-    platformFee: PLATFORM_FEE, delivery: DELIVERY_FEE,
-    eco: eco(),
+    note: customerNote(kitchenName),
   };
 }
 
-// --- Vendor commission invoice (CaterKart -> vendor, 18% GST) ----------------
-// A proper GST tax invoice for CaterKart's platform commission: commission on the
-// ex-GST food value, taxed at 18% (SAC 9985). Supplier = CaterKart, recipient =
-// the vendor, who may claim the GST as ITC if eligible. Renders via invoiceHtml().
-// `opts`: { base (food ex-GST), pct, vendor:{name,gstin,address,state}, refNo, interState, invoiceNo, issuedAt }
+// --- Commission invoice (CaterKart -> kitchen, NO GST) ---------------------
+// CaterKart's revenue document: commission on the value CaterKart QUOTED for the
+// order, before any discount the kitchen negotiated with the customer. A
+// discount is the kitchen's own concession and the kitchen absorbs it, so the
+// commission does not move with it. No tax is charged — CaterKart is not
+// registered — so the invoice shows the commission, the TDS the kitchen is
+// expected to deduct under s.194H, and the net it should transfer.
+// `opts`: { base (quoted order value), pct, vendor:{name,gstin,address,state},
+//           refNo, docNo, issuedAt }
 export function buildCommissionInvoice(opts = {}) {
   const base = round(opts.base || 0);
   const pct = Number(opts.pct) || 0;
   const ec = splitOrderEconomics(base, pct);
-  const interState = opts.interState ?? false;
-  const { cgst, sgst, igst } = splitGst(ec.commission, interState, COMMISSION_GST_RATE);
-  const total = ec.commission + cgst + sgst + igst;
   const v = opts.vendor || {};
 
   return {
     kind: "commission",
-    invoiceNo: opts.invoiceNo || `CK/${fyOf(opts.issuedAt)}/COM-${String(opts.refNo || "").replace(/[^A-Za-z0-9]/g, "").slice(-6).toUpperCase()}`,
-    invoiceDate: opts.issuedAt || null,
+    docTitle: "Commission Invoice",
+    docNo: opts.docNo
+      || `CK/${fyOf(opts.issuedAt)}/COM-${String(opts.refNo || "").replace(/[^A-Za-z0-9]/g, "").slice(-6).toUpperCase()}`,
+    docDate: opts.issuedAt || null,
     refNo: opts.refNo || "",
-    placeOfSupply: [v.state || TAX_CONFIG.homeState].filter(Boolean).join(""),
-    interState,
-    sac: TAX_CONFIG.commissionSac,
-    gstRate: COMMISSION_GST_RATE,
 
-    // CaterKart is the supplier of the commission service.
-    supplier: {
-      name: SELLER.legalName || SELLER.brand,
-      gstin: SELLER.gstin,
-      address: SELLER.address,
-      state: SELLER.state,
-    },
-    facilitator: SELLER,
+    // CaterKart supplies the facilitation service and raises this invoice.
+    supplier: { label: "From", name: ISSUER.legalName, address: ISSUER.address, state: ISSUER.state },
+    issuer: ISSUER,
 
-    // The vendor is the recipient (and bears the commission).
+    // The kitchen owes the commission.
     recipient: {
-      name: v.name || "Vendor",
+      label: "Billed to (partner kitchen)",
+      name: v.name || "Partner kitchen",
       gstin: v.gstin || "",
       address: v.address || "",
-      state: v.state || TAX_CONFIG.homeState,
+      state: v.state || COMPANY.address.state,
     },
 
     meta: { eventType: "Platform commission", period: opts.refNo ? `Order ${opts.refNo}` : "" },
-    lines: [{ name: `Platform commission @ ${pct}% on food value (₹${ec.foodNet.toLocaleString("en-IN")})`, qty: null, amount: ec.commission }],
+    lines: [{
+      name: `Facilitation commission @ ${pct}% on quoted order value `
+        + `(₹${ec.quotedAmount.toLocaleString("en-IN")})`,
+      qty: null,
+      amount: ec.commission,
+    }],
 
-    taxable: ec.commission, cgst, sgst, igst, roundOff: 0,
-    total,
-    amountWords: amountInWords(total),
-    advancePaid: 0, balanceDue: total,
-    platformFee: 0, delivery: 0,
-    eco: { mode: "commission", note: "Reverse-charge not applicable. Recipient may claim this GST as input tax credit if eligible (note: restaurants under the 5% scheme generally cannot)." },
-  };
-}
-
-// --- Vendor payout / settlement statement (not a tax invoice) ----------------
-// Cash settlement for the vendor under the Section 9(5) e-commerce-operator model:
-//   - CaterKart remits the 5% food GST to govt itself (NOT passed to the vendor),
-//   - deducts commission (pct% of ex-GST food value) + 18% GST on commission,
-//   - pays the vendor the remainder.
-//   payout = food value − commission − commission GST
-// `opts`: { vendor:{name,...}, refNo, foodValue, commissionPct, advancePaid, issuedAt }
-export function buildPayoutStatement(opts = {}) {
-  const foodValue = round(opts.foodValue != null ? opts.foodValue : opts.grossCollected || 0); // ex-GST
-  const pct = Number(opts.commissionPct) || 0;
-  const ec = splitOrderEconomics(foodValue, pct);
-  const v = opts.vendor || {};
-
-  const lines = [
-    { name: "Food value (excl. GST)", amount: ec.foodNet, kind: "add" },
-    { name: `Less: CaterKart commission (${pct}% of food value)`, amount: -ec.commission, kind: "sub" },
-    { name: `Less: GST on commission (${COMMISSION_GST_RATE}%) — claim as ITC if eligible`, amount: -ec.commissionGst, kind: "sub" },
-  ];
-
-  return {
-    kind: "payout",
-    statementNo: opts.statementNo || `CK/${fyOf(opts.issuedAt)}/PAY-${String(opts.refNo || "").replace(/[^A-Za-z0-9]/g, "").slice(-6).toUpperCase()}`,
-    date: opts.issuedAt || null,
-    refNo: opts.refNo || "",
-    vendor: { name: v.name || "Vendor", gstin: v.gstin || "", address: v.address || "" },
-    facilitator: SELLER,
-    lines,
-    foodValue: ec.foodNet, foodGst: ec.foodGst, gross: ec.total,
-    commission: ec.commission, commissionGst: ec.commissionGst, payout: ec.payout,
-    payoutWords: amountInWords(ec.payout),
-    advancePaid: round(opts.advancePaid || 0),
-    note: `Settlement statement (not a tax invoice). CaterKart, as the e-commerce operator under Section 9(5), collects ₹${ec.total.toLocaleString("en-IN")} from the customer and remits the ${GST_RATE}% food GST (₹${ec.foodGst.toLocaleString("en-IN")}) to the government. The ${COMMISSION_GST_RATE}% commission GST is billed via a separate tax invoice.`,
+    subtotalLabel: "Commission",
+    subtotal: ec.commission,
+    deductions: ec.tds > 0
+      ? [{ name: `Less: TDS u/s 194H @ ${TDS_194H_PCT}% (deducted & remitted by you)`, amount: ec.tds }]
+      : [],
+    totalLabel: "Net amount payable",
+    total: ec.netReceivable,
+    amountWords: amountInWords(ec.netReceivable),
+    note: `No GST has been charged on this invoice: ${COMPANY.legalName} is not registered under GST, `
+      + `so this is an invoice and not a tax invoice, and no input tax credit arises on it. `
+      + `Please deduct TDS under s.194H where applicable and remit the net amount. `
+      + `Commission is charged on the order value quoted through ${COMPANY.brand}, before any `
+      + `discount you negotiated with the customer; ${COMPANY.brand} collects nothing from the `
+      + `customer directly.`,
   };
 }

@@ -52,8 +52,9 @@ export default function GroupOrderManage() {
   const food = allLines.reduce((s, l) => s + l.price * l.qty, 0);
   const restaurantCount = new Set(allLines.map((l) => l.restaurantId)).size;
   const fees = restaurantCount * 35 + (allLines.length ? 6 : 0);
-  const tax = Math.round(food * 0.05);
-  const grand = food + fees + tax;
+  // No tax line: the restaurant is the supplier and charges its own GST on its
+  // own bill. CaterKart neither charges nor estimates tax here.
+  const grand = food + fees;
 
   const alreadySpent = spentForTeam(go.costCenterId);
   const projected = alreadySpent + grand;
@@ -235,11 +236,13 @@ export default function GroupOrderManage() {
               <div className="space-y-1.5 text-sm">
                 <Row label={`Food · ${restaurantCount} restaurant${restaurantCount === 1 ? '' : 's'}`} value={inr(food)} />
                 <Row label="Delivery + fees" value={inr(fees)} muted />
-                <Row label="GST (5%)" value={inr(tax)} muted />
                 <div className="flex items-center justify-between pt-1.5 border-t border-line-subtle">
-                  <span className="font-black text-ink-primary">Total</span>
+                  <span className="font-black text-ink-primary">Estimated total</span>
                   <span className="font-black text-lg text-ink-primary">{inr(grand)}</span>
                 </div>
+                <p className="text-[11px] text-ink-tertiary leading-snug pt-1">
+                  Restaurant taxes are added on the restaurant's own bill at checkout.
+                </p>
               </div>
             </div>
 

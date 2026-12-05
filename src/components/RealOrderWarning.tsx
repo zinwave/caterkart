@@ -52,34 +52,23 @@ export default function RealOrderWarning({
       aria-labelledby="real-order-title"
     >
       <div className="bg-white rounded-3xl max-w-lg w-full shadow-floating animate-pop overflow-hidden flex flex-col max-h-[90vh]">
-        {/* Banner — blue for test, red for a real paid order */}
-        <div
-          className={`px-6 py-5 border-b shrink-0 ${
-            testMode ? 'bg-blue-50 border-blue-100' : 'bg-red-50 border-red-100'
-          }`}
-        >
-          <div className="flex items-start gap-3.5">
-            <span
-              className={`w-11 h-11 rounded-2xl text-white grid place-items-center shrink-0 shadow-pop ${
-                testMode ? 'bg-blue-500' : 'bg-swiggy-red'
-              }`}
-            >
-              <IconBolt size={22} />
+        {/*
+          The frame drops the coloured banner this used to have: a dark
+          "TEST MODE" chip when rehearsing, and nothing when it is real.
+          The real variant keeps its sentence, though — the frame shows no
+          warning at all before money moves, and losing the only line that
+          says "you will be charged" is a safety regression, not a tidy-up.
+        */}
+        <div className="shrink-0 border-b border-line-subtle px-6 py-5">
+          {testMode && (
+            <span className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-ink-primary px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-white">
+              <IconBolt size={12} /> Test mode
             </span>
-            <div className="min-w-0">
-              <div
-                className={`text-[10px] uppercase tracking-[0.14em] font-black ${
-                  testMode ? 'text-blue-600' : 'text-swiggy-red'
-                }`}
-              >
-                {testMode ? 'Test mode' : 'Real, paid order'}
-              </div>
-              <h2 id="real-order-title" className="font-black text-xl mt-0.5 tracking-tight text-ink-primary">
-                Place {n} {testMode ? 'test' : 'real'} order{plural}?
-              </h2>
-            </div>
-          </div>
-          <p className="text-[13px] text-ink-secondary mt-2.5 leading-relaxed">
+          )}
+          <h2 id="real-order-title" className="text-xl font-black tracking-tight text-ink-primary">
+            Place {n} {testMode ? 'test ' : ''}order{plural}?
+          </h2>
+          <p className="mt-2 text-[13px] leading-relaxed text-ink-secondary">
             {testMode ? (
               <>
                 Runs the full flow but <strong>does not place a real Swiggy order</strong> — nothing
@@ -134,36 +123,39 @@ export default function RealOrderWarning({
           </div>
 
           {/* Total + details */}
-          <div className="mt-4 rounded-2xl bg-surface-secondary p-3.5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-ink-secondary">
+          {/*
+            "(not charged)" is true only in test mode. The real frame carries
+            the same words, which would tell someone their cash-on-delivery
+            order costs nothing — so the label still switches.
+          */}
+          <div className="mt-4 rounded-2xl bg-ck-gcRail p-4 text-white">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-bold text-ck-gcInkLo">
                 {testMode ? 'Total (not charged)' : 'Total to pay'}
               </span>
-              <span className="text-2xl font-black tabular-nums text-ink-primary">₹{total}</span>
+              <span className="text-[30px] font-black leading-9 tabular-nums text-white">₹{total}</span>
             </div>
-            <div className="mt-3 pt-3 border-t border-line-subtle space-y-2 text-[13px]">
+            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-ck-gcRailLn pt-3 text-[13px]">
               {addressLabel && (
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-ink-secondary inline-flex items-center gap-1.5">
-                    <IconMapPin size={14} className="text-ink-tertiary" /> Delivering to
+                <div className="min-w-0">
+                  <span className="flex items-center gap-1.5 text-[12px] text-ck-gcInkLo">
+                    <IconMapPin size={13} /> Delivering to
                   </span>
-                  <span className="font-semibold text-ink-primary truncate max-w-[55%] text-right">
-                    {addressLabel}
-                  </span>
+                  <span className="mt-0.5 block truncate font-semibold text-white">{addressLabel}</span>
                 </div>
               )}
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-ink-secondary inline-flex items-center gap-1.5">
-                  <IconWallet size={14} className="text-ink-tertiary" /> Payment
+              <div className="min-w-0">
+                <span className="flex items-center gap-1.5 text-[12px] text-ck-gcInkLo">
+                  <IconWallet size={13} /> Payment
                 </span>
-                <span className="font-semibold text-ink-primary">{paymentNote}</span>
+                <span className="mt-0.5 block truncate font-semibold text-white">{paymentNote}</span>
               </div>
             </div>
           </div>
 
           {note && (
-            <div className="mt-3 rounded-xl bg-amber-50 border border-amber-100 px-3 py-2.5 text-[12px] text-amber-800 leading-snug flex items-start gap-2">
-              <IconTruck size={15} className="shrink-0 mt-0.5" />
+            <div className="mt-3 flex items-start gap-2 rounded-xl border border-line-subtle border-l-[3px] border-l-swiggy-orange bg-orange-50/50 px-3 py-2.5 text-[12px] leading-snug text-ink-secondary">
+              <IconTruck size={15} className="mt-0.5 shrink-0 text-swiggy-orange" />
               <span>{note}</span>
             </div>
           )}
@@ -188,7 +180,7 @@ export default function RealOrderWarning({
             ) : (
               <>
                 <IconCheck size={16} />
-                {confirmLabel ?? 'Yes, order for real'}
+                {confirmLabel ?? 'Yes, place orders'}
               </>
             )}
           </button>

@@ -37,6 +37,19 @@ describe('OrdersService — customer identity', () => {
     return { service, model, created };
   }
 
+  /**
+   * The smallest payload create() will accept: it insists an order contains
+   * something and carries a real head count. Tests about identity shouldn't
+   * have to restate that, so they spread this and override what they care
+   * about.
+   */
+  const validOrder = (extra: Record<string, unknown> = {}) => ({
+    date: '2026-12-01',
+    people: 10,
+    menu_sections: [{ title: 'Mains', items: [{ name: 'Veg Pulao', qty: 10 }] }],
+    ...extra,
+  });
+
   const orderDoc = (phone: string) => ({
     _id: ID,
     order: { customerData: { phone, name: 'Asha' } },
@@ -47,7 +60,7 @@ describe('OrdersService — customer identity', () => {
       const { service, created } = build();
 
       await service.create(
-        { date: '2026-12-01', customerData: { name: 'Asha', phone: '9999999999' } },
+        validOrder({ customerData: { name: 'Asha', phone: '9999999999' } }),
         CUSTOMER.phone,
       );
 
@@ -57,7 +70,7 @@ describe('OrdersService — customer identity', () => {
     it('refuses an order with no verified number behind it', async () => {
       const { service } = build();
 
-      await expect(service.create({ date: '2026-12-01' }, '')).rejects.toBeInstanceOf(
+      await expect(service.create(validOrder(), '')).rejects.toBeInstanceOf(
         BadRequestException,
       );
     });
@@ -72,7 +85,7 @@ describe('OrdersService — customer identity', () => {
         lean: () => ({ exec: async () => ({ _id: ID }) }),
       });
 
-      await service.create({ date: '2026-12-01', idempotencyKey: 'checkout-1' }, CUSTOMER.phone);
+      await service.create(validOrder({ idempotencyKey: 'checkout-1' }), CUSTOMER.phone);
 
       expect(model.findOneAndUpdate.mock.calls[0][0]).toEqual({
         idempotencyKey: '9876543210:checkout-1',

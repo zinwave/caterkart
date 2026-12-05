@@ -2,6 +2,7 @@ import {
   Injectable,
   Logger,
   BadRequestException,
+  ForbiddenException,
   NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
@@ -10,7 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectConnection } from '@nestjs/mongoose';
 import { Connection } from 'mongoose';
 import * as crypto from 'crypto';
-import { PricingService } from '../pricing/pricing.service';
+import { PricingService, COLLECT_CUSTOMER_PAYMENTS } from '../pricing/pricing.service';
 import { toObjectId } from '../common/utils';
 import type { AuthUser } from '../auth/decorators';
 // razorpay is a CommonJS module (module.exports = Razorpay); esModuleInterop is
@@ -67,6 +68,24 @@ export class PaymentsService {
     return this.connection.collection(COLLECTION);
   }
 
+  /**
+   * Refuse to open any new payment while CaterKart is a pure facilitator.
+   *
+   * The partner kitchen bills and collects from the customer directly; see
+   * COLLECT_CUSTOMER_PAYMENTS in pricing.service.ts for why that is a GST
+   * question rather than a product preference. Only the CREATION paths are
+   * blocked — verify/webhook/sync stay open so a payment taken before the
+   * switch can still be reconciled rather than stranded.
+   */
+  private assertCollectionAllowed(): void {
+    if (!COLLECT_CUSTOMER_PAYMENTS) {
+      this.logger.warn('Blocked a payment-collection attempt: customer payments are disabled.');
+      throw new ForbiddenException(
+        'CaterKart does not collect payment for orders. The partner kitchen invoices and collects directly.',
+      );
+    }
+  }
+
   // ─── Step 1: create a Razorpay order for a CaterKart order ──────────────────
 
   /**
@@ -105,7 +124,12 @@ export class PaymentsService {
     description: string;
     prefill: { name?: string; email?: string; contact?: string };
   }> {
+    // Ownership first, deliberately. `orderFor` masks someone else's order as a
+    // 404 so the response cannot be used to probe which ids exist; refusing on
+    // the collection switch before that check would turn every id into a 403 and
+    // undo the masking. Collection is still blocked — just one step later.
     const doc = await this.orderFor(orderId, user);
+    this.assertCollectionAllowed();
 
     const amountRupees = this.amountFor(doc, kind);
     if (amountRupees <= 0) throw new BadRequestException('Nothing left to pay for this order');
@@ -146,6 +170,7 @@ export class PaymentsService {
    * Settlement happens via the same webhook (`payment_link.paid`).
    */
   async createPaymentLink(orderId: string, kind = 'balance'): Promise<{ url: string; id: string; amount: number }> {
+    this.assertCollectionAllowed();
     const doc = await this.orders.findOne({ _id: toObjectId(orderId) } as any);
     if (!doc) throw new NotFoundException('Order not found');
 
@@ -192,6 +217,7 @@ export class PaymentsService {
     description?: string;
     notes?: Record<string, any>;
   }): Promise<{ url: string; id: string; amount: number }> {
+    this.assertCollectionAllowed();
     const amountRupees = Math.round(Number(input.amount) || 0);
     if (amountRupees <= 0) throw new BadRequestException('Amount must be greater than zero');
 
@@ -433,7 +459,12 @@ export class PaymentsService {
     // 2) Recompute live from the order's components (covers orders saved before
     //    the snapshot existed but with a valid component breakdown).
     const live = this.pricing.computeOrderPricing(doc?.order || {});
-    if (live.total > 0) return { total: live.total, advance: live.advance };
+    if (live.total > 0) {
+      // The advance split is a collection term, so it is no longer part of the
+      // pricing result; derive it from the order's own percent.
+      const pct = Math.min(100, Math.max(0, Number(doc?.order?.advancePercent ?? 50) || 0));
+      return { total: live.total, advance: Math.round((live.total * pct) / 100) };
+    }
     // 3) Legacy fallback: orders created before server pricing existed at all.
     const num = doc?.order?.price?._numeric || {};
     const total = Math.round(Number(num.finalPrice) || 0);
@@ -441,7 +472,7 @@ export class PaymentsService {
     return { total, advance: Math.round((total * advancePct) / 100) };
   }
 
-  /** Order grand total (GST-inclusive) in rupees. */
+  /** Order grand total in rupees (no tax component — see PricingService). */
   private orderTotal(doc: any): number {
     return this.serverPricing(doc).total;
   }

@@ -1,9 +1,29 @@
 import axios from 'axios';
 import { payments_api_base } from './config';
+import { COLLECT_CUSTOMER_PAYMENTS } from './pricing';
+
+/**
+ * Last line of defence in the browser.
+ *
+ * While CaterKart is a pure facilitator it must not collect the customer's
+ * money — see COLLECT_CUSTOMER_PAYMENTS in services/pricing.js for why that is
+ * a GST-registration question and not a product preference. The UI hides every
+ * entry point, and the API refuses these routes outright; this guard catches
+ * anything that still slips through (a stale bundle, a dev console, a code path
+ * nobody remembered) before it reaches the network.
+ */
+const assertCollectionAllowed = () => {
+    if (!COLLECT_CUSTOMER_PAYMENTS) {
+        throw new Error(
+            'Customer payment collection is disabled: the partner kitchen bills and collects directly.',
+        );
+    }
+};
 
 // Create a Razorpay order for a CaterKart order. kind = 'advance' | 'balance' | 'full'.
 // Returns { orderId, amount, currency, keyId, name, description, prefill }.
 export const createOrderPayment = async (orderId, kind = 'advance') => {
+    assertCollectionAllowed();
     const res = await axios.post(`${payments_api_base}/order/${encodeURIComponent(orderId)}`, { kind });
     return res.data;
 };
@@ -17,6 +37,7 @@ export const verifyPayment = async (payload) => {
 // Create a hosted Razorpay payment link for an order (Razorpay notifies the
 // customer over SMS/email). Returns { url, id, amount }.
 export const createPaymentLink = async (orderId, kind = 'balance') => {
+    assertCollectionAllowed();
     const res = await axios.post(`${payments_api_base}/order/${encodeURIComponent(orderId)}/link`, { kind });
     return res.data;
 };
@@ -24,6 +45,7 @@ export const createPaymentLink = async (orderId, kind = 'balance') => {
 // Create a hosted Razorpay payment link for an explicit amount + customer.
 // Used by subscription weekly billing (not tied to an order). Returns { url, id, amount }.
 export const createDirectPaymentLink = async (payload) => {
+    assertCollectionAllowed();
     const res = await axios.post(`${payments_api_base}/link`, payload);
     return res.data;
 };

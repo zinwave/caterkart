@@ -164,10 +164,19 @@
     }
   }
 
+  /* Footnote under a column — why a figure is what it is (who absorbs a
+     discount, who charges the tax). Quiet, and never a number. */
+  &__note {
+    margin: 7px 0 0;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--ck-ink-soft, #6b6b76);
+  }
+
   @media (max-width: 560px) { grid-template-columns: 1fr; }
 }
 
-/* vendor payout options */
+/* commission collection */
 .sdPayout {
   display: flex;
   align-items: center;

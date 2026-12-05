@@ -133,7 +133,14 @@ export type ConsolidatedInvoice = {
   restaurantCount: number;
   breakdown: InvoicePersonLine[];
   subtotal: number;
-  tax: number;
+  /**
+   * Taxes charged by the restaurant on the underlying orders, passed through for
+   * the record. CaterKart does not compute or charge tax — it is not the supplier
+   * of the food and is not GST-registered — so this consolidated document is a
+   * spend statement, never a CaterKart tax invoice. 0 when the underlying bills
+   * did not report a tax figure.
+   */
+  restaurantTaxes: number;
   total: number;
   gstInvoiceUrl: string | null;
   billingLinked: boolean;

@@ -2,48 +2,60 @@ import { Injectable } from '@nestjs/common';
 
 /**
  * Server-authoritative pricing. Mirrors the frontend single source of truth
- * (mealmate/src/services/pricing.js) so the amount a customer is charged is
+ * (src/caterkart/services/pricing.js) so the amount quoted on an order is
  * recomputed on the server from the order's own line-item components — never
  * trusted from a client-supplied grand total.
  *
- * Tax model: GST 5% on the (food + service) taxable base; platform & delivery
- * fees are ₹0. The admin's negotiated discount is applied to the GST-inclusive
- * total (matching how the order is persisted). The advance percent is clamped
- * to a sane range.
+ * Tax model: NONE. CaterKart is a pure facilitator — the partner kitchen is the
+ * supplier of the food, confirms the final price, raises its own invoice
+ * (charging whatever GST it is required to) and collects from the customer
+ * directly. Zinwave Innovations Pvt Ltd is not GST-registered, and s.32(1) CGST
+ * Act bars an unregistered person from collecting any amount by way of tax, so
+ * no tax is added to or named on any amount computed here. The total this
+ * returns is an estimate CaterKart quotes, not a tax-inclusive amount payable.
+ *
+ * Platform & delivery fees are ₹0. The admin's negotiated discount comes off
+ * the total.
  */
-export const GST_RATE = 5;
 export const PLATFORM_FEE = 0;
 export const DELIVERY_FEE = 0;
-export const ADVANCE_PCT = 50;
+
+/**
+ * Payment-collection kill-switch — mirrors COLLECT_CUSTOMER_PAYMENTS in
+ * src/caterkart/services/pricing.js.
+ *
+ * FALSE while CaterKart is a pure facilitator. Collecting the customer's money
+ * is what would make CaterKart an e-commerce operator collecting consideration
+ * on a supplier's behalf, which triggers TCS under s.52 CGST and, through
+ * s.24(x), mandatory GST registration with no turnover threshold. The browser
+ * hides and guards every entry point; this is the authoritative refusal, so a
+ * stale bundle or a hand-rolled request cannot open a payment either.
+ *
+ * Flip to true only once the GSTIN is live and the invoicing model is signed off
+ * — and flip the frontend constant in the same change.
+ */
+export const COLLECT_CUSTOMER_PAYMENTS = false;
 
 export interface OrderPricing {
   foodNet: number;
   serviceNet: number;
-  taxableBase: number;
-  gst: number;
+  subtotal: number;
   platformFee: number;
   deliveryFee: number;
   adminDiscount: number;
-  total: number; // GST-inclusive amount the customer owes
-  advancePct: number;
-  advance: number;
+  total: number; // the estimate quoted to the customer
   computedAt: string;
 }
 
 const r = (n: any): number => Math.round(Number(n) || 0);
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 @Injectable()
 export class PricingService {
-  gstOn(taxable: number): number {
-    return Math.round(((Number(taxable) || 0) * GST_RATE) / 100);
-  }
-
   /**
-   * Recompute the authoritative pricing for an order from its `price._numeric`
-   * component breakdown + adminDiscount + advancePercent. The grand total is
-   * derived here (not read from the client's `finalPrice`), so tampering with
-   * the aggregate total or the GST line has no effect.
+   * Recompute the authoritative quote for an order from its `price._numeric`
+   * component breakdown + adminDiscount. The total is derived here (not read
+   * from the client's `finalPrice`), so tampering with the aggregate total has
+   * no effect.
    *
    * `trustFinal` is set ONLY on staff-authenticated updates: a logged-in admin
    * may edit line items (which can leave the component fields stale while the
@@ -61,10 +73,8 @@ export class PricingService {
 
     const foodNet = Math.max(0, foodTotal - foodDiscount);
     const serviceNet = Math.max(0, serviceCharge - serviceDiscount);
-    const taxableBase = foodNet + serviceNet;
-
-    const gst = Math.round((taxableBase * GST_RATE) / 100);
-    const liveTotal = taxableBase + PLATFORM_FEE + DELIVERY_FEE + gst;
+    const subtotal = foodNet + serviceNet;
+    const liveTotal = subtotal + PLATFORM_FEE + DELIVERY_FEE;
 
     const adminDiscount = Math.max(0, r(order?.adminDiscount));
     let total = Math.max(0, liveTotal - adminDiscount);
@@ -76,24 +86,14 @@ export class PricingService {
       if (finalPrice > 0) total = finalPrice;
     }
 
-    const advancePct = clamp(
-      Number(order?.advancePercent ?? ADVANCE_PCT) || 0,
-      0,
-      100,
-    );
-    const advance = Math.round((total * advancePct) / 100);
-
     return {
       foodNet,
       serviceNet,
-      taxableBase,
-      gst,
+      subtotal,
       platformFee: PLATFORM_FEE,
       deliveryFee: DELIVERY_FEE,
       adminDiscount,
       total,
-      advancePct,
-      advance,
       computedAt: new Date().toISOString(),
     };
   }

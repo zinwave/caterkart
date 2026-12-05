@@ -1,5 +1,6 @@
 // src/pages/checkout/components/MenuItemsSection/index.jsx
 import React from "react";
+import { dietOf, isVegItem } from "../../../../utils/orderItems";
 import veg_icon from "../../../../assets/veg_icon.webp";
 import nonveg_icon from "../../../../assets/nonveg_icon.webp";
 import "./styles.scss";
@@ -33,8 +34,11 @@ const MenuItemsSection = ({
           const itemTotal = unitPrice > 0 ? unitPrice * qty : Number(item.price ?? 0);
           const discount = Math.round(itemTotal * discountRate);
           const discountedTotal = Math.max(0, itemTotal - discount);
-          const isVeg = item.veg !== false;
-          const isAddOn = item.isAddOn === true;
+          // An add-on belonging to a diet track is still food from that box —
+          // a water bottle on the non-veg track carries the red mark. Only
+          // order-level extras (packaging, cutlery) get the neutral plus.
+          const isVeg = isVegItem(item);
+          const isAddOn = dietOf(item) === null;
 
           return (
             <div className={`ckMenuRow${isAddOn ? " ckMenuRow--addon" : ""}`} key={item.id || `${item.name}-${idx}`}>

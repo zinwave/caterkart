@@ -47,10 +47,10 @@ export default function WorkHome() {
         <div className="wcard p-4 mb-6 border-amber-200 bg-amber-50/60 flex items-start gap-3">
           <div className="w-9 h-9 rounded-xl bg-amber-100 grid place-items-center text-warning shrink-0"><IconShield size={18} /></div>
           <div className="flex-1">
-            <div className="font-bold text-sm text-ink-primary">Finance-grade statements are live · GST tax invoices pending</div>
+            <div className="font-bold text-sm text-ink-primary">Spend statements are live · restaurant GST invoices not yet attached</div>
             <p className="text-xs text-ink-secondary mt-0.5 leading-relaxed">
               You get one consolidated, cost-center-tagged statement per order today. Link Swiggy Corporate billing under
-              GSTIN <span className="font-mono">{company.gstin}</span> to also auto-issue the true GST tax invoice.
+              GSTIN <span className="font-mono">{company.gstin}</span> to also attach the restaurant's own GST invoice to each order.
             </p>
           </div>
           <Link to="/work/settings" className="wbtn-soft shrink-0 text-xs">Link billing</Link>

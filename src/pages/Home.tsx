@@ -398,7 +398,7 @@ export default function Home() {
             n="01"
             art={<BenefitArtFees />}
             title="No fees, either way."
-            body="₹0 platform fee and ₹0 delivery fee on both. 5% GST shown on the bill and a proper tax invoice every time."
+            body="₹0 platform fee and ₹0 delivery fee on both. One clear total up front, and your kitchen's own invoice when it confirms."
             note="More for your table."
           />
           <BenefitCard

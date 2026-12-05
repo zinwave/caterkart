@@ -21,6 +21,8 @@ const ROW_FIELDS = [FIELD.area, FIELD.pincode];
 
 const EMPTY_CUSTOMER = { name: '', phone: '', address: '', area: '', pincode: '' };
 
+const sixDigits = (v) => String(v ?? '').replace(/\D/g, '').slice(0, 6);
+
 const isValidPhone = (p) => /^\d{10}$/.test(p);
 const isValidPincode = (p) => /^\d{6}$/.test(p);
 
@@ -76,10 +78,25 @@ const Field = React.memo(function Field({ field, value, error, onChange }) {
   );
 });
 
-export default function ContactUs({ orderData, occasion = null }) {
+/**
+ * The delivery-details form that closes the CaterBox flow.
+ *
+ * `configuredPincode` is the pincode the order was actually BUILT on, carried
+ * down from the first step. It is not a convenience default: that pincode was
+ * checked for serviceability, resolved to a delivery area, and that area decided
+ * which kitchens and which combos were offered two steps ago. So it is
+ * pre-filled here — nobody should retype what they already told us — and it
+ * stays editable, but editing it invalidates the menu sitting in the cart.
+ *
+ * Before this, the field started blank and was free to disagree with the
+ * configured pincode. An order could be filed for delivery to one pincode while
+ * routed to a kitchen chosen for another, with nothing anywhere flagging it.
+ */
+export default function ContactUs({ orderData, occasion = null, configuredPincode = '' }) {
   const navigate = useNavigate();
 
-  const [customerData, setCustomerData] = useState(EMPTY_CUSTOMER);
+  const configured = sixDigits(configuredPincode);
+  const [customerData, setCustomerData] = useState({ ...EMPTY_CUSTOMER, pincode: configured });
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -94,12 +111,66 @@ export default function ContactUs({ orderData, occasion = null }) {
     return () => { isMountedRef.current = false; };
   }, []);
 
+  /*
+   * Adopt the configured pincode when it arrives.
+   *
+   * On a normal walk through the flow it is present on first render and this
+   * does nothing. It matters when the route state resolves a tick later: the
+   * field would otherwise sit blank, and the untouched blank would read as a
+   * deliberate change away from the configured value.
+   */
+  useEffect(() => {
+    if (!configured) return;
+    setCustomerData((prev) => (prev.pincode === '' ? { ...prev, pincode: configured } : prev));
+  }, [configured]);
+
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
-    const next = NO_UPPERCASE_FIELDS.has(name) ? value : value.toUpperCase();
+    /*
+     * The pincode is normalised to digits as it is typed, not just validated
+     * afterwards. A pasted "560 034" is unambiguously a pincode, but it fails
+     * the 6-digit test and — now that the field is pre-filled and compared
+     * against the configured pincode — would also read as a change away from a
+     * value it actually matches. Stripping on input removes both traps.
+     */
+    const next = name === 'pincode'
+      ? sixDigits(value)
+      : (NO_UPPERCASE_FIELDS.has(name) ? value : value.toUpperCase());
     setCustomerData((prev) => ({ ...prev, [name]: next }));
     setErrors((prev) => (prev[name] ? { ...prev, [name]: '' } : prev));
   }, []);
+
+  /*
+   * Has the delivery pincode moved away from the one the order was built on?
+   *
+   * Only meaningful when we know what it was built on — a deep link straight to
+   * checkout has no configured pincode, and there is then nothing to contradict.
+   */
+  const typedPincode = sixDigits(customerData.pincode);
+  const pincodeChanged = !!configured && typedPincode !== configured;
+  // The restart can only be offered once the new value is actually a pincode;
+  // mid-edit (`5600`) the warning shows but the button stays disabled.
+  const canRestart = pincodeChanged && isValidPincode(typedPincode);
+
+  /**
+   * Start again from step one, carrying the new pincode over.
+   *
+   * A different pincode can resolve to a different delivery area, and the area
+   * is what decided which kitchens, box sizes and meal slots were on offer — so
+   * the menu in the cart may be unserviceable at the new address. Rather than
+   * guess which parts survive, the flow restarts; the first step re-runs its own
+   * serviceability check on the seeded pincode, so there is no second
+   * implementation of that rule here. `/caterbox` clears storage on mount, which
+   * is what makes this a genuinely clean restart.
+   */
+  const restartWithNewPincode = useCallback(() => {
+    navigate('/caterbox', { state: { pincode: typedPincode } });
+  }, [navigate, typedPincode]);
+
+  const keepConfiguredPincode = useCallback(() => {
+    setCustomerData((prev) => ({ ...prev, pincode: configured }));
+    setErrors((prev) => (prev.pincode ? { ...prev, pincode: '' } : prev));
+  }, [configured]);
 
   // The write itself, shared by the verified and the bypassed path.
   const placeOrder = useCallback(async () => {
@@ -130,6 +201,20 @@ export default function ContactUs({ orderData, occasion = null }) {
     if (!isValidPincode(customerData.pincode)) nextErrors.pincode = 'Enter a valid 6-digit pincode.';
     if (Object.keys(nextErrors).length) {
       setErrors(nextErrors);
+      return;
+    }
+
+    /*
+     * Never file an order whose delivery pincode disagrees with the one it was
+     * built for: the kitchen was chosen for the configured area, so this would
+     * be an order routed to one place and delivered to another. The customer
+     * either restarts on the new pincode or goes back to the configured one.
+     */
+    if (pincodeChanged) {
+      setSubmitError(
+        `This order was put together for ${configured}. To deliver to ${typedPincode || 'another pincode'}, `
+        + 'start again so we can show you the kitchens and menus that serve it.',
+      );
       return;
     }
 
@@ -172,7 +257,7 @@ export default function ContactUs({ orderData, occasion = null }) {
     } finally {
       if (isMountedRef.current) setSubmitting(false);
     }
-  }, [submitting, customerData.phone, customerData.pincode, orderData?.date, orderData?.menu_sections, orderData?.services, placeOrder]);
+  }, [submitting, customerData.phone, customerData.pincode, orderData?.date, orderData?.menu_sections, orderData?.services, placeOrder, pincodeChanged, configured, typedPincode]);
 
   // Step 2 — verify the OTP, then place the order.
   const handleVerifyAndOrder = useCallback(async (otp) => {
@@ -213,14 +298,55 @@ export default function ContactUs({ orderData, occasion = null }) {
         {FULL_FIELDS.map(renderField)}
         <div className="flex items-start justify-center gap-4">{ROW_FIELDS.map(renderField)}</div>
 
+        {/*
+          Changing the pincode here is allowed, but it cannot be absorbed
+          quietly: the menu in the cart was assembled from the kitchens serving
+          the configured area. Say that plainly, then offer the only two honest
+          ways out — restart on the new pincode, or go back to the old one.
+        */}
+        {pincodeChanged && (
+          <div
+            className="flex flex-col gap-3 rounded-[18px] border border-amber-300 bg-amber-50 px-4 py-3.5"
+            role="alert"
+          >
+            <p className="text-[13px] font-semibold leading-[19px] text-amber-900">
+              You&apos;ve changed the delivery pincode{configured ? ` from ${configured}` : ''}.
+            </p>
+            <p className="text-[13px] leading-[19px] text-amber-800">
+              This order&apos;s menu comes from the kitchens that deliver to{' '}
+              <strong className="font-bold">{configured}</strong>, so it may not be available at a
+              different pincode. We&apos;ll need to start again to show you what&apos;s on offer
+              there — your date and details are quick to re-enter.
+            </p>
+            <div className="flex flex-wrap gap-2.5 pt-0.5">
+              <button
+                type="button"
+                onClick={restartWithNewPincode}
+                disabled={!canRestart}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-ck-planOrange px-5 text-[14px] font-bold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-ck-planOrange/40 disabled:text-white/70"
+              >
+                {canRestart ? `Start again with ${typedPincode}` : 'Enter all 6 digits to continue'}
+                {canRestart && <IconArrowRight size={13} />}
+              </button>
+              <button
+                type="button"
+                onClick={keepConfiguredPincode}
+                className="inline-flex h-11 items-center justify-center rounded-full border border-amber-400 bg-white px-5 text-[14px] font-bold text-amber-900 transition hover:bg-amber-100"
+              >
+                Keep {configured}
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="pt-2">
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || pincodeChanged}
             className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-xl font-bold tracking-[-0.3px] text-white shadow-[0_8px_24px_-4px_rgba(249,127,26,0.35),0_2px_6px_-1px_rgba(249,127,26,0.2)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-ck-planOrange/40 disabled:text-white/70 disabled:shadow-none"
           >
             {submitting ? 'Please wait…' : 'Confirm order'}
-            {!submitting && <IconArrowRight size={13} />}
+            {!submitting && !pincodeChanged && <IconArrowRight size={13} />}
           </button>
 
           {/*

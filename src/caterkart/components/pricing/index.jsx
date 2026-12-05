@@ -2,7 +2,7 @@
 import React from "react";
 import { FaGift } from "react-icons/fa";
 import { toINR } from "../../utils/util";
-import { gstOn, GST_RATE, PLATFORM_FEE, DELIVERY_FEE } from "../../services/pricing";
+import { PLATFORM_FEE, DELIVERY_FEE } from "../../services/pricing";
 import "./styles.scss";
 
 const safeNumber = (v) => {
@@ -41,9 +41,10 @@ const Pricing = ({
 
   const subtotal = foodTotal + serviceTotal;
   const totalSavings = foodDiscount + serviceDiscount;
-  const taxable = Math.max(0, foodTotal - foodDiscount) + serviceFinal;
-  const gst = gstOn(taxable);
-  const payable = taxable + gst + PLATFORM_FEE + DELIVERY_FEE;
+  // One number, no tax line. The partner kitchen is the supplier and bills the
+  // customer itself, so any GST on this food is the kitchen's to charge and
+  // show — see the model note in services/pricing.js.
+  const payable = Math.max(0, foodTotal - foodDiscount) + serviceFinal + PLATFORM_FEE + DELIVERY_FEE;
 
   const display = {
     totalFoodPrice: looksFormatted(formatted.totalFoodPrice) ? formatted.totalFoodPrice : toINR(foodTotal),
@@ -102,16 +103,11 @@ const Pricing = ({
             <span className="ckRow__value">− {toINR(totalSavings)}</span>
           </div>
         )}
-
-        <div className="ckRow">
-          <span className="ckRow__label">GST ({GST_RATE}%)</span>
-          <span className="ckRow__value">{toINR(gst)}</span>
-        </div>
       </div>
 
       <div className="ckBill__total">
         <div className="ckBill__totalLeft">
-          <span className="ckBill__totalLabel">Total payable</span>
+          <span className="ckBill__totalLabel">Estimated total</span>
           {guests > 0 && <span className="ckBill__perGuest">≈ {toINR(perGuest, 0)} / guest</span>}
         </div>
         <span className="ckBill__totalValue">{display.finalPrice}</span>
@@ -120,6 +116,15 @@ const Pricing = ({
       {totalSavings > 0 && (
         <div className="ckBill__savedTag"><FaGift /> You saved {toINR(totalSavings)} on this order</div>
       )}
+
+      {/* The kitchen confirms the order and sets the final price, then bills and
+          collects directly — so this figure is indicative, not an amount due.
+          Saying so is the honest version of the facilitator model and keeps us
+          clear of quoting a binding price we do not control. */}
+      <p className="ckBill__estimateNote">
+        Estimate only. Your partner kitchen confirms the final price, raises its own
+        bill and collects payment directly from you.
+      </p>
     </section>
   );
 };

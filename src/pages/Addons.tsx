@@ -4,6 +4,7 @@ import AddonCard from '../components/AddonCard';
 import { FoodImage } from '../components/RestaurantCard';
 import { useCelebration } from '../state/CelebrationContext';
 import { useSwiggy } from '../state/SwiggyContext';
+import InstamartRail from '../components/InstamartRail';
 import { useProducts, useOccasionEssentials } from '../hooks/useSwiggyData';
 import type { Product } from '../lib/mcp/types';
 import {
@@ -48,16 +49,7 @@ export default function Addons() {
       <section className="reveal rounded-[24px] bg-gradient-to-b from-[#fff2ea] via-[rgba(255,248,245,0.8)] to-[rgba(255,248,245,0)] p-6 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] sm:p-10">
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-y-4">
-            <div className="inline-flex items-center gap-3 rounded-full bg-white/80 px-4 py-2 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] backdrop-blur-[4px]">
-              <span className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.55px] text-ck-signBody">
-                Step 3 of 3
-              </span>
-              <span className="flex items-center gap-1" aria-hidden="true">
-                {[0, 1, 2].map((i) => (
-                  <span key={i} className="h-2 w-5 rounded-full bg-ck-planOrange" />
-                ))}
-              </span>
-            </div>
+            <span />
             <span className="inline-flex items-center gap-2 rounded-full bg-ck-imTint px-3.5 py-1.5 text-[12px] font-bold tracking-[0.24px] text-ck-imInk">
               <IconBolt size={13} /> 15-min delivery · Instamart
             </span>
@@ -220,46 +212,21 @@ export default function Addons() {
 
         {/* ── Sticky rail: the running total, out of the way of the shelf ── */}
         <aside className="lg:sticky lg:top-24">
-          <div className="flex flex-col gap-6 rounded-[24px] bg-ck-gcInk p-6 shadow-[0px_20px_25px_-5px_rgba(0,0,0,0.1),0px_8px_10px_-6px_rgba(0,0,0,0.1)]">
-            <div className="flex flex-wrap items-center gap-1.5 text-[12px] leading-4 text-ck-ocOnDarkMu">
-              <span>Food ₹{foodTotal} ·</span>
-              <span className="font-semibold text-ck-imLine">
-                Instamart ₹{addonTotal}
-                {addonCount > 0 && ` · ${addonCount} add-on${addonCount === 1 ? '' : 's'}`}
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <div className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.55px] text-ck-ocOnDarkMu">
-                Grand total
-              </div>
-              <div className="text-[32px] font-extrabold leading-9 tabular-nums text-white">
-                ₹{foodTotal + addonTotal}
-              </div>
-            </div>
-
-            <div className="h-px w-full bg-[#50443f]" />
-
-            <div className="flex flex-col gap-3">
-              <Link
-                to="/confirm"
-                className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-[17px] font-bold text-white shadow-[0px_8px_24px_-4px_rgba(249,127,26,0.35)] transition hover:brightness-105"
-              >
-                Review &amp; place <IconArrowRight size={15} />
-              </Link>
-              <Link
-                to="/group"
-                className="inline-flex h-12 w-full items-center justify-center rounded-full text-[14px] font-semibold text-ck-ocOnDarkMu transition hover:bg-white/10 hover:text-white"
-              >
-                ← Menu
-              </Link>
-            </div>
-
-            <div className="flex items-center gap-2 px-1 pt-2 text-[12px] leading-[18px] text-ck-ocOnDarkMu">
-              <IconBolt size={13} className="shrink-0" />
-              Synced delivery automatically applied
-            </div>
-          </div>
+          {/*
+            Delivery and taxes are Swiggy's and are not quoted until the
+            review step prices the basket, so they pass as null and the rail
+            says "At checkout" rather than showing a zero that reads as free.
+          */}
+          <InstamartRail
+            lines={addonSelections}
+            onInc={(l) => setAddonQty(l.product.id, l.qty + 1)}
+            onDec={(l) => setAddonQty(l.product.id, l.qty - 1)}
+            onRemove={(l) => setAddonQty(l.product.id, 0)}
+            deliveryTotal={null}
+            taxesTotal={null}
+            reviewTo="/confirm"
+            backTo="/group"
+          />
         </aside>
       </div>
 

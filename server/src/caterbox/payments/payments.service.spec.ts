@@ -1,4 +1,4 @@
-import { NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { createHmac } from 'node:crypto';
 import { PaymentsService } from './payments.service';
 import type { ConfigService } from '@nestjs/config';
@@ -136,6 +136,58 @@ describe('PaymentsService', () => {
       await expect(
         service.createOrderPayment(ORDER_ID, 'advance', { phone: '9000000001', isAdmin: false }),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  /**
+   * The facilitator model's load-bearing control.
+   *
+   * CaterKart must not collect the customer's money: doing so makes it an
+   * e-commerce operator collecting consideration for a supplier, which triggers
+   * TCS under s.52 CGST and mandatory registration under s.24(x) with no
+   * turnover threshold. The browser hides every entry point, but the server is
+   * what actually has to refuse — so every creation path is asserted here, for
+   * a legitimate owner and for an admin, to catch a route added later that
+   * forgets the guard.
+   */
+  describe('customer payment collection is disabled', () => {
+    const owner = { phone: '9876543210', isAdmin: false };
+    const ownedOrder = {
+      _id: ORDER_ID,
+      order: { customerData: { phone: '9876543210' }, price: { _numeric: { finalPrice: 10_000 } } },
+    };
+
+    it('refuses to create a Razorpay order, even for the order\'s own customer', async () => {
+      const { service, collection } = build(ownedOrder);
+
+      await expect(
+        service.createOrderPayment(ORDER_ID, 'advance', owner),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(collection.updateOne).not.toHaveBeenCalled();
+    });
+
+    it('refuses to create a Razorpay order for an admin', async () => {
+      const { service, collection } = build(ownedOrder);
+
+      await expect(
+        service.createOrderPayment(ORDER_ID, 'full', { phone: '9000000002', isAdmin: true }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(collection.updateOne).not.toHaveBeenCalled();
+    });
+
+    it('refuses to create a hosted payment link for an order', async () => {
+      const { service, collection } = build(ownedOrder);
+
+      await expect(service.createPaymentLink(ORDER_ID, 'balance')).rejects.toBeInstanceOf(ForbiddenException);
+      expect(collection.updateOne).not.toHaveBeenCalled();
+    });
+
+    it('refuses to create a direct payment link for a subscription week', async () => {
+      const { service } = build(null);
+
+      await expect(
+        service.createDirectLink({ amount: 5_000, name: 'Customer', phone: '9876543210' }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
     });
   });
 });

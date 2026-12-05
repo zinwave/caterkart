@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { ItemMark, comboContentsLabel, dietOf, groupOrderItems } from "../../utils/orderItems";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import Seo from "../../../components/Seo";
 import CaterBoxHeader from "../../components/caterboxHeader";
@@ -105,36 +106,58 @@ const Tile = ({ icon, label, value }) => (
   </div>
 );
 
-/** A menu line. `addOn` swaps the veg mark for the orange plus and adds a pill. */
-const MenuRow = ({ name, quantity, price, addOn }) => (
-  <div className="flex items-center justify-between gap-3 py-1">
-    <div className="flex min-w-0 items-center gap-3">
-      {addOn ? (
-        <span className="grid h-4 w-4 shrink-0 place-items-center rounded bg-ck-chipFoodBg text-ck-planOrange" aria-hidden="true">
-          <svg width="8" height="8" viewBox="0 0 8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-            <path d="M4 1v6M1 4h6" />
-          </svg>
+/**
+ * A menu line: the box, then what is inside it and what was added to it.
+ *
+ * The mark is read from the line's own diet track rather than assumed — a
+ * non-veg box and the add-ons riding on it are red, which is a labelling
+ * requirement and not a style choice.
+ */
+const MenuRow = ({ item, contents, children = [] }) => (
+  <div className="flex flex-col gap-1 py-1">
+    <div className="flex items-start justify-between gap-3">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="mt-0.5">
+          <ItemMark item={item} size={16} />
         </span>
-      ) : (
-        <span className="grid h-4 w-4 shrink-0 place-items-center rounded bg-ck-dlgWin p-0.5" title="Vegetarian">
-          <span className="h-2 w-2 rounded-full bg-ck-ocVeg" />
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-[15px] font-semibold leading-5 text-ck-planInk">
+              {item.name}
+            </span>
+            {dietOf(item) === null && (
+              <span className="shrink-0 rounded-full bg-ck-ocPeach px-2 py-0.5 text-[10px] font-bold uppercase leading-5 tracking-[0.5px] text-ck-ocInkOr">
+                Add-on
+              </span>
+            )}
+            {item.quantity > 0 && (
+              <span className="shrink-0 text-[13px] leading-5 text-ck-ocLabel">
+                × {item.quantity}
+              </span>
+            )}
+          </div>
+          {(contents || children.length > 0) && (
+            <div className="mt-0.5 flex flex-col gap-0.5">
+              {contents && (
+                <p className="text-[12px] leading-[17px] text-ck-ocLabel">{contents}</p>
+              )}
+              {children.map((c) => (
+                <p key={c.id} className="text-[12px] leading-[17px] text-ck-ocLabel">
+                  + {c.name}
+                  {c.quantity > 0 && ` × ${c.quantity}`}
+                  {c.price ? ` · ${c.price}` : ''}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      {item.price && (
+        <span className="shrink-0 text-[15px] font-bold leading-5 tracking-[-0.375px] text-ck-planInk">
+          {item.price}
         </span>
-      )}
-      <span className="truncate text-[15px] font-semibold leading-5 text-ck-planInk">{name}</span>
-      {addOn && (
-        <span className="shrink-0 rounded-full bg-ck-ocPeach px-2 py-0.5 text-[10px] font-bold uppercase leading-5 tracking-[0.5px] text-ck-ocInkOr">
-          Add-on
-        </span>
-      )}
-      {quantity > 0 && (
-        <span className="shrink-0 text-[13px] leading-5 text-ck-ocLabel">× {quantity}</span>
       )}
     </div>
-    {price && (
-      <span className="shrink-0 text-[15px] font-bold leading-5 tracking-[-0.375px] text-ck-planInk">
-        {price}
-      </span>
-    )}
   </div>
 );
 
@@ -249,18 +272,27 @@ export default function OrderConfirmed() {
         : order.eventType || "—",
       items: [
         ...menu.map((m) => ({
+          id: m.id,
           key: `m-${m.id}`,
           name: m.name,
           quantity: Number(m.quantity || 0),
           price: rupeesShort(m.discountedPrice ?? m.price),
-          addOn: false,
+          // Saved with the line since the checkout change; absent on orders
+          // filed before it, which simply fall back to the old behaviour.
+          veg: m.veg,
+          dietTrack: m.dietTrack,
+          isAddOn: !!m.isAddOn,
+          isCombo: !!m.isCombo,
+          comboItems: m.comboItems,
+          comboCommon: m.comboCommon,
         })),
         ...services.map((s, i) => ({
+          id: s.id || `svc-${i}`,
           key: `s-${s.id || i}`,
           name: s.title,
           quantity: Number(order.people || 0),
           price: rupeesShort(s.price),
-          addOn: true,
+          isAddOn: true,
         })),
       ],
       address: [customer.address, customer.area, customer.pincode]
@@ -299,7 +331,14 @@ export default function OrderConfirmed() {
 
         <div className="relative flex max-w-[800px] flex-col items-center">
           <div className="relative pb-3">
-            <span className="absolute -inset-3 rounded-full bg-[rgba(248,234,225,0.45)] blur-[1px]" aria-hidden="true" />
+            {/* A soft halo, not an outline. At `blur-[1px]` this rendered as a
+                hard pale ring a few pixels off the circle — it read as a
+                mis-drawn border rather than a glow. A real blur over a wider
+                inset does what it was for. */}
+            <span
+              className="absolute -inset-5 rounded-full bg-white/30 blur-xl"
+              aria-hidden="true"
+            />
             <span className="relative grid h-[72px] w-[72px] animate-pop place-items-center rounded-full bg-white shadow-[0_8px_15px_rgba(56,47,43,0.18)]">
               <svg
                 width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -350,9 +389,14 @@ export default function OrderConfirmed() {
             </div>
 
             {model.items.length > 0 && (
-              <div className="flex max-h-[124px] flex-col gap-2 overflow-y-auto border-y border-ck-ocHair py-3">
-                {model.items.map((item) => (
-                  <MenuRow key={item.key} {...item} />
+              <div className="flex max-h-[176px] flex-col gap-2 overflow-y-auto border-y border-ck-ocHair py-3">
+                {groupOrderItems(model.items).map(({ item, children }) => (
+                  <MenuRow
+                    key={item.key || item.id}
+                    item={item}
+                    contents={comboContentsLabel(item)}
+                    children={children}
+                  />
                 ))}
               </div>
             )}

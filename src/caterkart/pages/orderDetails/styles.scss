@@ -736,3 +736,25 @@ $mono: 'SFMono-Regular', Menlo, Monaco, monospace;
 .statusBadge.advance.paid { background: #e0f2fe; color: #075985; }
 .statusBadge.payment.done { background: #e0f7f0; color: #065f46; }
 .od-locked { font-style: normal; font-weight: 500; font-size: 11px; color: var(--ck-ink-faint, #9a9aa5); }
+
+/* Diet-marked menu rows, and the small contents line under a box. The mark
+   sits on the text baseline rather than centred, so a wrapping item name
+   keeps it aligned with the first line. */
+.od-bd-name--marked {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.od-bd-sublines {
+  margin: 2px 0 6px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.od-bd-subline {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ck-ink-soft, #6b6b76);
+}
