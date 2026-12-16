@@ -16,7 +16,7 @@ type AsLink = Common & { to: string; onClick?: never };
 export default function IconButton(props: AsButton | AsLink) {
   const { icon, label, badge, dot, active, className = '' } = props;
 
-  const cls = `relative inline-grid place-items-center w-10 h-10 rounded-xl transition-all active:scale-90 ${
+  const cls = `relative inline-grid place-items-center size-11 rounded-xl transition-all active:scale-90 ${
     active
       ? 'bg-orange-50 text-swiggy-orange ring-1 ring-orange-200'
       : 'text-neutral-700 hover:bg-orange-50 hover:text-swiggy-orange'

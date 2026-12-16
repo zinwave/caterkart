@@ -19,8 +19,12 @@ const PageIntro = ({ title, subtitle, badge, className = "" }) => (
           {subtitle}
         </p>
       )}
+      {/* Figma 505:21436 draws this at 34px on a phone, but every other page
+          title in the CaterBox flow is 28 — configure, checkout, the receipt
+          and the tracker. Walking the flow at 34 here made one step jump. The
+          34 is kept from `sm` up, where the wider measure carries it. */}
       {title && (
-        <h1 className="text-[28px] font-extrabold leading-[1.18] tracking-[-0.84px] text-ck-signInk sm:text-[34px] sm:tracking-[-1.02px] lg:text-[44px] lg:leading-[52px] lg:tracking-[-1.32px]">
+        <h1 className="max-w-[398px] text-[28px] font-extrabold leading-[34px] tracking-[-0.5px] text-ck-signInk sm:text-[34px] sm:leading-[1.18] sm:tracking-[-1.02px] lg:max-w-none lg:text-[44px] lg:leading-[52px] lg:tracking-[-1.32px]">
           {title}
         </h1>
       )}

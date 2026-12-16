@@ -68,7 +68,9 @@ function HeroCard({
       onClick={onClick}
       className="group block w-full text-left card overflow-hidden card-hover active:scale-[0.99] transition"
     >
-      <div className="relative aspect-[16/10] overflow-hidden">
+      {/* Figma 505:16646 — 4:3 on a phone, on the frame's #f3efea ground so
+          a slow or missing photo is a warm tile rather than a grey hole. */}
+      <div className="relative aspect-[4/3] overflow-hidden bg-[#f3efea] lg:aspect-[16/10]">
         <FoodImage
           src={r.imageUrl}
           alt={r.name}
@@ -85,8 +87,16 @@ function HeroCard({
         )}
 
         {/* Real Swiggy offer strip */}
+        {/* The frame's bottom-left ETA pill — phones only, where the inline
+            "15 mins • ₹300 for two" row below is dropped for space. */}
+        {r.etaMin > 0 && r.isOpen && (
+          <div className="absolute bottom-2 left-2 rounded-full bg-[#fffffff2] px-2 py-0.5 text-[10px] font-semibold text-[#241c18] lg:hidden">
+            {r.etaMin} mins{r.distanceKm != null ? ` · ${r.distanceKm} km` : ''}
+          </div>
+        )}
+
         {r.promo && (
-          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex items-end p-3">
+          <div className="absolute inset-x-0 bottom-0 hidden h-20 bg-gradient-to-t from-black/85 via-black/40 to-transparent lg:flex items-end p-3">
             <div className="text-white">
               <div className="text-[10px] uppercase tracking-widest opacity-80 leading-none">
                 Offer
@@ -101,8 +111,8 @@ function HeroCard({
             e.stopPropagation();
             setLiked((v) => !v);
           }}
-          className={`absolute top-2.5 right-2.5 w-9 h-9 rounded-full grid place-items-center backdrop-blur transition active:scale-90 ${
-            liked ? 'bg-white text-red-500' : 'bg-white/85 text-ink-secondary hover:text-red-500'
+          className={`absolute top-1.5 right-1.5 w-9 h-9 rounded-full grid place-items-center backdrop-blur transition active:scale-90 lg:top-2.5 lg:right-2.5 ${
+            liked ? 'bg-white text-red-500' : 'bg-[#ffffffe6] text-[#6f655e] hover:text-red-500 lg:bg-white/85 lg:text-ink-secondary'
           }`}
           aria-label={liked ? 'Unlike' : 'Like'}
         >
@@ -110,21 +120,25 @@ function HeroCard({
         </button>
 
         {fast && r.isOpen && (
-          <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 bg-blue-600 text-white text-[10px] font-black px-2 py-1 rounded-md shadow-md uppercase tracking-wider">
+          <div className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-[#0284c7] px-2 py-0.5 text-[10px] font-bold uppercase text-white lg:top-2.5 lg:left-2.5 lg:rounded-md lg:bg-blue-600 lg:py-1 lg:font-black lg:tracking-wider lg:shadow-md">
             <IconBolt size={12} /> Fast
           </div>
         )}
       </div>
 
-      <div className="p-3">
-        <div className="flex items-start gap-2">
-          <h3 className="font-bold text-[15px] leading-tight flex-1 truncate">{r.name}</h3>
-          <RatingPill rating={r.rating} />
+      {/* The frame stacks name over rating in a 10px-gutter column; the
+          desktop card keeps them on one row with the pill flush right. */}
+      <div className="px-2.5 pb-2.5 pt-[9px] lg:p-3">
+        <div className="flex flex-col gap-1 lg:flex-row lg:items-start lg:gap-2">
+          <h3 className="flex-1 truncate text-[14px] font-semibold leading-[18px] text-[#241c18] lg:text-[15px] lg:font-bold lg:leading-tight">{r.name}</h3>
+          <span className="self-start"><RatingPill rating={r.rating} /></span>
         </div>
 
-        <div className="text-xs text-ink-tertiary mt-1 truncate">{r.cuisines.join(', ')}</div>
+        <div className="mt-1 truncate text-[12px] text-[#6f655e] lg:text-xs lg:text-ink-tertiary">{r.cuisines.join(', ')}</div>
 
-        <div className="flex items-center gap-2 text-xs text-ink-secondary mt-1.5 font-medium">
+        <div className="mt-1 text-[12px] font-medium text-[#241c18] lg:hidden">{r.costForTwo || '—'}</div>
+
+        <div className="mt-1.5 hidden items-center gap-2 text-xs font-medium text-ink-secondary lg:flex">
           {r.etaMin > 0 && (
             <>
               <span className="inline-flex items-center gap-1">
@@ -138,9 +152,9 @@ function HeroCard({
         </div>
 
         {r.areaName && (
-          <div className="text-[11px] text-ink-tertiary mt-1 truncate">
+          <div className="mt-1 truncate text-[11px] text-[#6f655e] lg:text-ink-tertiary">
             {r.areaName}
-            {r.distanceKm != null && ` · ${r.distanceKm} km`}
+            <span className="hidden lg:inline">{r.distanceKm != null && ` · ${r.distanceKm} km`}</span>
           </div>
         )}
 
@@ -204,8 +218,8 @@ function RatingPill({ rating, small }: { rating: number | null; small?: boolean 
   if (rating == null) {
     return (
       <span
-        className={`bg-ink-tertiary/20 text-ink-tertiary inline-flex items-center font-bold rounded ${
-          small ? 'text-[11px] px-1.5 py-0.5' : 'text-xs px-1.5 py-0.5'
+        className={`bg-ink-tertiary/20 text-ink-tertiary inline-flex items-center rounded-[8px] px-1.5 py-0.5 font-bold lg:rounded ${
+          small ? 'text-[11px]' : 'text-[11px] lg:text-xs'
         }`}
       >
         New
@@ -222,12 +236,12 @@ function RatingPill({ rating, small }: { rating: number | null; small?: boolean 
           : 'bg-red-500';
   return (
     <span
-      className={`${color} text-white inline-flex items-center gap-0.5 font-bold rounded ${
-        small ? 'text-[11px] px-1.5 py-0.5' : 'text-xs px-1.5 py-0.5'
+      className={`${color} inline-flex items-center gap-0.5 rounded-[8px] px-1.5 py-0.5 font-bold text-white lg:rounded ${
+        small ? 'text-[11px]' : 'text-[11px] lg:text-xs'
       }`}
     >
-      <IconStar size={10} />
       {rating.toFixed(1)}
+      <IconStar size={10} />
     </span>
   );
 }

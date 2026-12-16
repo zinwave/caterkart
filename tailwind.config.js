@@ -70,6 +70,11 @@ export default {
         ck: {
           orange:     '#fb7f1a',  // primary action, hero ground
           orangeDeep: '#f4730b',  // hero gradient end
+          // The flat ground of the hero banner illustration. Sampled from the
+          // artwork itself (it is uniform to within a channel across the whole
+          // empty upper area), so the colour can carry on above the image and
+          // the seam is invisible at any viewport width.
+          hbOrange:   '#f78b34',
           orangeLift: '#ff8c2b',  // track-banner gradient end
           rust:       '#b8480a',  // section eyebrows
           ink:        '#221a15',  // headings
@@ -306,6 +311,35 @@ export default {
           igErr:    '#d33a2c',  // field-level validation copy and ring
           igOk:     '#1e8e3e',  // the "link ready" tick
 
+          // What the GUEST sees on a shared invite link (Figma 356:22 /
+          // 356:482 / 356:1257). A warmer, browner set than the ig* group
+          // above, which is the HOST's side of the same feature.
+          giLine:   '#ddc1b2',  // card border, field border, rules
+          giAccent: '#9a4600',  // eyebrow accent, host avatar, state icons
+          giInk:    '#241914',  // headings and field labels
+          giBody:   '#564338',  // body copy and the eyebrow itself
+          giTint:   '#fff1eb',  // selected diet chip, state icon disc
+          giCta:    '#feeae0',  // the primary button's fill
+          giRing:   '#eb7b2d',  // the selected chip's ring
+          giVeg:    '#1e7a44',  // pure-veg radio
+          giNonVeg: '#ba1a1a',  // veg+non-veg radio, and the required asterisk
+
+          // ── Checkout, mobile (Figma 498:14656) ──
+          // A warmer, peachier set than the planWell/planInk pair this page
+          // used: the fields and wells are #fae8e0/#fff0e8 rather than the
+          // greyer #faf2ee, and the summary and sticky bar share one espresso.
+          coInk:    '#382d27',  // collapsed summary card AND the sticky bar
+          coField:  '#fae8e0',  // inputs, textarea, icon tiles, idle time chips
+          coWell:   '#fff0e8',  // calendar ground and the lead-time note
+          coAccent: '#ff790f',  // selected day/time, Confirm order
+          coInkStrong: '#251912',  // h1, card titles, day numbers, time labels,
+                                   //   AND the Confirm button's label — the
+                                   //   frame puts dark ink on the orange fill,
+                                   //   not white (7:1, so it passes AA)
+          coMuted:     '#6c5b52',  // field labels, placeholders, weekdays, notes
+          coIconInk:   '#a84300',  // the glyph inside each card's peach disc
+          coOnDarkMu:  '#d9c2b7',  // TOTAL PAYABLE and the per-guest line
+
           // "Divide your guests" dialog (Figma 189:2837). A cooler, higher
           // contrast set than the warm CaterBox palette — it is a decision
           // dialog, not a product surface.
@@ -429,6 +463,10 @@ export default {
         'twinkle':       { '0%, 100%': { opacity: '0.25', transform: 'scale(0.85)' },
                            '50%':      { opacity: '0.9',  transform: 'scale(1)' } },
         // The occasion motif rising into the gutter, with a small overshoot.
+        // A bottom sheet rising into place. Distinct from `pop-from-bottom`,
+        // which is the 0.85s occasion motif and both too slow and too bouncy
+        // for a control the user is waiting on.
+        'sheet-up': { '0%': { transform: 'translateY(100%)' }, '100%': { transform: 'translateY(0)' } },
         'pop-from-bottom': { '0%':   { transform: 'translateY(55%) scale(0.88)', opacity: '0' },
                              '60%':  { transform: 'translateY(-5%) scale(1.03)', opacity: '1' },
                              '100%': { transform: 'translateY(0) scale(1)', opacity: '1' } },
@@ -457,6 +495,7 @@ export default {
         'twinkle':       'twinkle 3s ease-in-out infinite',
         'emberrise':     'emberrise linear infinite',
         'pop-from-bottom': 'pop-from-bottom 0.85s cubic-bezier(0.2, 0.9, 0.3, 1.25) both',
+        'sheet-up':        'sheet-up 0.22s cubic-bezier(0.32, 0.72, 0, 1) both',
         'sway':          'sway 5s ease-in-out infinite',
         'gradient-shift':'gradient-shift 8s ease infinite',
       },

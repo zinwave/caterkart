@@ -410,6 +410,10 @@ export default function Confirm() {
     0,
   );
   const anyOverCap = priced.some((p) => p.overCap);
+
+  // The fixed place-order bar is this page's; the shared footer reserves its
+  // measured height so the bill card never sits under it.
+
   const canPlace =
     !!addressId && priced.length > 0 && !pricing && !anyOverCap && !placing && !placedOrders;
 
@@ -426,10 +430,10 @@ export default function Confirm() {
   );
 
   return (
-    <div className="min-h-screen bg-ck-cream pb-32">
+    <div className="min-h-screen bg-ck-cream lg:pb-32">
       {/* ══ Hero — the dark arrival board (Figma 192:11263) ══ */}
-      <div className="mx-auto w-full max-w-[1200px] px-5 py-6 md:px-8">
-        <section className="relative overflow-hidden rounded-3xl bg-ck-gcInk p-6 shadow-[0_20px_48px_-8px_rgba(58,47,42,0.24)] sm:p-10">
+      <div className="mx-auto w-full max-w-[1200px] px-4 pb-0 pt-4 sm:px-5 sm:py-6 md:px-8">
+        <section className="relative overflow-hidden rounded-[24px] bg-[#2e231d] p-4 drop-shadow-[0px_12px_16px_#241c182e] sm:rounded-3xl sm:bg-ck-gcInk sm:p-10 sm:shadow-[0_20px_48px_-8px_rgba(58,47,42,0.24)] sm:drop-shadow-none">
           {/* Warm ambient glow behind the clock. Decorative, and kept inside
               the clip so it never widens the page. */}
           <span
@@ -439,23 +443,23 @@ export default function Confirm() {
 
           <div className="relative">
             {/* ── Top row: where you came from, and what this order is ── */}
-            <div className="flex flex-wrap items-center justify-between gap-4 pb-6">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 sm:gap-4 sm:pb-6">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <Link
                   to={BEFORE_CONFIRM}
-                  className="inline-flex items-center gap-1.5 text-sm leading-5 text-ck-gcOrange transition hover:brightness-110"
+                  className="inline-flex items-center gap-1.5 text-[14px] font-semibold leading-5 text-[#f5721e] transition hover:brightness-110 sm:text-sm sm:font-normal sm:text-ck-gcOrange"
                 >
                   <span aria-hidden="true">←</span>
                   {SHOW_INSTAMART_STEP ? 'Back to add-ons' : 'Back to cart'}
                 </Link>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-ck-gcRaised px-3 py-1 text-[12px] leading-4 text-ck-cream">
-                  <span className="size-2 rounded-full bg-ck-gcOrange animate-pulse-soft" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-ck-gcRaised px-3 py-1 text-[12px] font-medium leading-4 text-[#ffffffd9] sm:font-normal sm:text-ck-cream">
+                  <span className="size-2 rounded-full bg-[#f5721e] animate-pulse-soft sm:bg-ck-gcOrange" />
                   Final step
                 </span>
               </div>
 
-              <div className="flex items-center gap-3 rounded-2xl bg-ck-gcRaised/60 px-4 py-2">
-                <span className="text-sm font-bold leading-5 tracking-[-0.025em] text-ck-cream">
+              <div className="flex items-center gap-2 rounded-2xl bg-ck-gcRaised/60 px-3 py-1.5 sm:gap-3 sm:px-4 sm:py-2">
+                <span className="text-[12px] font-semibold leading-4 text-white sm:text-sm sm:font-bold sm:leading-5 sm:tracking-[-0.025em] sm:text-ck-cream">
                   {eventTitle}
                 </span>
                 <span className="size-1 rounded-full bg-ck-ocOnDarkMu/40" aria-hidden="true" />
@@ -470,14 +474,14 @@ export default function Confirm() {
             </div>
 
             {/* ── The split: what is happening, and when it lands ── */}
-            <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-8 pb-10 pt-4">
-              <div className="flex min-w-0 max-w-xl flex-col gap-4">
-                <h1 className="text-[32px] font-extrabold leading-[1.08] tracking-[-0.025em] text-ck-cream sm:text-[48px]">
+            <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4 pb-6 pt-2 sm:gap-y-8 sm:pb-10 sm:pt-4">
+              <div className="flex min-w-0 max-w-xl flex-col gap-2 sm:gap-4">
+                <h1 className="text-[28px] font-bold leading-[34px] tracking-[-0.7px] text-white sm:text-[48px] sm:font-extrabold sm:leading-[1.08] sm:tracking-[-0.025em] sm:text-ck-cream">
                   Review &amp; place
                 </h1>
-                <p className="text-base leading-6 text-ck-ocOnDarkMu">
+                <p className="text-[13px] leading-[18px] text-[#ffffffcc] sm:text-base sm:leading-6 sm:text-ck-ocOnDarkMu">
                   A Swiggy cart holds one restaurant and caps at ₹1000, so this becomes{' '}
-                  <strong className="font-bold text-ck-cream">
+                  <strong className="font-bold text-white sm:text-ck-cream">
                     {parts.length} real order{parts.length === 1 ? '' : 's'}
                   </strong>{' '}
                   — each priced by Swiggy itself.
@@ -493,10 +497,10 @@ export default function Confirm() {
                   Its label flips with sync: together, or merely last. */}
               {arrivalClock && (
                 <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
-                  <div className="text-[12px] font-bold uppercase leading-4 tracking-[0.08em] text-ck-ocOnDarkMu">
+                  <div className="text-[10.5px] font-bold uppercase leading-4 tracking-[0.525px] text-[#ffffffb3] sm:text-[12px] sm:tracking-[0.08em] sm:text-ck-ocOnDarkMu">
                     {syncedDelivery ? 'Everything ready by' : 'Last order arrives by'}
                   </div>
-                  <div className="text-[64px] font-extrabold leading-none tracking-[-0.05em] text-ck-gcOrange sm:text-[96px] lg:text-[120px]">
+                  <div className="text-[54px] font-extrabold leading-none tracking-[-1.35px] text-[#f5721e] sm:text-[96px] sm:tracking-[-0.05em] sm:text-ck-gcOrange lg:text-[120px]">
                     {arrivalClock.food}
                   </div>
                   {arrivalClock.instamart && (
@@ -520,10 +524,10 @@ export default function Confirm() {
 
               <div className="flex items-start gap-2">
                 <IconMapPin size={13} className="mt-0.5 shrink-0 text-ck-gcOrange" />
-                <span className="text-[10px] font-bold uppercase leading-4 tracking-[0.05em] text-ck-cream">
+                <span className="text-[10.5px] font-bold uppercase leading-4 tracking-[0.525px] text-[#ffffffa6] sm:text-[10px] sm:tracking-[0.05em] sm:text-ck-cream">
                   Delivering to
                 </span>
-                <span className="min-w-0 flex-1 truncate font-mono text-[12px] leading-4 text-ck-ocOnDarkMu">
+                <span className="min-w-0 flex-1 truncate font-mono text-[11px] leading-4 text-[#ffffffd9] sm:text-[12px] sm:text-ck-ocOnDarkMu">
                   {address ? `${address.label} · ${address.display}` : 'No address selected'}
                 </span>
               </div>
@@ -533,17 +537,17 @@ export default function Confirm() {
       </div>
 
       {/* ══ Body ══ */}
-      <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mx-auto w-full max-w-[1200px] px-4 pb-6 pt-5 sm:px-5 sm:pb-0 sm:pt-0 md:px-8">
+        <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* ── Left column ── */}
-          <div className="flex min-w-0 flex-col gap-6">
-            <section className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-5 sm:gap-6">
+            <section className="flex flex-col gap-3 sm:gap-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="text-2xl font-bold leading-8 tracking-[-0.01em] text-ck-gbInk">
+                  <h2 className="text-[18px] font-bold leading-6 tracking-[-0.2px] text-[#241c18] sm:text-2xl sm:leading-8 sm:tracking-[-0.01em] sm:text-ck-gbInk">
                     Your Swiggy orders
                   </h2>
-                  <p className="text-sm leading-5 text-ck-body">
+                  <p className="text-[12px] leading-[17px] text-[#6f655e] sm:text-sm sm:leading-5 sm:text-ck-body">
                     Priced live by Swiggy — tap a coupon to save more
                   </p>
                 </div>
@@ -747,13 +751,13 @@ export default function Confirm() {
           </div>
 
           {/* ── Bill rail (Figma 192:11570) ── */}
-          <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
+          <aside className="flex flex-col gap-5 sm:gap-4 lg:sticky lg:top-24">
             {totalSaved > 0 && (
               <div className="flex items-center justify-between gap-3 rounded-2xl bg-ck-cnSaveBg px-4 py-3">
-                <span className="text-sm font-bold leading-5 text-ck-cnSaveInk">
+                <span className="text-[14px] font-semibold leading-5 text-[#166534] sm:font-bold sm:text-ck-cnSaveInk">
                   You saved ₹{Math.round(totalSaved).toLocaleString('en-IN')}
                 </span>
-                <span className="text-[12px] leading-4 text-ck-cnSaveInk/70">
+                <span className="text-[12px] leading-4 text-[#166534] sm:text-ck-cnSaveInk/70">
                   Coupons + free delivery
                 </span>
               </div>
@@ -775,12 +779,12 @@ export default function Confirm() {
 
             {/* Test mode — mock placement so the flow can be rehearsed safely */}
             <div
-              className={`flex items-start gap-3 rounded-2xl bg-white p-4 shadow-[0_4px_20px_-2px_rgba(58,47,42,0.06)] ${
+              className={`flex items-start gap-3 rounded-[24px] border border-[#e8e2dccc] bg-white p-4 drop-shadow-[0px_2px_6px_#241c180a] sm:rounded-2xl sm:border-0 sm:shadow-[0_4px_20px_-2px_rgba(58,47,42,0.06)] sm:drop-shadow-none ${
                 testMode ? 'ring-1 ring-ck-chipSplit/30' : ''
               }`}
             >
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-sm font-bold leading-5 text-ck-gbInk">
+                <div className="flex items-center gap-1.5 text-[14px] font-semibold leading-5 text-[#241c18] sm:text-sm sm:font-bold sm:text-ck-gbInk">
                   Test mode
                   {testMode && (
                     <span className="rounded-full bg-ck-chipSplitBg px-1.5 text-[10px] font-bold uppercase leading-4 tracking-[0.04em] text-ck-chipSplit">
@@ -788,7 +792,7 @@ export default function Confirm() {
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-[12px] leading-4 text-ck-body">
+                <p className="mt-0.5 text-[12px] leading-[17px] text-[#6f655e] sm:leading-4 sm:text-ck-body">
                   {testMode
                     ? 'No real order is placed and nothing is charged — everything else runs for real.'
                     : 'Rehearse the whole flow without placing a real, paid Swiggy order.'}
@@ -801,24 +805,26 @@ export default function Confirm() {
       </div>
 
       {/* ══ Sticky CTA ══ */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-ck-ocHair sticky-blur lg:hidden">
-        <div className="max-w-5xl mx-auto px-5 py-3 flex items-center gap-3">
-          <div className="hidden sm:block shrink-0">
-            <div className="text-[10px] uppercase tracking-[0.12em] font-bold text-ck-dlgHint">
+      {/* Sticky, not fixed: a fixed bar needs the page AND the footer to
+          each reserve its height, and the page's reservation then shows as a
+          dead band above the footer. */}
+      <div className="sticky bottom-0 z-20 border-t border-ck-ocHair sticky-blur lg:hidden">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3 sm:px-5 sm:py-3">
+          <div className="shrink-0">
+            <div className="text-[10px] font-bold uppercase leading-4 tracking-[0.5px] text-ck-dlgHint">
               Total
             </div>
-            <div className="text-xl font-black tabular-nums text-ck-gbInk leading-tight">
+            <div className="text-[18px] font-bold leading-6 tracking-[-0.2px] tabular-nums text-[#241c18] sm:text-xl sm:font-black sm:leading-tight sm:text-ck-gbInk">
               ₹{grandTotal}
             </div>
           </div>
           <button
             onClick={() => setConfirming(true)}
             disabled={!canPlace}
-            className="btn-primary flex-1 disabled:opacity-50 disabled:saturate-50"
+            className="btn-primary min-h-[52px] flex-1 rounded-full text-[15px] font-semibold disabled:opacity-50 disabled:saturate-50 sm:min-h-0 sm:text-base sm:font-bold"
           >
             <IconSparkles size={18} />
             <span className="truncate">{placeLabel}</span>
-            <span className="sm:hidden opacity-90 tabular-nums">₹{grandTotal}</span>
           </button>
         </div>
       </div>
@@ -869,6 +875,7 @@ export default function Confirm() {
         addressLabel={address?.label}
         busy={placing}
         testMode={testMode}
+        onToggleTestMode={() => toggleTestMode(!testMode)}
         confirmLabel={testMode ? 'Yes, place test orders' : undefined}
         note={
           syncedDelivery && maxHoldMin > 0

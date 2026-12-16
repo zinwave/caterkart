@@ -467,7 +467,7 @@ function ClosingScreen({
         <div className="mt-9">
           <div className="text-[14px] font-semibold text-white/90">Thanks for using</div>
           <div className="mt-2 inline-flex items-center gap-2">
-            <LogoMark size={30} />
+            <LogoMark size={26} tone="onDark" />
             <span className="text-2xl font-black tracking-tight">CaterKart</span>
           </div>
           <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/70 mt-1.5">

@@ -59,7 +59,7 @@ export function ProfileMenu({
         aria-label="Account"
         aria-haspopup="menu"
         aria-expanded={open}
-        className={`w-9 h-9 rounded-xl ${color} grid place-items-center text-white text-[13px] font-black ring-2 ${ring} shadow-pop active:scale-95 transition`}
+        className={`size-11 rounded-xl ${color} grid place-items-center text-white text-[13px] font-black ring-2 ${ring} shadow-pop active:scale-95 transition sm:size-9`}
       >
         {initials}
       </button>

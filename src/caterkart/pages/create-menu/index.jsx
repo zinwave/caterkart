@@ -18,6 +18,7 @@ import FoodSelectionSection from "./components/FoodSelectionSection";
 import CaterBoxFoodSelector from "./components/CaterBoxFoodSelector";
 import EventSummary from "./components/EventSummary";
 import { fetchFoodByArea } from "../../services/food";
+import { ComboGridSkeleton } from "../../components/skeleton";
 import "./styles.scss";
 
 const CONFIG_KEY = "celebration-config";
@@ -332,12 +333,12 @@ const CreateMenu = () => {
             676 + 24 + 480 column split below needs. The frame's 80px of air
             above the eyebrow is not reproduced: it assumes no chrome, and
             here the nav and breadcrumb already sit in that space. */}
-        <div className="cmPage font-sans min-h-[720px] bg-ck-cream pb-12 pt-6 md:pt-8">
+        <div className="cmPage font-sans min-h-[720px] bg-ck-cream pt-4 sm:pt-6 md:pt-8 lg:pb-12">
           {/* Same gutter decoration as the configure step, so the occasion
               carries through the flow instead of vanishing after step 1. */}
           <OccasionAmbience occasion={nav.eventType || savedConfig.eventType} />
 
-          <div className="mx-auto flex w-full max-w-[1152px] flex-col gap-6 px-5 pb-6 md:px-6 lg:gap-8 lg:pb-8">
+          <div className="mx-auto flex w-full max-w-[1152px] flex-col gap-6 px-4 sm:px-5 md:px-6 lg:gap-8 lg:pb-8">
         {/*
           No "For N guests" badge on the CaterBox path: the order rail now
           carries the head count as a chip beside the meal and box size, and
@@ -345,7 +346,15 @@ const CreateMenu = () => {
           stale-looking, is worse than one.
         */}
         <PageIntro
-          title={<>Create your <span className="font-normal text-ck-planOrange">food menu</span></>}
+          /* Figma 505:21437 breaks this after "Create your" — two lines, 84px
+             tall. At 34px it otherwise sits on one 357px line. Deliberate
+             break on phones only; desktop has room for one line. */
+          title={
+            <>
+              Create your{' '}
+              <span className="block font-normal text-ck-planOrange lg:inline">food menu</span>
+            </>
+          }
           subtitle="Choose your favorite dish and quantity"
           badge={
             !isCaterBox && guests ? (
@@ -405,12 +414,14 @@ const CreateMenu = () => {
             )}
 
             {loadingMenu ? (
-              <StateMessage
-                variant="info"
-                emoji={<IconUtensils />}
-                title="Loading your menu…"
-                description="Fetching dishes available for your area."
-              />
+              /*
+                A skeleton of the grid, not a centred "Loading…" card. The
+                card was ~140px and the grid that replaced it is several
+                hundred, so everything below it jumped the instant the fetch
+                landed. This occupies the same room, so arrival is a swap
+                rather than a shove.
+              */
+              <ComboGridSkeleton rows={2} cols={2} label="Loading your menu…" />
             ) : menuError ? (
               <StateMessage
                 variant="error"

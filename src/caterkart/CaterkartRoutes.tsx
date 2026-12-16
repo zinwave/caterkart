@@ -67,10 +67,23 @@ const InvLiveStations = page(() => import('./pages/adminPage/liveStationsInvento
 const SubDetails      = page(() => import('./pages/subscriptionDetails/index.jsx'));
 const SubActive       = page(() => import('./pages/activeSubscription/index.jsx'));
 
+/**
+ * The route-level fallback.
+ *
+ * It used to be bare "Loading…" text on a white ground, which flashed between
+ * every step of the flow: unstyled type, no page colour, and a height nothing
+ * like the page it preceded. This keeps the flow's ground and reserves a
+ * page-sized block, so moving between steps reads as one surface rather than
+ * a blink to a different document.
+ */
 function Loading() {
   return (
-    <div style={{ display: 'grid', placeItems: 'center', padding: '96px 20px', fontSize: 14, color: '#6b6b76' }}>
-      Loading…
+    <div className="flex min-h-[60vh] items-center justify-center bg-ck-cream px-5" role="status" aria-live="polite">
+      <span className="sr-only">Loading…</span>
+      <span
+        aria-hidden="true"
+        className="size-7 animate-spin rounded-full border-[3px] border-ck-chipIdle border-t-ck-amber"
+      />
     </div>
   );
 }

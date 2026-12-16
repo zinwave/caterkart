@@ -48,14 +48,14 @@ const CaterBoxHeader = ({
               site mid-flow. */}
           <Link
             to="/"
-            className="group flex shrink-0 items-center gap-2 transition active:scale-95"
+            className="group flex min-h-[44px] shrink-0 items-center gap-2 transition active:scale-95"
           >
-            <LogoMark
-              size={40}
-              tone="plan"
-              className="drop-shadow-[0_4px_12px_rgba(249,127,26,0.3)] transition-transform group-hover:scale-105 group-hover:rotate-[-4deg]"
-            />
-            <span className="hidden text-[24px] font-bold leading-none tracking-[-0.6px] text-ck-signInk sm:block">
+            <LogoMark size={28} />
+            {/* Shown on mobile too, at the common header's 14px (Figma
+                498:11778) — it was hidden under sm, so the CaterBox flow
+                opened on a bare glyph while every other screen had the
+                wordmark. */}
+            <span className="text-[14px] font-bold leading-none tracking-[-0.24px] text-ck-signInk sm:text-[24px] sm:tracking-[-0.6px]">
               Cater<span className="text-ck-planOrange">Kart</span>
             </span>
           </Link>
@@ -75,7 +75,7 @@ const CaterBoxHeader = ({
             <IconButton to="/contact" icon={<IconHelp size={20} />} label="Help" />
             <Link
               to="/caterbox/track"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-[14px] font-semibold text-neutral-700 transition hover:bg-orange-50 hover:text-swiggy-orange active:scale-95"
+              className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-[14px] font-semibold text-neutral-700 transition hover:bg-orange-50 hover:text-swiggy-orange active:scale-95"
             >
               <IconReceipt size={16} />
               <span className="hidden sm:inline">Track order</span>
@@ -90,7 +90,7 @@ const CaterBoxHeader = ({
           <Link
             to={backTo}
             state={backState || undefined}
-            className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ck-body transition hover:text-ck-orange"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-bold text-ck-body transition hover:text-ck-orange"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
             {backLabel}

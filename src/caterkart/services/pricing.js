@@ -37,6 +37,25 @@
 // has been signed off.
 export const COLLECT_CUSTOMER_PAYMENTS = false;
 
+// --- Order lead time --------------------------------------------------------
+// How far ahead a CaterBox event must be booked. The kitchen needs it to source,
+// prep and pack to the customer's spec; it is an operational commitment, not a
+// UI nicety, so the date picker and the validator both derive from here.
+//
+// It lives in this file because the number was previously hardcoded in two
+// components AND in eight pieces of copy that each said "7 days" in prose.
+// Changing the rule meant finding all ten, and missing one left the picker and
+// the sentence beside it disagreeing.
+export const ORDER_LEAD_DAYS = 5;
+
+/** Earliest bookable event date: start of day, ORDER_LEAD_DAYS from now. */
+export const getMinEventDate = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + ORDER_LEAD_DAYS);
+  return d;
+};
+
 // --- Fees -------------------------------------------------------------------
 export const PLATFORM_FEE = 0;      // ₹ platform fee charged to the customer
 export const DELIVERY_FEE = 0;      // ₹ delivery charge — set by the kitchen

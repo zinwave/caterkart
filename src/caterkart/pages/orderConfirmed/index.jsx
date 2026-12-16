@@ -4,13 +4,15 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import Seo from "../../../components/Seo";
 import CaterBoxHeader from "../../components/caterboxHeader";
 import OccasionAmbience from "../../components/occasionAmbience";
-import {
-  IconCalendar,
-  IconUsers,
-  IconUtensils,
-  IconMapPin,
-  IconArrowRight,
-} from "../../../components/icons/Icons";
+// Figma 498:14947 — the frame's own glyphs. The four tile marks, the address
+// pin and the status-note icon all ship at #a84300, which is the one tone the
+// frame uses them at, so they stay as <img> rather than being inlined.
+import icTileDate from "../../assets/confirmed/tile-date.svg";
+import icTileGuests from "../../assets/confirmed/tile-guests.svg";
+import icTileMeal from "../../assets/confirmed/tile-meal.svg";
+import icTilePackaging from "../../assets/confirmed/tile-packaging.svg";
+import icPin from "../../assets/confirmed/pin.svg";
+import icStatusNote from "../../assets/confirmed/sms.svg";
 
 // =====================================================
 // Order placed — Figma 5:273.
@@ -26,18 +28,6 @@ import {
 // to feel finished. A direct visit with no state has nothing to show and is
 // sent to the tracker instead.
 // =====================================================
-
-/** A box glyph for the packaging tile — the shared set has no equivalent. */
-const IconBox = ({ size = 18, className = "" }) => (
-  <svg
-    width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
-    className={className} aria-hidden="true"
-  >
-    <path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z" />
-    <path d="M3 7.5 12 12l9-4.5M12 12v9" />
-  </svg>
-);
 
 /* ── Formatting ───────────────────────────────────────────────────────────
  * The order blob is assembled across several screens and reaches here with
@@ -91,17 +81,23 @@ const MEAL_LABELS = { caterbox: "CaterBox (boxed catering)", buffet: "Buffet cat
 
 /* ── Pieces ─────────────────────────────────────────────────────────────── */
 
-/** One of the four peach tiles: 36px white icon circle, eyebrow, value. */
+/**
+ * One of the four tiles: a 36px white disc, an eyebrow and the value.
+ *
+ * Figma 498:14989 top-aligns the disc with the label rather than centring it
+ * on the whole tile, because three of the four values wrap to two or three
+ * lines and a centred icon then floats halfway down the card.
+ */
 const Tile = ({ icon, label, value }) => (
-  <div className="flex min-h-[58px] items-center gap-3 rounded-2xl bg-ck-ocTile px-3.5 py-2.5">
-    <span className="grid h-9 w-9 min-w-[36px] place-items-center rounded-full bg-white text-ck-planOrange shadow-[0_1px_1px_rgba(0,0,0,0.05)]">
-      {icon}
+  <div className="flex min-h-[94px] items-start gap-2.5 rounded-[24px] bg-ck-coWell p-3">
+    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white">
+      <img src={icon} alt="" aria-hidden="true" width={16} height={16} className="size-4" />
     </span>
     <div className="min-w-0">
-      <div className="text-[11px] font-bold uppercase leading-5 tracking-[0.44px] text-ck-ocLabel">
+      <div className="text-[12px] font-bold uppercase leading-4 tracking-[0.6px] text-ck-coMuted">
         {label}
       </div>
-      <div className="truncate text-sm font-bold leading-5 text-ck-planInk">{value}</div>
+      <div className="text-[13px] font-bold leading-[18px] text-ck-coInkStrong">{value}</div>
     </div>
   </div>
 );
@@ -114,24 +110,36 @@ const Tile = ({ icon, label, value }) => (
  * requirement and not a style choice.
  */
 const MenuRow = ({ item, contents, children = [] }) => (
-  <div className="flex flex-col gap-1 py-1">
+  <div className="flex flex-col gap-1">
     <div className="flex items-start justify-between gap-3">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="mt-0.5">
-          <ItemMark item={item} size={16} />
-        </span>
+      <div className="flex min-w-0 items-center gap-2">
+        {/* An add-on carries a "+" on the frame's peach square where a box
+            carries its diet mark — the two are different kinds of line, and
+            only one of them is a dish that needs labelling. */}
+        {dietOf(item) === null ? (
+          <span
+            aria-hidden="true"
+            className="grid size-[14px] shrink-0 place-items-center rounded-[8px] bg-ck-coField pb-px text-[12px] font-bold leading-4 tracking-[0.6px] text-ck-coIconInk"
+          >
+            +
+          </span>
+        ) : (
+          <span className="shrink-0">
+            <ItemMark item={item} size={14} />
+          </span>
+        )}
         <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-[15px] font-semibold leading-5 text-ck-planInk">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="truncate text-[14px] font-medium leading-[21px] text-ck-coInkStrong">
               {item.name}
             </span>
             {dietOf(item) === null && (
-              <span className="shrink-0 rounded-full bg-ck-ocPeach px-2 py-0.5 text-[10px] font-bold uppercase leading-5 tracking-[0.5px] text-ck-ocInkOr">
+              <span className="shrink-0 rounded-full bg-ck-coField px-2 py-0.5 text-[12px] font-bold uppercase leading-4 tracking-[0.6px] text-ck-coIconInk">
                 Add-on
               </span>
             )}
             {item.quantity > 0 && (
-              <span className="shrink-0 text-[13px] leading-5 text-ck-ocLabel">
+              <span className="shrink-0 text-[14px] font-medium leading-[21px] text-ck-coMuted">
                 × {item.quantity}
               </span>
             )}
@@ -139,10 +147,10 @@ const MenuRow = ({ item, contents, children = [] }) => (
           {(contents || children.length > 0) && (
             <div className="mt-0.5 flex flex-col gap-0.5">
               {contents && (
-                <p className="text-[12px] leading-[17px] text-ck-ocLabel">{contents}</p>
+                <p className="text-[12px] leading-4 text-ck-coMuted">{contents}</p>
               )}
               {children.map((c) => (
-                <p key={c.id} className="text-[12px] leading-[17px] text-ck-ocLabel">
+                <p key={c.id} className="text-[12px] leading-4 text-ck-coMuted">
                   + {c.name}
                   {c.quantity > 0 && ` × ${c.quantity}`}
                   {c.price ? ` · ${c.price}` : ''}
@@ -153,7 +161,7 @@ const MenuRow = ({ item, contents, children = [] }) => (
         </div>
       </div>
       {item.price && (
-        <span className="shrink-0 text-[15px] font-bold leading-5 tracking-[-0.375px] text-ck-planInk">
+        <span className="shrink-0 text-[16px] font-bold leading-[22px] text-ck-coInkStrong">
           {item.price}
         </span>
       )}
@@ -325,35 +333,37 @@ export default function OrderConfirmed() {
         viewport. Same layout as before; only paddings, type sizes and the
         band height changed.
       */}
-      <section className="relative flex min-h-[246px] flex-col items-center overflow-hidden bg-[linear-gradient(164deg,theme(colors.ck.planOrange)_0%,theme(colors.ck.ocHeroEnd)_100%)] px-4 pb-24 pt-5">
+      <section className="relative -mb-12 flex flex-col items-center overflow-hidden bg-[linear-gradient(137.79deg,#ff8e2b_0%,#ff790f_55%,#f97f1a_100%)] px-4 pb-20 pt-8 lg:-mb-16">
         <Confetti />
         <ConfettiBurst />
 
         <div className="relative flex max-w-[800px] flex-col items-center">
-          <div className="relative pb-3">
-            {/* A soft halo, not an outline. At `blur-[1px]` this rendered as a
-                hard pale ring a few pixels off the circle — it read as a
-                mis-drawn border rather than a glow. A real blur over a wider
-                inset does what it was for. */}
-            <span
-              className="absolute -inset-5 rounded-full bg-white/30 blur-xl"
-              aria-hidden="true"
-            />
-            <span className="relative grid h-[72px] w-[72px] animate-pop place-items-center rounded-full bg-white shadow-[0_8px_15px_rgba(56,47,43,0.18)]">
+          {/* Figma 498:14971 — a 64px white disc with an 8px translucent ring
+              drawn as a spread shadow rather than a blurred halo, so the edge
+              stays crisp at any density. */}
+          <div className="relative pb-5">
+            <span className="relative grid size-16 animate-pop place-items-center rounded-full bg-white shadow-[0px_0px_0px_8px_#ffffff40,0px_10px_15px_-3px_#0000001a,0px_4px_6px_-4px_#0000001a]">
               <svg
-                width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"
-                className="text-ck-ocInkOr" aria-hidden="true"
+                className="text-ck-coIconInk" aria-hidden="true"
               >
                 <path d="M20 6 9 17l-5-5" />
               </svg>
             </span>
           </div>
 
-          <h1 className="pb-2 text-center text-[28px] font-extrabold leading-tight tracking-[-0.78px] text-ck-planInk drop-shadow-[0_1px_1px_rgba(0,0,0,0.05)] sm:text-[34px] lg:text-[40px] lg:leading-[46px]">
+          <h1 className="max-w-[301px] pb-2 text-center text-[28px] font-extrabold leading-[34px] tracking-[-0.5px] text-ck-coInkStrong drop-shadow-[0_1px_1px_rgba(0,0,0,0.05)] sm:max-w-none sm:text-[34px] lg:text-[40px] lg:leading-[46px]">
             Your order has been placed! 🎉
           </h1>
-          <p className="mt-1 max-w-[620px] rounded-2xl bg-white/45 px-5 py-2.5 text-center text-[15px] font-semibold leading-[22px] text-ck-planInk shadow-[0_2px_8px_rgba(56,47,43,0.08)] ring-1 ring-white/60">
+          {/*
+            The frame's subtitle here is "Sit back and relax!". This panel is
+            kept instead: it is the one line the customer needs to read on this
+            screen, and it was called out to be highlighted. Type matches the
+            frame's 14/21 Medium; the white panel is what does the
+            highlighting.
+          */}
+          <p className="mt-1 max-w-[620px] rounded-2xl bg-white/45 px-5 py-2.5 text-center text-[14px] font-medium leading-[21px] text-ck-coInkStrong shadow-[0_2px_8px_rgba(56,47,43,0.08)] ring-1 ring-white/60 sm:text-[15px] sm:font-semibold sm:leading-[22px]">
             Our team will call you shortly to confirm the details and help with
             anything you need.
           </p>
@@ -369,27 +379,33 @@ export default function OrderConfirmed() {
       */}
       <OccasionAmbience occasion={occasionFromState} />
 
+      {/* The card column is 358 wide on the frame, inside a 430 screen — a
+          wider gutter than the hero's, so it is its own max-width rather than
+          the page's. */}
       <div className="relative z-10 mx-auto flex max-w-[1152px] flex-col items-center px-4 pb-4">
-        <div className="-mt-16 w-full max-w-[720px] overflow-hidden rounded-3xl bg-white shadow-[0_16px_48px_rgba(56,47,43,0.12)]">
-          <div className="flex flex-col gap-3.5 px-5 pb-3.5 pt-5 sm:px-8">
-            <div>
-              <div className="text-xs font-bold uppercase leading-5 tracking-[0.72px] text-ck-ocLabel">
+        <div className="ck-enter flex w-full max-w-[358px] flex-col gap-5 lg:max-w-[720px] lg:gap-0">
+        <div className="w-full overflow-hidden rounded-[28px] border border-[#e6d5cc] bg-white shadow-[0px_10px_15px_-3px_#0000001a,0px_4px_6px_-4px_#0000001a] lg:rounded-3xl lg:border-0 lg:shadow-[0_16px_48px_rgba(56,47,43,0.12)]">
+          <div className="flex flex-col gap-5 p-5 lg:gap-3.5 lg:px-8 lg:pb-3.5 lg:pt-5">
+            <div className="flex flex-col gap-0.5">
+              <div className="text-[12px] font-bold uppercase leading-4 tracking-[0.6px] text-ck-coMuted">
                 Order ID
               </div>
-              <div className="text-[24px] font-extrabold leading-[30px] tracking-[-0.7px] text-ck-planInk">
+              <div className="text-[24px] font-extrabold leading-[30px] tracking-[-0.3px] text-ck-coInkStrong">
                 {model.reference}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <Tile icon={<IconCalendar size={16} />} label="Event date & time" value={model.eventDate} />
-              <Tile icon={<IconUsers size={16} />} label="Guests" value={model.guests} />
-              <Tile icon={<IconUtensils size={16} />} label="Meal type" value={model.mealType} />
-              <Tile icon={<IconBox size={16} />} label="Packaging" value={model.packaging} />
+            {/* Two columns, as the frame draws them — it only drops to one
+                below 360px, which is narrower than any phone we target. */}
+            <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:gap-2.5">
+              <Tile icon={icTileDate} label="Event date & time" value={model.eventDate} />
+              <Tile icon={icTileGuests} label="Guests" value={model.guests} />
+              <Tile icon={icTileMeal} label="Meal type" value={model.mealType} />
+              <Tile icon={icTilePackaging} label="Packaging" value={model.packaging} />
             </div>
 
             {model.items.length > 0 && (
-              <div className="flex max-h-[176px] flex-col gap-2 overflow-y-auto border-y border-ck-ocHair py-3">
+              <div className="flex max-h-[176px] flex-col gap-2.5 overflow-y-auto border-t border-[#e6d5cc] pt-[17px] lg:max-h-[176px] lg:border-b lg:py-3">
                 {groupOrderItems(model.items).map(({ item, children }) => (
                   <MenuRow
                     key={item.key || item.id}
@@ -402,15 +418,13 @@ export default function OrderConfirmed() {
             )}
 
             {model.address && (
-              <div className="flex flex-col gap-1.5">
-                <div className="text-xs font-bold uppercase leading-5 tracking-[0.72px] text-ck-ocLabel">
+              <div className="flex flex-col gap-1 border-t border-[#e6d5cc] pt-[17px] lg:border-0 lg:pt-0">
+                <div className="text-[12px] font-bold uppercase leading-4 tracking-[0.6px] text-ck-coMuted">
                   Delivery address
                 </div>
-                <div className="flex items-start gap-2">
-                  <span className="mt-0.5 shrink-0 text-ck-planOrange">
-                    <IconMapPin size={14} />
-                  </span>
-                  <span className="text-[15px] font-bold leading-[20.63px] text-ck-planInk">
+                <div className="flex items-start gap-1.5">
+                  <img src={icPin} alt="" aria-hidden="true" width={16} height={16} className="mt-0.5 size-4 shrink-0" />
+                  <span className="text-[14px] font-medium leading-[21px] text-ck-coInkStrong">
                     {model.address}
                   </span>
                 </div>
@@ -419,32 +433,53 @@ export default function OrderConfirmed() {
           </div>
 
           {/* Bleeds to the card edges; the card's overflow-hidden rounds it. */}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3 bg-ck-planInk px-5 py-3.5 sm:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-ck-coInk px-5 py-4 lg:mt-2 lg:px-8 lg:py-3.5">
             <div>
-              <div className="text-base leading-5 text-ck-ocOnDark">Total payable</div>
-              <div className="text-xs leading-5 text-ck-ocOnDarkMu">Taxes &amp; delivery included</div>
+              <div className="text-[16px] font-bold leading-[22px] text-white">Total payable</div>
+              {/*
+                The frame says "Taxes & delivery included". CaterKart neither
+                collects this amount nor charges tax on it — the partner
+                kitchen bills directly — so the tax claim is dropped and only
+                the delivery one, which is true, is kept.
+              */}
+              <div className="text-[13px] font-medium leading-[18px] text-ck-coOnDarkMu">Delivery included</div>
             </div>
-            <div className="text-[28px] font-extrabold leading-9 tracking-[-0.8px] text-ck-planOrange sm:text-[32px]">
+            <div className="text-[24px] font-extrabold leading-[30px] tracking-[-0.3px] text-ck-coAccent lg:text-[32px] lg:leading-9 lg:tracking-[-0.8px]">
               {model.total}
             </div>
           </div>
         </div>
 
-        <div className="flex w-full max-w-[720px] flex-col items-center gap-3 pt-5 sm:flex-row sm:justify-center">
+        {/* Stacked and full width on the frame; the laptop layout keeps the
+            pair side by side. */}
+        <div className="flex w-full flex-col items-stretch gap-3 lg:flex-row lg:justify-center lg:pt-5">
           <button
             type="button"
             onClick={() => navigate("/caterbox/track")}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-[17px] font-bold text-ck-planInk shadow-[0_8px_24px_-4px_rgba(233,134,57,0.4)] transition hover:brightness-105 sm:w-[260px]"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-ck-coAccent px-6 py-3.5 text-[15px] font-bold leading-5 text-ck-coInkStrong transition hover:brightness-105 lg:h-12 lg:w-[260px] lg:text-[17px] lg:shadow-[0_8px_24px_-4px_rgba(233,134,57,0.4)]"
           >
-            View Order Details
-            <IconArrowRight size={14} />
+            View Order Details →
           </button>
           <Link
             to="/"
-            className="inline-flex h-12 w-full items-center justify-center rounded-full bg-ck-ocPeach text-base font-bold text-ck-ocInkOr transition hover:brightness-95 sm:w-[260px]"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-ck-coField px-6 py-3.5 text-[15px] font-bold leading-5 text-ck-coIconInk transition hover:brightness-95 lg:h-12 lg:w-[260px] lg:text-base"
           >
             Back to Home
           </Link>
+        </div>
+
+        {/*
+          Figma 498:15070 promises "Live SMS & WhatsApp status updates". Both
+          channels exist, but only for login OTPs — there is no order-status
+          notifier behind them — so the row keeps its shape and says what
+          actually happens.
+        */}
+        <div className="flex w-full items-start justify-center gap-1.5">
+          <img src={icStatusNote} alt="" aria-hidden="true" width={13} height={16} className="mt-px h-4 w-[12.83px] shrink-0" />
+          <span className="text-center text-[13px] font-medium leading-[18px] text-ck-coMuted">
+            Updates and any changes come from our team on your registered host number.
+          </span>
+        </div>
         </div>
 
       </div>

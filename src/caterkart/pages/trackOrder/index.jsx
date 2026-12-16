@@ -5,6 +5,7 @@ import Wrapper from "../../components/wrapper";
 import CaterBoxHeader from "../../components/caterboxHeader";
 import { sendOTP, isBypassed } from "../../services/otp";
 import { fetchOrdersByPhone } from "../../services/order";
+import { ButtonSpinner, RowListSkeleton } from "../../components/skeleton";
 import {
   KIND_LABEL, dayOf, dayTimeOf, dueAtOf, guestsOf, headlineOf, inr, isCancelled, isPast,
   kindOf, orderRefOf, packagingOf, progressOf, statusOf, timeOf, totalOf, vendorsOf,
@@ -93,9 +94,18 @@ export default function TrackOrder() {
           maxWidth={1152}
         />
 
-        <div className="font-sans min-h-[520px] bg-ck-cream pb-12 pt-6 md:pt-8">
-          <div className="mx-auto w-full max-w-[1152px] px-5 md:px-6">
-            {!orders ? (
+        <div className="font-sans min-h-[520px] bg-ck-cream pb-12 pt-4 sm:pt-6 md:pt-8">
+          <div className="mx-auto w-full max-w-[1152px] px-4 sm:px-5 md:px-6">
+            {/*
+              A spinner inside the button is not enough on its own: the lookup
+              swaps the whole gate for a list, so the page height changes under
+              the press. The skeleton holds that room while it is in flight.
+            */}
+            {busy && !orders ? (
+              <div className="mx-auto w-full max-w-[440px]">
+                <RowListSkeleton rows={3} label="Looking up your orders…" />
+              </div>
+            ) : !orders ? (
               <PhoneGate
                 phone={phone}
                 setPhone={setPhone}
@@ -136,7 +146,7 @@ function PhoneGate({ phone, setPhone, busy, error, onSubmit }) {
         <span className="text-[11px] font-semibold uppercase leading-[15px] tracking-[0.55px] text-ck-trAccent">
           Order tracking
         </span>
-        <h1 className="text-[30px] font-extrabold leading-[38px] tracking-[-0.6px] text-ck-trInk md:text-[36px] md:leading-[42px]">
+        <h1 className="text-[28px] font-extrabold leading-[34px] tracking-[-0.5px] text-ck-trInk sm:text-[30px] sm:leading-[38px] sm:tracking-[-0.6px] md:text-[36px] md:leading-[42px]">
           Track your <span className="text-ck-trAccent">order</span>
         </h1>
         <p className="text-[14px] leading-5 text-ck-trBody">
@@ -173,12 +183,14 @@ function PhoneGate({ phone, setPhone, busy, error, onSubmit }) {
         <button
           type="submit"
           disabled={!ready}
-          className={`w-full rounded-full border px-5 py-3 text-[14px] font-bold leading-5 transition ${
+          aria-busy={busy}
+          className={`flex w-full items-center justify-center gap-2 rounded-full border px-5 py-3 text-[14px] font-bold leading-5 transition ${
             ready
               ? "border-ck-trAccent bg-ck-trAccent text-white hover:brightness-110"
               : "border-ck-trLine bg-ck-trWell text-ck-trBody"
           } disabled:cursor-not-allowed`}
         >
+          {busy && <ButtonSpinner size={15} />}
           {busy ? "Looking up…" : "Continue →"}
         </button>
 
@@ -210,7 +222,7 @@ function MyOrders({
               Change number
             </button>
           </div>
-          <h1 className="text-[30px] font-extrabold leading-[38px] tracking-[-0.6px] text-ck-trInk md:text-[36px] md:leading-[44px]">
+          <h1 className="text-[28px] font-extrabold leading-[34px] tracking-[-0.5px] text-ck-trInk sm:text-[30px] sm:leading-[38px] sm:tracking-[-0.6px] md:text-[36px] md:leading-[44px]">
             My <span className="text-ck-trAccent">Orders</span>
           </h1>
           <p className="text-[13.5px] text-ck-trBody">Your ongoing and previous orders, all in one place.</p>

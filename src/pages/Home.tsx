@@ -1,23 +1,29 @@
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { faqJsonLd, organizationJsonLd, serviceJsonLd, websiteJsonLd } from '../lib/seo';
+import { BANNER_BELT, BELT_DWELL_MS } from '../data/bannerBelt';
 
-import dish1 from '../assets/home2/hero-dish-1.png';
-import dish2 from '../assets/home2/hero-dish-2.png';
-import dish3 from '../assets/home2/hero-dish-3.png';
-import dish4 from '../assets/home2/hero-dish-4.png';
+import hbFee from '../assets/home2/hb-fee.svg';
+import hbSync from '../assets/home2/hb-sync.svg';
+import hbPay from '../assets/home2/hb-pay.svg';
 import pillNoFee from '../assets/home2/pill-no-fee.svg';
 import pillSynced from '../assets/home2/pill-synced.svg';
 import pillPayOnDelivery from '../assets/home2/pill-pay.svg';
 import iconRestaurants from '../assets/home2/card-swiggy-icon.png';
 import iconCaterbox from '../assets/home2/card-pot-icon.png';
-import iconCosts from '../assets/home2/info-light.svg';
-import iconPackaging from '../assets/home2/info-dark.svg';
+import infoLight from '../assets/home2/info-light.svg';
+import infoDark from '../assets/home2/info-dark.svg';
 import tickLight from '../assets/home2/tick-light.svg';
 import tickDark from '../assets/home2/tick-dark.svg';
 import ctaArrow from '../assets/home2/cta-arrow.svg';
 import trackArrow from '../assets/home2/track-arrow.svg';
+// Figma 498:11448 — the phone frame's own glyphs: a white tick for the solid
+// orange bullets, and the two 15px panel marks.
+import mTick from '../assets/home2/m-tick.svg';
+import mPanelLight from '../assets/home2/m-panel-light.svg';
+import mPanelDark from '../assets/home2/m-panel-dark.svg';
 import benefit2 from '../assets/home2/benefit-2.svg';
 import benefit3 from '../assets/home2/benefit-3.svg';
 import benefit4 from '../assets/home2/benefit-4.svg';
@@ -36,6 +42,134 @@ import v11 from '../assets/home2/v11.svg';
 import v12 from '../assets/home2/v12.svg';
 import v13 from '../assets/home2/v13.svg';
 import v14 from '../assets/home2/v14.svg';
+
+/**
+ * The desktop banner — Figma 389:1183's words, on a moving table.
+ *
+ * One `useState` drives the headline AND the conveyor, which is the whole
+ * trick: the words cannot describe one occasion while the belt carries
+ * another, because they read the same index of the same array.
+ */
+function DesktopBanner({ promises }: { promises: [string, string][] }) {
+  const [i, setI] = useState(0);
+  const [moving, setMoving] = useState(true);
+
+  useEffect(() => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (reduced?.matches) {
+      // No conveyor and no cycling — the first occasion simply stands still.
+      setMoving(false);
+      return undefined;
+    }
+    const t = window.setInterval(
+      () => setI((n) => (n + 1) % BANNER_BELT.length),
+      BELT_DWELL_MS,
+    );
+    return () => window.clearInterval(t);
+  }, []);
+
+  const { label, items } = BANNER_BELT[i];
+  // Until the per-occasion illustrations are exported the arrays are empty,
+  // and the belt is just the rolling table edge rather than a row of gaps.
+  const hasItems = items.length > 0;
+  // Twice through, so the track slides exactly half its width and lands back
+  // where it began — a seamless loop with no JS driving it.
+  const loop = [...items, ...items];
+
+  return (
+    <section className="relative isolate hidden overflow-hidden bg-ck-hbOrange lg:block">
+      <div
+        className={`mx-auto flex max-w-[1152px] flex-col items-center px-6 pt-12 text-center xl:pt-14 ${
+          hasItems ? 'pb-[198px] xl:pb-[216px]' : 'pb-[76px]'
+        }`}
+      >
+        <h1 className="text-[40px] font-extrabold leading-[1.15] tracking-[-1.1px] text-[#211f1c] xl:text-[46px] xl:tracking-[-1.3px]">
+          {/* One stable sentence for a screen reader, rather than a word
+              changing under it every few seconds. */}
+          <span className="sr-only">Order for any occasion</span>
+          <span aria-hidden="true">
+            Order for{' '}
+            {/* `key` replays the entrance on each swap. */}
+            <span key={i} className="inline-block animate-fade-in-up">
+              {label}
+            </span>
+          </span>
+        </h1>
+
+        <p className="mt-3 max-w-[620px] text-[15px] font-medium leading-[1.55] text-[#41220f] xl:text-[16px]">
+          Two ways to feed the room — restaurants everyone already loves,
+          <br />
+          or our own kitchen cooking to your menu.
+        </p>
+
+        {/* The same chip the phone hero uses — dark well, amber disc. */}
+        <ul className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {promises.map(([icon, promise]) => (
+            <li
+              key={promise}
+              className="inline-flex items-center gap-2 rounded-full bg-[#33271f] py-1.5 pl-1.5 pr-4"
+            >
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#ffc94f]">
+                <img src={icon} alt="" aria-hidden="true" width={14} height={14} className="size-3.5" />
+              </span>
+              <span className="whitespace-nowrap text-[13px] font-bold leading-4 text-[#fff8ed]">
+                {promise}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* ── The conveyor, and the table edge it runs along ── */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0">
+        {hasItems && (
+        <div className="relative h-[132px] overflow-hidden xl:h-[150px]">
+          {/*
+            Two elements, not one. The cross-fade on an occasion change and
+            the conveyor are both `animation`, so putting them on the same
+            node meant one silently replaced the other — the belt stopped
+            moving the moment the fade class was added.
+          */}
+          <div key={i} className="absolute inset-0 animate-fade-in">
+          <div
+            className={`absolute bottom-0 flex w-[200%] items-end ${
+              moving ? 'ck-belt-track' : ''
+            }`}
+          >
+            {loop.map((src, n) => (
+              <span
+                key={`${src}-${n}`}
+                className="flex w-[calc(100%/8)] shrink-0 items-end justify-center px-4 xl:px-6"
+              >
+                <img
+                  src={src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="h-[108px] w-auto max-w-none object-contain object-bottom xl:h-[126px]"
+                />
+              </span>
+            ))}
+          </div>
+          </div>
+        </div>
+        )}
+        <ScallopHem />
+      </div>
+    </section>
+  );
+}
+
+function ScallopHem() {
+  return (
+    <div aria-hidden="true" className="w-full">
+      <div className="h-3 w-full bg-[#f7efdd]" />
+      <div className="ck-scallop h-9 w-full" />
+    </div>
+  );
+}
+
+
 
 // =====================================================
 // Landing page — Figma 192:4790 ("option 4"), 1280 wide,
@@ -68,20 +202,22 @@ function ServiceCard({
   ctaTo: string;
   chips: string[];
   checks: string[];
-  panel: { label: string; icon: string; items: [string, string][] };
+  panel: { label: string; items: [string, string][] };
 }) {
   const dark = tone === 'dark';
   return (
     <div
-      className={`relative flex flex-1 flex-col overflow-hidden rounded-[30px] p-6 md:p-8 ${
+      className={`relative flex flex-1 flex-col gap-2 overflow-hidden rounded-[24px] md:gap-0 md:rounded-[30px] md:p-8 ${
         dark
-          ? 'bg-ck-espresso shadow-[0px_14px_40px_-6px_rgba(47,44,42,0.18)]'
-          : 'bg-white shadow-[0px_14px_40px_-6px_rgba(74,63,55,0.12)]'
+          ? 'bg-[#3a322d] p-[18px] drop-shadow-[0px_14px_17px_#231c1847] md:bg-ck-espresso md:shadow-[0px_14px_40px_-6px_rgba(47,44,42,0.18)] md:drop-shadow-none'
+          : 'border border-[#3a322d0f] bg-white p-[19px] drop-shadow-[0px_12px_15px_#3a322d14] md:border-0 md:shadow-[0px_14px_40px_-6px_rgba(74,63,55,0.12)] md:drop-shadow-none'
       }`}
     >
       <span
         aria-hidden
-        className={`pointer-events-none absolute -right-16 -top-16 size-56 rounded-full blur-[40px] ${
+        /* The frame's phone card is a flat fill; the corner glow is the
+           desktop card's and would tint the icon well behind it. */
+        className={`pointer-events-none absolute -right-16 -top-16 hidden size-56 rounded-full blur-[40px] md:block ${
           dark ? 'bg-[rgba(104,92,83,0.3)]' : 'bg-ck-peachPale'
         }`}
       />
@@ -89,37 +225,47 @@ function ServiceCard({
       {/* Tag + icon */}
       <div className="relative flex items-center justify-between gap-3">
         <span
-          className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-[11px] font-extrabold uppercase leading-[16px] tracking-[0.9px] md:text-[12px] ${
-            dark ? 'bg-ck-mocha text-ck-blush' : 'bg-ck-peachDeep text-ck-hmTagInk'
+          className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase leading-[16px] tracking-[0.8px] md:px-3.5 md:py-1.5 md:text-[12px] md:tracking-[0.9px] ${
+            dark
+              ? 'bg-[#ffffff1f] text-[#ffae6b] md:bg-ck-mocha md:text-ck-blush'
+              : 'bg-[#f8e8dd] text-[#9e5316] md:bg-ck-peachDeep md:text-ck-hmTagInk'
           }`}
         >
           {tag}
         </span>
-        {/* overflow-hidden because the dark card's glyph is authored larger
-            than the 48px well it sits in. */}
+        {/*
+          Both wells are circles, as the frame draws them (348:27734).
+
+          The Swiggy artwork is a square canvas whose corners are opaque WHITE,
+          not transparent, so clipping it to a circle at its natural size cuts a
+          chord through the orange and leaves four flat edges. The frame's own
+          answer is to oversize the image inside the clip — 118.4% wide, offset
+          up and left — so the orange covers the whole circle and the white
+          corners fall outside it. `iconClass` carries those numbers.
+        */}
         <span
-          className={`grid size-12 shrink-0 place-items-center overflow-hidden rounded-full ${
+          className={`relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-full md:size-12 ${
             dark
-              ? 'bg-[rgba(104,92,83,0.5)] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]'
-              : 'bg-ck-peachPale drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]'
+              ? 'bg-[#fff0df] md:bg-[rgba(104,92,83,0.5)] md:shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]'
+              : 'bg-[#faf0e8] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] md:bg-ck-peachPale'
           }`}
         >
           <img src={icon} alt="" className={iconClass} />
         </span>
       </div>
 
-      <div className="relative flex flex-col gap-[11.4px] pb-6">
+      <div className="relative flex flex-col gap-2 md:gap-[11.4px] md:pb-6">
         <h2
-          className={`pt-[12.6px] text-[24px] font-extrabold leading-[32px] tracking-[-0.7px] md:text-[28px] md:leading-[38px] ${
-            dark ? 'text-ck-blush' : 'text-ck-ink'
+          className={`pt-[6px] text-[20px] font-extrabold leading-[26px] tracking-[-0.5px] md:pt-[12.6px] md:text-[28px] md:leading-[38px] md:tracking-[-0.7px] ${
+            dark ? 'text-white md:text-ck-blush' : 'text-[#1f1915] md:text-ck-ink'
           }`}
         >
           {title}
         </h2>
 
         <p
-          className={`pb-[12.6px] text-[14px] font-medium leading-[22.75px] ${
-            dark ? 'text-[rgba(254,238,229,0.8)]' : 'text-ck-body'
+          className={`text-[13px] font-normal leading-[18.2px] md:pb-[12.6px] md:text-[14px] md:font-medium md:leading-[22.75px] ${
+            dark ? 'text-[#d4cdc7] md:text-[rgba(254,238,229,0.8)]' : 'text-[#6e635c] md:text-ck-body'
           }`}
         >
           {body}
@@ -127,16 +273,16 @@ function ServiceCard({
 
         <Link
           to={ctaTo}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-ck-orange px-6 py-4 text-[14px] font-extrabold tracking-[-0.14px] text-ck-hmCtaInk drop-shadow-[0px_4px_7px_rgba(251,127,26,0.25)] transition hover:brightness-[1.03] active:scale-[0.995]"
+          className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#fb7f1a] px-6 text-[15px] font-bold tracking-[-0.2px] text-[#231f1c] drop-shadow-[0px_4px_7px_#e8873a59] transition hover:brightness-[1.03] active:scale-[0.995] md:h-auto md:bg-ck-orange md:py-4 md:text-[14px] md:font-extrabold md:tracking-[-0.14px] md:text-ck-hmCtaInk md:drop-shadow-[0px_4px_7px_rgba(251,127,26,0.25)]"
         >
           {cta}
           <img src={ctaArrow} alt="" className="size-[13.333px]" />
         </Link>
 
-        <div className="flex flex-col gap-2.5 pt-[12.6px]">
+        <div className="flex flex-col gap-2 pt-[5px] md:gap-2.5 md:pt-[12.6px]">
           <div
-            className={`text-[10px] font-bold uppercase leading-3 tracking-[0.8px] ${
-              dark ? 'text-[rgba(254,238,229,0.6)]' : 'text-ck-hmLabel'
+            className={`text-[11px] font-extrabold uppercase leading-4 tracking-[1px] md:text-[10px] md:font-bold md:leading-3 md:tracking-[0.8px] ${
+              dark ? 'text-[#d2a888] md:text-[rgba(254,238,229,0.6)]' : 'text-[#9b5d2e] md:text-ck-hmLabel'
             }`}
           >
             Ideal for:
@@ -145,8 +291,10 @@ function ServiceCard({
             {chips.map((c) => (
               <span
                 key={c}
-                className={`inline-flex items-center rounded-full px-3 py-1 text-[12px] font-bold leading-4 tracking-[0.24px] ${
-                  dark ? 'bg-[rgba(104,92,83,0.5)] text-ck-blush' : 'bg-ck-peachDeep text-ck-ink'
+                className={`inline-flex items-center rounded-full border px-3 pb-[7.39px] pt-1.5 text-[12px] font-semibold leading-4 md:border-0 md:py-1 md:font-bold md:tracking-[0.24px] ${
+                  dark
+                    ? 'border-[#ffffff0f] bg-[#ffffff17] text-[#ffffffeb] md:bg-[rgba(104,92,83,0.5)] md:text-ck-blush'
+                    : 'border-[#3a322d0d] bg-[#f8ece3] text-[#1f1915] md:bg-ck-peachDeep md:text-ck-ink'
                 }`}
               >
                 {c}
@@ -155,15 +303,18 @@ function ServiceCard({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 pt-[12.6px] sm:grid-cols-2">
+        {/* Figma 498:11570 — a 20px SOLID orange disc with a white tick,
+            not a tinted well; the label sits 10px off it at 13.5px. */}
+        <div className="grid grid-cols-1 gap-3 pt-2 md:gap-3.5 md:pt-[12.6px] sm:grid-cols-2">
           {checks.map((c) => (
             <div key={c} className="flex items-start gap-2.5">
-              <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-ck-orange/20">
-                <img src={dark ? tickDark : tickLight} alt="" className="h-[8.531px] w-[11.188px]" />
+              <span className="grid size-5 shrink-0 place-items-center rounded-[10px] bg-[#fb7f1a] md:mt-0.5 md:rounded-full md:bg-ck-orange/20">
+                <img src={mTick} alt="" className="size-3 md:hidden" />
+                <img src={dark ? tickDark : tickLight} alt="" className="hidden h-[8.531px] w-[11.188px] md:block" />
               </span>
               <span
-                className={`text-[12px] font-bold leading-4 tracking-[0.12px] ${
-                  dark ? 'text-ck-blush' : 'text-ck-ink'
+                className={`text-[13.5px] font-semibold leading-[18px] md:text-[12px] md:font-bold md:leading-4 md:tracking-[0.12px] ${
+                  dark ? 'text-[#ffffffeb] md:text-ck-blush' : 'text-[#1f1915] md:text-ck-ink'
                 }`}
               >
                 {c}
@@ -177,34 +328,39 @@ function ServiceCard({
           even when one has a longer description. */}
       <div className="relative mt-auto">
         <div
-          className={`flex flex-col gap-2.5 rounded-[18px] p-4 ${
+          className={`flex flex-col gap-3 rounded-[18px] border px-[17px] pb-[17px] pt-[27px] md:gap-2.5 md:p-4 ${
             dark
-              ? 'border border-[rgba(222,193,176,0.1)] bg-[rgba(104,92,83,0.4)] backdrop-blur-[12px]'
-              : 'bg-ck-peach'
+              ? 'border-[#ffffff14] bg-[#453d37] md:border-[rgba(222,193,176,0.1)] md:bg-[rgba(104,92,83,0.4)] md:backdrop-blur-[12px]'
+              : 'border-[#e8873a24] bg-[#f8e8dd] md:border-0 md:bg-ck-peach'
           }`}
         >
+          {/* The phone frame leads with the mark and has no rule under it;
+              the desktop card keeps its label-left / mark-right header. */}
           <div
-            className={`flex items-center justify-between border-b pb-[9px] ${
-              dark ? 'border-[rgba(254,238,229,0.1)]' : 'border-[rgba(222,193,176,0.3)]'
+            className={`flex flex-row-reverse items-center justify-end gap-[7px] md:flex-row md:justify-between md:gap-0 md:border-b md:pb-[9px] ${
+              dark ? 'md:border-[rgba(254,238,229,0.1)]' : 'md:border-[rgba(222,193,176,0.3)]'
             }`}
           >
             <span
-              className={`text-[10px] font-extrabold uppercase leading-3 tracking-[0.5px] ${
-                dark ? 'text-ck-hmPackInk' : 'text-ck-rust'
+              className={`text-[11px] font-extrabold uppercase leading-4 tracking-[0.9px] md:text-[10px] md:leading-3 md:tracking-[0.5px] ${
+                dark ? 'text-[#ffae6b] md:text-ck-hmPackInk' : 'text-[#964a0b] md:text-ck-rust'
               }`}
             >
               {panel.label}
             </span>
-            <img src={panel.icon} alt="" className="size-[13.333px]" />
+            <img src={dark ? mPanelDark : mPanelLight} alt="" className="size-[15px] md:hidden" />
+            <img src={dark ? infoDark : infoLight} alt="" className="hidden size-[13.333px] md:block" />
           </div>
 
-          <ul className="flex flex-col gap-1.5">
+          {/* The frame sets these as one continuous Regular sentence; the
+              desktop card leads each with the term in bold. */}
+          <ul className="flex flex-col gap-[9px] md:gap-1.5">
             {panel.items.map(([strong, rest]) => (
-              <li key={strong} className="flex items-start gap-2 text-[12px] leading-4 tracking-[0.12px]">
-                <span className={dark ? 'text-ck-orange' : 'text-ck-hmBullet'}>•</span>
-                <span className={dark ? 'text-[rgba(254,238,229,0.9)]' : 'text-ck-hmTagInk'}>
-                  <b className="font-bold">{strong}</b>
-                  <span className="font-medium">{rest}</span>
+              <li key={strong} className="flex items-start gap-[9px] text-[12.5px] leading-[18px] md:gap-2 md:text-[12px] md:leading-4 md:tracking-[0.12px]">
+                <span className={`pt-[2px] text-[15px] leading-none md:pt-0 md:text-inherit ${dark ? 'text-[#fb7f1a] md:text-ck-orange' : 'text-[#fb7f1a] md:text-ck-hmBullet'}`}>•</span>
+                <span className={dark ? 'text-[#d4cdc7] md:text-[rgba(254,238,229,0.9)]' : 'text-[#6e635c] md:text-ck-hmTagInk'}>
+                  <b className="font-normal md:font-bold">{strong}</b>
+                  <span className="font-normal md:font-medium">{rest}</span>
                 </span>
               </li>
             ))}
@@ -220,22 +376,54 @@ function BenefitCard({
   n, art, title, body, note,
 }: { n: string; art: ReactNode; title: string; body: string; note: string }) {
   return (
-    <article className="relative flex h-full flex-col items-start rounded-[19.67px] border-[0.984px] border-ck-hmArtLine bg-ck-peach px-[19.67px] py-[15.736px]">
-      <span className="absolute left-[19.67px] top-[19.67px] font-dm text-[11.802px] font-medium leading-[15.736px] tracking-[0.5901px] text-ck-hmArtNum">
+    /*
+      Two structures, one card.
+
+      Figma 498:11702 lays these out HORIZONTALLY on a phone — a ~77x72
+      illustration on the left, title and body in a 268-wide column on the
+      right, the number inline in the heading, and no footer rule. Four of our
+      stacked cards run to roughly 1,100px of scroll; the frame's rows are
+      ~110px each.
+
+      From sm: up it reverts to the stacked card the desktop grid uses.
+    */
+    <article className="relative flex h-full items-center gap-5 rounded-[19.78px] border-[0.899px] border-[#3a322d0f] bg-[#f8e8dd] px-2.5 py-[19px] sm:flex-col sm:items-start sm:gap-4 sm:rounded-[19.67px] sm:border-[0.984px] sm:border-ck-hmArtLine sm:bg-ck-peach sm:px-[19.67px] sm:py-[15.736px]">
+      <span className="absolute left-[19.67px] top-[19.67px] hidden font-dm text-[11.802px] font-medium leading-[15.736px] tracking-[0.5901px] text-ck-hmArtNum sm:block">
         {n}
       </span>
 
-      <div className="flex h-[102.285px] w-full items-start justify-center pb-[3.934px]">{art}</div>
+      {/*
+        The art is authored at 118x98. One piece of it (BenefitArtFees) is an
+        absolutely-positioned composition, so forcing width on the child
+        collapses it to zero — scaling the whole box instead works for the
+        composition and the plain images alike.
+      */}
+      <div className="relative size-[78px] shrink-0 sm:flex sm:h-[102.285px] sm:w-full sm:items-start sm:justify-center sm:pb-[3.934px]">
+        <div className="absolute left-1/2 top-1/2 h-[98.351px] w-[118.021px] -translate-x-1/2 -translate-y-1/2 scale-[0.66] sm:static sm:translate-x-0 sm:translate-y-0 sm:scale-100">
+          {art}
+        </div>
+      </div>
 
-      <h3 className="pt-1 text-[23.604px] font-semibold leading-[27.381px] tracking-[-0.4918px] text-ck-hmArtHead lg:text-[18px] lg:leading-[24px] xl:text-[20px] xl:leading-[27px]">
-        {title}
-      </h3>
+      <div className="min-w-0 flex-1 sm:contents">
+        {/*
+          The frame renders these at 11.68 / 10.17px, but the whole group is a
+          desktop card scaled to 0.899 — at 1:1 the authored sizes are 13 and
+          11.3. Even those sit under a readable floor on a phone, so the row
+          keeps the frame's geometry and rounds the type up to 14 / 12.
+        */}
+        <h3 className="text-[14px] font-extrabold leading-[19px] tracking-[-0.2px] text-[#1f1915] sm:pt-1 sm:text-[23.604px] sm:font-semibold sm:leading-[27.381px] sm:tracking-[-0.4918px] sm:text-ck-hmArtHead lg:text-[18px] lg:leading-[24px] xl:text-[20px] xl:leading-[27px]">
+          <span className="sm:hidden">{Number(n)}. </span>
+          {title}
+        </h3>
 
-      <p className="pt-[7.868px] text-[13.769px] leading-[19.67px] text-ck-hmArtBody">{body}</p>
+        <p className="pt-1 text-[12px] leading-[16.75px] text-[#6e635c] sm:pt-[7.868px] sm:text-[13.769px] sm:leading-[19.67px] sm:text-ck-hmArtBody">
+          {body}
+        </p>
+      </div>
 
       {/* Pushed to the bottom so the rules line up across cards of
-          different copy lengths. */}
-      <div className="mt-auto flex w-full items-center gap-[7.868px] border-t-[0.984px] border-ck-hmArtHair pt-[7.868px]">
+          different copy lengths. The frame has no rule on mobile. */}
+      <div className="mt-auto hidden w-full items-center gap-[7.868px] border-t-[0.984px] border-ck-hmArtHair pt-[7.868px] sm:flex">
         <span className="font-dm text-[15.736px] leading-[23.604px] text-ck-hmArtTick">✓</span>
         <span className="font-dm text-[11.802px] font-medium leading-[15.736px] text-ck-hmArtNote">{note}</span>
       </div>
@@ -253,98 +441,91 @@ export default function Home() {
       */}
       <Seo path="/" jsonLd={[organizationJsonLd(), websiteJsonLd(), serviceJsonLd(), faqJsonLd()]} />
 
-      {/* ── 1. Hero ── */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-ck-orange via-ck-orange to-ck-orangeDeep px-5 pb-24 pt-8 md:px-6 md:pb-28 md:pt-10">
+      {/*
+        ── Hero, small screens (Figma 498:14614) ──
+        A compact gradient band: headline, one line of copy, then the three
+        promises as dark chips. The earlier mobile frame (374:126) put a
+        four-dish cluster here; 498:14614 drops it, which buys back ~140px
+        above the fold. The desktop banner below takes over at lg.
+
+        Content stays ours: "our partner kitchens", not the frame's "our own
+        kitchen", and sentence case in the headline to match the desktop band.
+      */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#e8873a] via-[#e37d2e] to-[#de7525] px-4 pb-7 pt-8 lg:hidden">
         <span
           aria-hidden
-          className="pointer-events-none absolute -left-20 -top-32 size-96 rounded-full bg-white/10 blur-[64px]"
-        />
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -right-32 top-[calc(50%+250px)] size-[500px] -translate-y-1/2 rounded-full bg-[rgba(255,182,138,0.2)] blur-[64px]"
+          className="pointer-events-none absolute -top-5 left-1/2 h-[220px] w-[340px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,230,204,0.4),rgba(255,230,204,0))]"
         />
 
-        <div className="relative mx-auto flex max-w-[1104px] flex-col items-center">
-          <h1 className="mb-5 max-w-[896px] text-center text-[34px] font-extrabold leading-[1.08] tracking-[-0.9px] text-ck-ink sm:text-[44px] md:text-[54px] lg:text-[64px] lg:leading-[70px] lg:tracking-[-1.9px]">
+        <div className="relative flex flex-col items-center gap-1.5">
+          <h1 className="text-center text-[31px] font-extrabold leading-[36px] tracking-[-1.09px] text-ck-ink">
             Order for any occasion
           </h1>
-
-          <p className="mb-10 max-w-[640px] px-4 text-center text-[15px] font-bold leading-[24px] text-ck-inkSoft md:text-[18px] md:leading-[28px]">
+          <p className="max-w-[330px] text-center text-[13px] font-medium leading-[18.2px] text-ck-ink">
             Two ways to feed the room: the restaurants everyone already loves, or our partner
             kitchens cooking to your menu.
           </p>
 
-          {/* Four 224px circles overlapping by 48px, with three tilted pills
-              pinned to the row. The ring is a 6px white box-shadow rather
-              than a border so it sits outside the photo and the circles
-              still touch at -48. */}
-          <div className="relative w-full px-0 pb-10 pt-3 md:px-[104px]">
-            <div className="flex items-center justify-center">
-              {[dish1, dish2, dish3, dish4].map((src, i) => (
-                <span
-                  key={src}
-                  className={`relative shrink-0 overflow-hidden rounded-full shadow-[0px_0px_0px_6px_white,0px_12px_36px_0px_rgba(47,44,42,0.25)] ${
-                    i < 3 ? '-mr-7 md:-mr-10' : ''
-                  } size-[104px] sm:size-[140px] md:size-[180px]`}
-                >
-                  <img src={src} alt="" className="size-full object-cover" />
-                </span>
-              ))}
-            </div>
+          {/*
+            One row, as the frame lays them out — all three chips sit in a
+            single grid cell there with explicit x offsets (ml-0 / 89.92 /
+            226.16), not a wrapping list.
 
-            <span className="absolute left-[2%] top-0 -rotate-2 md:left-[13.75%] md:-top-[3px]">
-              <HeroPill icon={pillNoFee} iconClass="h-[15.75px] w-[16.5px]" label="No platform fee" />
-            </span>
-            <span className="absolute -bottom-[15px] left-1/2 -translate-x-1/2 rotate-[1.5deg]">
-              <HeroPill icon={pillSynced} iconClass="size-3" label="Synced delivery — all at once" wide />
-            </span>
-            <span className="absolute right-[2%] top-0 -rotate-1 md:right-[13.75%] md:-top-[3px]">
-              <HeroPill icon={pillPayOnDelivery} iconClass="h-3 w-[16.5px]" label="Pay on delivery" />
-            </span>
-          </div>
+            The frame's label size is 6.6px, which is unreadable and under any
+            accessible floor. These are 9.5px and the padding is tight enough
+            that the row still fits one line at 360px, which is the narrowest
+            phone worth designing for.
+          */}
+          <ul className="mt-2.5 flex w-full items-center justify-center gap-1 whitespace-nowrap">
+            {[
+              [pillNoFee, 'No platform fee'],
+              [pillSynced, 'Synced delivery — all at once'],
+              [pillPayOnDelivery, 'Pay on delivery'],
+            ].map(([icon, label]) => (
+              <li
+                key={label}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#33271f] py-[3px] pl-[3px] pr-2"
+              >
+                <span className="grid size-[14px] shrink-0 place-items-center rounded-full bg-[#ffc94f]">
+                  <img src={icon} alt="" className="size-2 object-contain" />
+                </span>
+                <span className="text-[9.5px] font-semibold leading-[12px] text-[#fff8ed]">{label}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
+      {/* ── 1. Hero (desktop) — Figma 389:1183, text only ── */}
       {/*
-        The cards break up into the hero. In the frame that is an absolutely
-        positioned section; here it is a negative margin, which does the same
-        thing without taking the cards out of flow and leaving a hole for
-        everything below to fall into.
+        The frame is a 3840x2160 poster whose type sits over a painted
+        banner. The artwork is deliberately NOT used: the band keeps the
+        frame's own #f78b34 ground and carries only its words, so nothing
+        depends on a 3840px image loading and the type is never fighting a
+        busy illustration behind it.
+
+        Two columns, as the frame lays them out — the headline on the left,
+        and the three promises on the right behind a hairline rule. Sizes are
+        the frame's halved (it is drawn at 2x) and then stepped by breakpoint
+        so the band holds together from 1024 up.
       */}
-      <section id="order" className="relative z-10 -mt-16 md:-mt-[69px]">
-        <div className="mx-auto max-w-[1152px] px-5 md:px-6">
-          <div className="flex flex-col items-stretch gap-4 md:flex-row md:gap-6">
+      <DesktopBanner
+        promises={[
+          [hbFee, 'No Platform Fee'],
+          [hbSync, 'Synced Delivery — All at Once'],
+          [hbPay, 'Pay on Delivery'],
+        ]}
+      />
+
+      {/* The banner is its own card, so these sit below it. */}
+      <section id="order" className="relative z-10 -mt-5 lg:mt-6">
+        <div className="mx-auto max-w-[1152px] px-4 sm:px-5 md:px-6">
+          <div className="flex flex-col items-stretch gap-3 md:flex-row md:gap-6">
             <ServiceCard
               tone="light"
-              tag="Powered by Swiggy"
-              icon={iconRestaurants}
-              iconClass="size-12 object-contain"
-              title="From multiple restaurants"
-              body="Everyone's favourite place, in one go. Each kitchen is fired at its own time so the whole table lands together."
-              cta="Choose restaurants"
-              ctaTo="/create"
-              chips={['House party', 'Birthday', 'Team dinner', 'Friends catching up']}
-              checks={[
-                'Many restaurants, one order',
-                'Synced delivery, all at once',
-                'Instamart plates, cups & ice',
-                'One bill at the end',
-              ]}
-              panel={{
-                label: 'What it costs',
-                icon: iconCosts,
-                items: [
-                  ['No platform fee', ' — we add nothing on top'],
-                  ['No delivery markup', " — Swiggy's own prices, as if you ordered direct"],
-                  ['Pay on delivery', ' — from your own Swiggy account'],
-                ],
-              }}
-            />
-            <ServiceCard
-              tone="dark"
               tag="Our partner kitchens"
               icon={iconCaterbox}
-              iconClass="size-12 object-contain"
+              iconClass="size-5 object-contain md:size-12"
               title="CaterBox meal boxes"
               body="A menu built dish by dish, cooked by our hand-picked partner kitchens, packed one box per guest."
               cta="Build your menu"
@@ -358,11 +539,35 @@ export default function Home() {
               ]}
               panel={{
                 label: 'Pick your packaging',
-                icon: iconPackaging,
                 items: [
                   ['Reusable carriers', ' — collected the next day'],
                   ['Biodegradable', ' — bagasse box, wooden cutlery'],
                   ['Co-branded sleeves', ' — your brand on every box'],
+                ],
+              }}
+            />
+            <ServiceCard
+              tone="dark"
+              tag="Powered by Swiggy"
+              icon={iconRestaurants}
+              iconClass="absolute left-[-10.4%] top-[-6.98%] h-[114.73%] w-[118.4%] max-w-none"
+              title="From multiple restaurants"
+              body="Everyone's favourite place, in one go. Each kitchen is fired at its own time so the whole table lands together."
+              cta="Choose restaurants"
+              ctaTo="/create"
+              chips={['House party', 'Birthday', 'Team dinner', 'Friends catching up']}
+              checks={[
+                'Many restaurants, one order',
+                'Synced delivery, all at once',
+                'Instamart plates, cups & ice',
+                'One bill at the end',
+              ]}
+              panel={{
+                label: 'What it costs',
+                items: [
+                  ['No platform fee', ' — we add nothing on top'],
+                  ['No delivery markup', " — Swiggy's own prices, as if you ordered direct"],
+                  ['Pay on delivery', ' — from your own Swiggy account'],
                 ],
               }}
             />
@@ -371,29 +576,31 @@ export default function Home() {
       </section>
 
       {/* ── 3. Buffet notice ── */}
-      <section className="mx-auto mt-10 max-w-[1152px] px-5 md:mt-14 md:px-6">
-        <div className="flex flex-wrap items-center gap-3.5 rounded-2xl border border-[rgba(222,193,176,0.3)] bg-ck-peach p-[21px] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
-          <span className="inline-flex items-center rounded-full bg-ck-butter px-3.5 py-1 text-[12px] font-extrabold uppercase leading-4 tracking-[0.3px] text-ck-inkSoft">
+      {/* Figma 498:11688 — a 20px peach card, the pill top-aligned beside
+          the sentence rather than centred with it. */}
+      <section className="mx-auto mt-6 max-w-[1152px] px-4 sm:px-5 md:mt-14 md:px-6">
+        <div className="flex flex-wrap items-start gap-3 rounded-[20px] border border-[#e8873a2e] bg-[#f8e8dd] p-[17px] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] md:items-center md:gap-3.5 md:rounded-2xl md:border-[rgba(222,193,176,0.3)] md:bg-ck-peach md:p-[21px]">
+          <span className="mt-px inline-flex items-center rounded-full bg-[#ffe485] px-[9px] py-1 text-[10.5px] font-extrabold uppercase leading-4 tracking-[1px] text-[#614002] md:mt-0 md:bg-ck-butter md:px-3.5 md:text-[12px] md:tracking-[0.3px] md:text-ck-inkSoft">
             Buffet
           </span>
-          <span className="text-[14px] font-medium leading-5 text-ck-ink">
+          <span className="text-[13.5px] font-medium leading-[19.58px] text-[#1f1915] md:text-[14px] md:leading-5 md:text-ck-ink">
             On-site buffet is paused — CaterBox covers the same menus, packed per guest.
           </span>
         </div>
       </section>
 
       {/* ── 4. Why CaterKart ── */}
-      <section className="mx-auto mt-12 max-w-[1152px] px-5 md:mt-14 md:px-6">
-        <div className="flex flex-col gap-1">
-          <span className="text-[14px] font-extrabold uppercase leading-3 tracking-[1.2px] text-ck-rust">
+      <section className="mx-auto mt-6 max-w-[1152px] px-4 sm:px-5 md:mt-14 md:px-6">
+        <div className="flex flex-col gap-[3px] pb-1 md:gap-1 md:pb-0">
+          <span className="text-[11.5px] font-extrabold uppercase leading-4 tracking-[1.2px] text-[#b4560e] md:text-[14px] md:leading-3 md:text-ck-rust">
             Why CaterKart?
           </span>
-          <h2 className="text-[24px] font-extrabold leading-[34px] tracking-[-0.7px] text-ck-inkSoft md:text-[28px] md:leading-[42px]">
+          <h2 className="text-[26px] font-extrabold leading-[32px] tracking-[-0.6px] text-[#1f1915] md:text-[28px] md:leading-[42px] md:tracking-[-0.7px] md:text-ck-inkSoft">
             True of whichever you pick
           </h2>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-[19.67px] sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:mt-6 sm:grid-cols-2 sm:gap-[19.67px] lg:grid-cols-4">
           <BenefitCard
             n="01"
             art={<BenefitArtFees />}
@@ -426,23 +633,24 @@ export default function Home() {
       </section>
 
       {/* ── 5. Track order ── */}
-      <section className="mx-auto mb-16 mt-10 max-w-[1152px] px-5 md:mt-12 md:px-6">
-        <div className="relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-[32px] bg-gradient-to-r from-ck-orange via-ck-orange to-ck-orangeLift p-7 shadow-[0px_14px_40px_-6px_rgba(251,127,26,0.3)] md:flex-row md:items-center md:p-10">
+      <section className="mx-auto mb-6 mt-6 max-w-[1152px] px-4 sm:mb-16 sm:px-5 md:mt-12 md:px-6">
+        <div className="relative flex flex-col items-start justify-between gap-1.5 overflow-hidden rounded-[24px] bg-[linear-gradient(134.9deg,#e8873a_0%,#df7828_100%)] px-5 py-[22px] shadow-[0px_10px_28px_0px_#e8873a47] md:gap-6 md:rounded-[32px] md:bg-gradient-to-r md:from-ck-orange md:via-ck-orange md:to-ck-orangeLift md:p-10 md:shadow-[0px_14px_40px_-6px_rgba(251,127,26,0.3)] md:flex-row md:items-center">
           <span
             aria-hidden
             className="pointer-events-none absolute -top-10 right-0 size-64 rounded-full bg-white/10 blur-[40px]"
           />
-          <div className="relative">
-            <h2 className="text-[24px] font-extrabold leading-[34px] tracking-[-0.7px] text-ck-inkSoft md:text-[28px] md:leading-[38px]">
+          <div className="relative w-full md:w-auto">
+            <h2 className="text-[21px] font-extrabold leading-[27px] tracking-[-0.5px] text-white md:text-[28px] md:leading-[38px] md:tracking-[-0.7px] md:text-ck-inkSoft">
               Already placed an order?
             </h2>
-            <p className="mt-2 text-[15px] font-medium leading-[26px] text-ck-inkSoft md:text-[16px]">
+            <p className="mt-1.5 pb-3 text-[13.5px] font-normal leading-[19.44px] text-[#fffffff2] md:mt-2 md:pb-0 md:text-[16px] md:font-medium md:leading-[26px] md:text-ck-inkSoft">
               Track it with the phone number you ordered on — no login required.
             </p>
           </div>
+          {/* Full width under the copy on a phone; a side-by-side pill from md. */}
           <Link
             to="/caterbox/track"
-            className="relative inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-ck-inkSoft px-8 py-4 text-[17px] font-bold tracking-[-0.14px] text-white transition hover:brightness-110 active:scale-[0.99]"
+            className="relative flex h-[52px] w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[#3a322d] text-[15px] font-bold tracking-[-0.2px] text-white drop-shadow-[0px_4px_7px_#00000038] transition hover:brightness-110 active:scale-[0.99] md:inline-flex md:h-auto md:w-auto md:bg-ck-inkSoft md:px-8 md:py-4 md:text-[17px] md:tracking-[-0.14px] md:drop-shadow-none"
           >
             Track my order
             <img src={trackArrow} alt="" className="size-[13.333px]" />
@@ -450,24 +658,6 @@ export default function Home() {
         </div>
       </section>
     </div>
-  );
-}
-
-/** A tilted white chip floating over the hero photos. */
-function HeroPill({
-  icon, iconClass, label, wide = false,
-}: { icon: string; iconClass: string; label: string; wide?: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white drop-shadow-[0px_8px_12px_rgba(47,44,42,0.14)] ${
-        wide ? 'px-5 py-2.5' : 'px-4 py-2'
-      }`}
-    >
-      <img src={icon} alt="" className={iconClass} />
-      <span className="text-[10px] font-extrabold leading-4 tracking-[0.24px] text-ck-ink md:text-[12px]">
-        {label}
-      </span>
-    </span>
   );
 }
 
@@ -566,3 +756,4 @@ function BenefitArtFees() {
       </div>
       </div>  );
 }
+

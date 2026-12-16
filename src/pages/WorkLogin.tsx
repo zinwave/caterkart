@@ -75,7 +75,7 @@ export default function WorkLogin() {
       <div className="w-full max-w-md">
         {/* Brand */}
         <Link to="/" className="flex items-center justify-center gap-2.5 mb-7">
-          <LogoMark size={34} />
+          <LogoMark size={28} />
           <div className="leading-tight">
             <div className="flex items-center gap-1.5">
               <span className="font-bold text-[17px] tracking-tight text-ink-primary">Cater<span className="text-swiggy-orange">Kart</span></span>

@@ -53,7 +53,7 @@ export default function AddonCard({
   return (
     <div
       aria-disabled={soldOut}
-      className={`flex flex-col justify-between rounded-[24px] bg-white p-4 drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] transition ${
+      className={`flex flex-col justify-between gap-2.5 rounded-[24px] border border-ck-ocHair bg-white p-3 transition sm:gap-0 sm:border-0 sm:p-4 sm:drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] ${
         soldOut
           ? 'opacity-60'
           : inBasket
@@ -61,8 +61,8 @@ export default function AddonCard({
             : 'hover:drop-shadow-[0px_4px_10px_rgba(91,46,158,0.10)]'
       }`}
     >
-      <div className="flex flex-col gap-3">
-        <div className="aspect-square w-full overflow-hidden rounded-2xl bg-ck-planWell">
+      <div className="flex flex-col gap-0.5 sm:gap-3">
+        <div className="aspect-square w-full overflow-hidden rounded-[24px] bg-[#efece8] sm:rounded-2xl sm:bg-ck-planWell">
           <FoodImage
             src={p.imageUrl}
             alt={p.name}
@@ -70,17 +70,17 @@ export default function AddonCard({
           />
         </div>
 
-        <div className="flex flex-col gap-1">
-          <h3 className="line-clamp-2 text-[16px] font-bold leading-[22px] tracking-[-0.08px] text-ck-signInk">
+        <div className="flex flex-col gap-0 pt-2 sm:gap-1 sm:pt-0">
+          <h3 className="line-clamp-2 text-[14px] font-bold leading-[21px] text-ck-coInkStrong sm:text-[16px] sm:leading-[22px] sm:tracking-[-0.08px] sm:text-ck-signInk">
             {p.name}
           </h3>
-          <p className="truncate text-[13px] leading-[18px] text-ck-signBody">
+          <p className="truncate text-[13px] leading-[18px] text-ck-coMuted sm:text-ck-signBody">
             {p.brand ? `${p.brand} · ${p.unit}` : p.unit}
           </p>
         </div>
       </div>
 
-      <div className="flex flex-col gap-3.5 pt-3">
+      <div className="flex flex-col gap-2 pt-1 sm:gap-3.5 sm:pt-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[18px] font-bold leading-6 tracking-[-0.18px] tabular-nums text-ck-signInk">
             ₹{p.price}
@@ -98,11 +98,11 @@ export default function AddonCard({
         </div>
 
         {soldOut ? (
-          <span className="grid h-12 w-full place-items-center rounded-full bg-surface-tertiary text-[12px] font-bold tracking-[0.24px] text-ink-tertiary">
+          <span className="grid h-[52px] w-full place-items-center rounded-full bg-surface-tertiary text-[13px] font-bold text-ink-tertiary sm:h-12 sm:text-[12px] sm:tracking-[0.24px]">
             Sold out
           </span>
         ) : inBasket ? (
-          <div className="flex h-12 w-full items-center justify-between rounded-full bg-ck-imInk px-1.5 text-white drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
+          <div className="flex h-[52px] w-full items-center justify-between rounded-full bg-[#6d28d9] px-1.5 text-white drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] sm:h-12 sm:bg-ck-imInk">
             <button
               type="button"
               onClick={() => onSetQty(qty - 1)}
@@ -128,7 +128,7 @@ export default function AddonCard({
             type="button"
             onClick={onAdd}
             aria-label={`Add ${p.name}`}
-            className="h-12 w-full rounded-full bg-white text-[12px] font-bold tracking-[0.24px] text-ck-imInk shadow-[0_0_0_1px_#e5ddf5] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] transition hover:bg-ck-imTint active:scale-[0.98]"
+            className="h-[52px] w-full rounded-full border border-ck-ocHair bg-white text-[13px] font-bold text-[#6d28d9] transition hover:bg-ck-imTint active:scale-[0.98] sm:h-12 sm:border-0 sm:text-[12px] sm:tracking-[0.24px] sm:text-ck-imInk sm:shadow-[0_0_0_1px_#e5ddf5] sm:drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
           >
             Add +
           </button>

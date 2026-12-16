@@ -238,6 +238,82 @@ button:not(:disabled):active,
   /* Section reveal helper */
   .reveal { @apply animate-fade-in-up; }
 
+  /*
+    The home banner's conveyor.
+
+    The track holds the items TWICE and slides a full half of itself, so the
+    second copy is exactly where the first was when the cycle restarts — the
+    loop has no seam and needs no JS. Left to right, so it reads as a table
+    being carried past rather than scrolling away from you.
+  */
+  @keyframes ck-belt {
+    from { transform: translate3d(-50%, 0, 0); }
+    to   { transform: translate3d(0, 0, 0); }
+  }
+  .ck-belt-track {
+    animation: ck-belt 32s linear infinite;
+    will-change: transform;
+  }
+  /*
+    The scalloped table edge, rolling. Animating background-position by
+    exactly one tile is what makes it seamless: translating a track by a
+    percentage of the viewport lands mid-scallop at most widths and shows a
+    jump on every loop.
+  */
+  @keyframes ck-scallop-roll {
+    from { background-position-x: 0; }
+    to   { background-position-x: 108px; }
+  }
+  .ck-scallop {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='108' height='36'%3E%3Ccircle cx='18' cy='0' r='18' fill='%23c43b2f'/%3E%3Ccircle cx='54' cy='0' r='18' fill='%23f2b134'/%3E%3Ccircle cx='90' cy='0' r='18' fill='%234a8b3c'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-position: 0 0;
+    animation: ck-scallop-roll 3s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ck-belt-track { animation: none; transform: none; }
+    .ck-scallop { animation: none; }
+  }
+
+  /*
+    Staggered entrance for a page's cards.
+    `.ck-enter` on a container makes each direct child rise and fade in, a
+    beat apart, instead of the whole page snapping into place. Six steps is
+    enough for any screen in the flow; anything past the sixth shares the
+    last delay rather than trailing further behind, because a seventh card is
+    usually below the fold and would animate where nobody is looking.
+  */
+  .ck-enter > * {
+    /*
+      `backwards`, not `both`. `both` leaves the final keyframe's
+      transform: translateY(0) applied forever, and a transformed ancestor
+      becomes a containing block — which silently breaks the sticky action
+      bars. `backwards` holds the start state through the delay and then
+      hands the element back to its natural, untransformed style.
+    */
+    @apply animate-fade-in-up;
+    animation-duration: 0.42s;
+    animation-fill-mode: backwards;
+  }
+  .ck-enter > *:nth-child(1) { animation-delay: 0ms; }
+  .ck-enter > *:nth-child(2) { animation-delay: 55ms; }
+  .ck-enter > *:nth-child(3) { animation-delay: 110ms; }
+  .ck-enter > *:nth-child(4) { animation-delay: 165ms; }
+  .ck-enter > *:nth-child(5) { animation-delay: 220ms; }
+  .ck-enter > *:nth-child(n + 6) { animation-delay: 275ms; }
+
+  /*
+    A sticky action bar must never be animated by its container's stagger —
+    the transform creates a containing block and the bar stops sticking.
+  */
+  .ck-enter > .sticky { animation: none; }
+
+  /* Motion is decoration here; the content is identical without it. */
+  @media (prefers-reduced-motion: reduce) {
+    .ck-enter > * { animation: none; }
+  }
+
   /* ── Unified section header — shared by /create & /work (.wsection aliases). ── */
   .section-title, .wsection {
     @apply text-sm font-bold uppercase tracking-[0.14em] text-ink-tertiary flex items-center gap-2;

@@ -3,8 +3,61 @@ import { useSwiggy } from '../state/SwiggyContext';
 import AddressPicker from './AddressPicker';
 import AddAddressForm from './AddAddressForm';
 import { Link } from 'react-router-dom';
-import { IconBolt, IconMapPin, IconArrowRight, IconUtensils } from './icons/Icons';
+import { IconMapPin, IconUtensils } from './icons/Icons';
 import Spinner from './Spinner';
+// Figma 505:15835 — the sign-in frame's own glyphs. The one exception is the
+// mark on the Continue button: the frame reuses the address pin there (the
+// identical asset the delivery-address field uses), which on a "Continue with
+// Swiggy" button reads as a location picker. The real Swiggy logo goes in
+// instead, oversized inside the circular well because its PNG has opaque
+// white corners that a clip would otherwise slice through.
+import icSwiggyMark from '../assets/home2/card-swiggy-icon.png';
+import icArrow from '../assets/signin/arrow.svg';
+import icLink from '../assets/signin/f-link.svg';
+import icSync from '../assets/signin/f-sync.svg';
+import icSplit from '../assets/signin/f-split.svg';
+import icShield from '../assets/signin/shield.svg';
+
+/**
+ * The frame's page ground: #faf8f5 with a warm bloom behind the headline.
+ * Shared by sign-in and the Swiggy-outage screen, which is the same screen
+ * with a different thing to say.
+ */
+const GATE_BG =
+  'min-h-[calc(100vh-56px)] bg-[#faf8f5] bg-[radial-gradient(ellipse_81%_73%_at_50%_20%,#fff3eb_0%,#faf8f5_65%)]';
+
+/** Pill → headline → lede. The frame opens both screens with this stack. */
+function GateHead({ tag, title, children }: { tag: string; title: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <span className="inline-flex items-center gap-2 rounded-full bg-[#fff3eb] px-3 py-1">
+        <span className="size-2 rounded-full bg-[#f5721e]" />
+        <span className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.5px] text-[#8c3b0b]">
+          {tag}
+        </span>
+      </span>
+      <h1 className="text-center text-[36px] font-extrabold leading-[42px] tracking-[-0.8px] text-[#241c18]">
+        {title}
+      </h1>
+      <p className="text-center text-[15px] leading-[22px] text-[#6f655e]">{children}</p>
+    </div>
+  );
+}
+
+/** One of the three rows inside the white card. */
+function GateFeature({ icon, title, body }: { icon: string; title: string; body: string }) {
+  return (
+    <div className="flex items-start gap-3.5">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#fff3eb]">
+        <img src={icon} alt="" aria-hidden="true" width={20} height={20} className="size-5" />
+      </span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h2 className="text-[14px] font-semibold leading-[18px] text-[#241c18]">{title}</h2>
+        <p className="text-[12px] leading-[17px] text-[#6f655e]">{body}</p>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Blocks the food flow until we have (a) a Swiggy grant and (b) a delivery
@@ -33,30 +86,80 @@ export default function SwiggyGate({ children }: { children: ReactNode }) {
 
   if (!connected) {
     return (
-      <div className="max-w-md mx-auto px-5 py-16">
-        <div className="card p-6 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-orange-50 text-swiggy-orange grid place-items-center mx-auto">
-            <IconBolt size={26} />
+      <div className={GATE_BG}>
+        <div className="mx-auto flex max-w-[480px] flex-col items-center gap-6 px-6 py-16">
+          {/*
+            The frame prints the same "orders on your own Swiggy account"
+            sentence twice — once as the lede and again inside the card. It
+            is kept once; the card's slot carries the OTP / new-account fact
+            instead, which is the thing a first-time visitor actually needs.
+          */}
+          <GateHead tag="Shared dining made simple" title={<>Sign in to<br />order together</>}>
+            CaterKart orders on{' '}
+            <b className="font-bold text-[#241c18]">your own Swiggy account</b>, so it&rsquo;s your
+            addresses, your payments and your order history — we just coordinate the group.
+          </GateHead>
+
+          <div className="flex w-full flex-col gap-5 rounded-[24px] bg-white p-5 drop-shadow-[0px_8px_15px_#241c180f]">
+            <div className="flex flex-col gap-3">
+              <button
+                onClick={() => void connect()}
+                className="flex min-h-[56px] w-full items-center justify-center gap-3 rounded-full border border-[#f5721e] bg-white px-[21px] py-3 transition hover:bg-[#fff8f3] active:scale-[0.995]"
+              >
+                <span className="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-[#fff3eb]">
+                  <img
+                    src={icSwiggyMark}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute left-[-10.4%] top-[-6.98%] h-[114.73%] w-[118.4%] max-w-none"
+                  />
+                </span>
+                <span className="text-[15px] font-semibold leading-5 text-[#241c18]">
+                  Continue with Swiggy
+                </span>
+                <img src={icArrow} alt="" aria-hidden="true" width={18} height={18} className="size-[18px] shrink-0" />
+              </button>
+
+              {error && (
+                <p className="rounded-lg bg-red-50 px-3 py-2 text-center text-[12px] font-semibold leading-[17px] text-swiggy-red">
+                  {error}
+                </p>
+              )}
+
+              <p className="text-center text-[12px] leading-[17px] text-[#6f655e]">
+                Sign in with your phone and OTP — if you don&rsquo;t have a Swiggy account yet, the
+                same step creates one. We&rsquo;ll keep you signed in until you disconnect.
+              </p>
+            </div>
+
+            <div className="h-px w-full border-t border-[#e8e2dc]" />
+
+            <div className="flex flex-col gap-4">
+              <GateFeature
+                icon={icLink}
+                title="Friends order from a link"
+                body="They pick their own dishes. No app, no account, nothing to install."
+              />
+              <GateFeature
+                icon={icSync}
+                title="Everything arrives together"
+                body="We stagger each restaurant so the whole table lands at one moment."
+              />
+              <GateFeature
+                icon={icSplit}
+                title="The bill splits itself"
+                body="Evenly or by what each person ate, settled over UPI afterwards."
+              />
+            </div>
           </div>
-          <h2 className="mt-4 text-xl font-black tracking-tight text-ink-primary">
-            Continue with Swiggy
-          </h2>
-          <p className="mt-2 text-sm text-ink-secondary leading-relaxed">
-            CaterKart orders through Swiggy on your behalf. Sign in with your phone and OTP — and if
-            you don't have a Swiggy account yet, the same step creates one. We never see your
-            password, and the session stays on our server, never in this browser.
-          </p>
-          {error && (
-            <p className="mt-3 text-xs font-semibold text-swiggy-red bg-red-50 rounded-lg px-3 py-2">
-              {error}
+
+          <div className="flex items-start gap-2 px-2">
+            <img src={icShield} alt="" aria-hidden="true" width={16} height={16} className="mt-0.5 size-4 shrink-0" />
+            <p className="text-[12px] leading-[17px] text-[#6f655e]">
+              Swiggy signs you in — CaterKart never sees your password. Your access token is
+              encrypted on our server and never reaches your browser.
             </p>
-          )}
-          <button onClick={() => void connect()} className="btn-primary w-full mt-5">
-            Continue with Swiggy
-          </button>
-          <p className="mt-3 text-[11px] text-ink-tertiary">
-            We'll keep you signed in — you'll only do this again if you disconnect.
-          </p>
+          </div>
         </div>
       </div>
     );
@@ -74,55 +177,70 @@ export default function SwiggyGate({ children }: { children: ReactNode }) {
   */
   if (connected && error && addresses.length === 0 && !loadingAddresses) {
     return (
-      <div className="mx-auto max-w-lg px-5 py-16">
-        <div className="animate-fade-in-up rounded-3xl bg-white p-7 text-center shadow-[0_16px_48px_rgba(56,47,43,0.12)]">
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-50 text-amber-600">
-            <IconBolt size={26} />
-          </div>
-          <h2 className="mt-4 text-[22px] font-extrabold tracking-[-0.5px] text-ck-planInk">
-            Swiggy is having a moment
-          </h2>
-          <p className="mx-auto mt-2 max-w-sm text-[15px] leading-6 text-ck-ocLabel">
-            They aren’t responding right now, so we can’t load restaurants. Nothing is wrong on
-            your side — you’re still signed in, and we’ll pick straight back up when they’re back.
-          </p>
+      <div className={GATE_BG}>
+        <div className="mx-auto flex max-w-[480px] animate-fade-in-up flex-col items-center gap-6 px-6 py-16">
+          <GateHead tag="Swiggy is unreachable" title="Swiggy is having a moment">
+            They aren&rsquo;t responding right now, so we can&rsquo;t load restaurants. Nothing is
+            wrong on your side —{' '}
+            <b className="font-bold text-[#241c18]">you&rsquo;re still signed in</b>, and we&rsquo;ll
+            pick straight back up when they&rsquo;re back.
+          </GateHead>
 
           {/* The pivot: our own kitchen, which does not depend on Swiggy at all. */}
-          <div className="mt-7 rounded-2xl bg-ck-ocPeach/60 p-5 text-left">
-            <div className="flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-ck-planOrange shadow-[0_1px_2px_rgba(56,47,43,0.06)]">
-                <IconUtensils size={20} />
-              </span>
-              <div className="min-w-0">
-                <div className="text-[15px] font-bold text-ck-planInk">
-                  Meanwhile — order meal boxes
+          <div className="flex w-full flex-col gap-5 rounded-[24px] bg-white p-5 drop-shadow-[0px_8px_15px_#241c180f]">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-start gap-3.5">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#fff3eb] text-[#f5721e]">
+                  <IconUtensils size={20} />
+                </span>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <h2 className="text-[14px] font-semibold leading-[18px] text-[#241c18]">
+                    Meanwhile — order meal boxes
+                  </h2>
+                  <p className="text-[12px] leading-[17px] text-[#6f655e]">
+                    CaterBox is our own FSSAI-licensed kitchen. Build a box exactly how you want it
+                    — your combos, your packaging, your headcount — with no Swiggy needed.
+                  </p>
                 </div>
-                <p className="mt-1 text-[14px] leading-5 text-ck-ocLabel">
-                  CaterBox is our own FSSAI-licensed kitchen. Build a box exactly how you want it —
-                  your combos, your packaging, your headcount — with no Swiggy needed.
-                </p>
               </div>
+
+              <Link
+                to="/caterbox"
+                className="flex min-h-[56px] w-full items-center justify-center gap-3 rounded-full border border-[#f5721e] bg-white px-[21px] py-3 transition hover:bg-[#fff8f3] active:scale-[0.995]"
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#fff3eb] text-[#f5721e]">
+                  <IconUtensils size={18} />
+                </span>
+                <span className="text-[15px] font-semibold leading-5 text-[#241c18]">
+                  Explore the CaterBox menu
+                </span>
+                <img src={icArrow} alt="" aria-hidden="true" width={18} height={18} className="size-[18px] shrink-0" />
+              </Link>
             </div>
-            <Link
-              to="/caterbox"
-              className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-[15px] font-bold text-ck-planInk shadow-[0_8px_24px_-4px_rgba(249,127,26,0.35)] transition hover:brightness-105"
-            >
-              Explore the CaterBox menu
-              <IconArrowRight size={15} />
-            </Link>
+
+            <div className="h-px w-full border-t border-[#e8e2dc]" />
+
+            <div className="flex flex-col items-center gap-2">
+              <button
+                onClick={() => void refresh()}
+                className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-[#6f655e] underline-offset-4 transition hover:text-[#241c18] hover:underline"
+              >
+                Or try Swiggy again
+              </button>
+              {/* The specific reason, for anyone who wants it — not the headline. */}
+              {error && (
+                <p className="text-center text-[12px] leading-[17px] text-ck-vdNote">{error}</p>
+              )}
+            </div>
           </div>
 
-          <button
-            onClick={() => void refresh()}
-            className="mt-4 text-[14px] font-semibold text-ck-ocLabel underline-offset-4 transition hover:text-ck-planInk hover:underline"
-          >
-            Or try Swiggy again
-          </button>
-
-          {/* The specific reason, for anyone who wants it — not the headline. */}
-          {error && (
-            <p className="mt-4 text-[12px] leading-4 text-ck-vdNote">{error}</p>
-          )}
+          <div className="flex items-start gap-2 px-2">
+            <img src={icShield} alt="" aria-hidden="true" width={16} height={16} className="mt-0.5 size-4 shrink-0" />
+            <p className="text-[12px] leading-[17px] text-[#6f655e]">
+              Your Swiggy connection is untouched — nothing has been signed out and no order has
+              been placed. This page refreshes itself the moment Swiggy answers again.
+            </p>
+          </div>
         </div>
       </div>
     );

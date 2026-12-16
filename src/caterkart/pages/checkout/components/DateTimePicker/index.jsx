@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from "react";
+import icCalPrev from "../../../../assets/checkout/cal-prev.svg";
+import icCalNext from "../../../../assets/checkout/cal-next.svg";
 import { IconChevronLeft, IconChevronRight } from "../../../../../components/icons/Icons";
 
 // =====================================================
@@ -13,7 +15,7 @@ import { IconChevronLeft, IconChevronRight } from "../../../../../components/ico
 //
 // The contract is unchanged: value and onChange speak the same
 // "YYYY-MM-DDTHH:MM" local string the order persists, and `minDate` still
-// enforces the 7-day lead time.
+// enforces the lead time (ORDER_LEAD_DAYS in services/pricing.js).
 // =====================================================
 
 const DAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -115,9 +117,9 @@ export default function DateTimePicker({ value, onChange, minDate, mealSlot = nu
   return (
     <div className="flex flex-col gap-6 lg:flex-row">
       {/* ── Month grid ── */}
-      <div className="min-w-0 flex-1 rounded-[20px] bg-ck-planWell p-4">
+      <div className="min-w-0 flex-1 rounded-[20px] bg-ck-coWell p-2 sm:p-4">
         <div className="flex items-center justify-between px-1">
-          <span className="text-base font-bold tracking-[-0.08px] text-ck-planInk">
+          <span className="text-[16px] font-bold text-ck-coInkStrong">
             {MONTHS[cursor.getMonth()]} {cursor.getFullYear()}
           </span>
           <div className="flex items-center gap-1">
@@ -125,17 +127,17 @@ export default function DateTimePicker({ value, onChange, minDate, mealSlot = nu
               type="button"
               aria-label="Previous month"
               onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
-              className="grid h-8 w-8 place-items-center rounded-full text-ck-planInk transition hover:bg-white"
+              className="grid size-11 place-items-center rounded-full text-ck-planInk transition hover:bg-white sm:size-8"
             >
-              <IconChevronLeft size={14} />
+              <img src={icCalPrev} alt="" aria-hidden="true" className="size-4" />
             </button>
             <button
               type="button"
               aria-label="Next month"
               onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
-              className="grid h-8 w-8 place-items-center rounded-full text-ck-planInk transition hover:bg-white"
+              className="grid size-11 place-items-center rounded-full text-ck-planInk transition hover:bg-white sm:size-8"
             >
-              <IconChevronRight size={14} />
+              <img src={icCalNext} alt="" aria-hidden="true" className="size-4" />
             </button>
           </div>
         </div>
@@ -144,7 +146,7 @@ export default function DateTimePicker({ value, onChange, minDate, mealSlot = nu
           {DAY_LABELS.map((d, i) => (
             <div
               key={`${d}-${i}`}
-              className="grid h-6 place-items-center text-xs font-semibold text-ck-signBody"
+              className="grid h-6 place-items-center text-[12px] font-bold uppercase tracking-[0.6px] text-ck-coMuted"
             >
               {d}
             </div>
@@ -163,12 +165,12 @@ export default function DateTimePicker({ value, onChange, minDate, mealSlot = nu
                 disabled={disabled}
                 onClick={() => pickDay(date)}
                 aria-pressed={selected}
-                className={`grid h-9 place-items-center rounded-[48px] text-base font-semibold tracking-[-0.08px] transition ${
+                className={`grid h-11 place-items-center rounded-[48px] text-[13px] transition sm:h-9 ${
                   selected
-                    ? "bg-ck-planOrange font-bold text-white shadow-[0_4px_6px_rgba(249,127,26,0.35)]"
+                    ? "bg-ck-coAccent font-bold text-white shadow-[0_4px_6px_rgba(255,121,15,0.35)]"
                     : disabled
-                      ? "cursor-not-allowed text-ck-cbMute/50"
-                      : "text-ck-planInk hover:bg-white"
+                      ? "cursor-not-allowed font-medium text-ck-coMuted/50"
+                      : "font-bold text-ck-coInkStrong hover:bg-white"
                 }`}
               >
                 {date.getDate()}
@@ -180,10 +182,10 @@ export default function DateTimePicker({ value, onChange, minDate, mealSlot = nu
 
       {/* ── Time slots ── */}
       <div className="flex w-full flex-col gap-1 lg:w-[228px]">
-        <span className="text-xs font-semibold uppercase tracking-[0.6px] text-ck-signBody">
+        <span className="text-[12px] font-bold uppercase leading-4 tracking-[0.6px] text-ck-coMuted">
           Time{win ? ` · ${prettyTime(win.from)}–${prettyTime(win.to)}` : ""}
         </span>
-        <div className="max-h-[224px] space-y-1.5 overflow-y-auto pr-1">
+        <div className="max-h-[224px] space-y-1.5 overflow-y-auto overscroll-contain pr-1">
           {slots.map((t) => {
             const selected = t === time;
             return (
@@ -192,10 +194,10 @@ export default function DateTimePicker({ value, onChange, minDate, mealSlot = nu
                 type="button"
                 onClick={() => pickTime(t)}
                 aria-pressed={selected}
-                className={`block w-full rounded-[48px] px-3.5 py-2 text-left text-base tracking-[-0.08px] transition ${
+                className={`flex min-h-[44px] w-full items-center rounded-[48px] px-4 py-2 text-left text-[13px] font-bold transition ${
                   selected
-                    ? "bg-ck-planOrange font-bold text-white shadow-[0_4px_6px_rgba(249,127,26,0.3)]"
-                    : "font-semibold text-ck-signInk hover:bg-ck-planWell"
+                    ? "bg-ck-coAccent text-white shadow-[0_4px_6px_rgba(255,121,15,0.3)]"
+                    : "text-ck-coInkStrong hover:bg-ck-coField"
                 }`}
               >
                 {prettyTime(t)}

@@ -35,6 +35,55 @@ import tickRadio from "../../assets/figma/ic-tick-radio.svg";
  * it is one control and should not read differently per page. Its props are
  * unchanged.
  */
+/**
+ * The four packaging choices, built once.
+ *
+ * Exported because the mobile flow splits them across three surfaces — the
+ * selected one in a summary card, all four in a bottom sheet, and the inline
+ * list on desktop. They have to agree on titles, prices and which is included.
+ */
+export function packagingOptionList(boxType = 3) {
+  const carrierOff = carrierSavingPerBox(boxType);
+return [
+  {
+    id: "plain",
+    img: packStandard,
+    title: "Standard packaging",
+    note: "Included",
+    desc: "Individually sealed disposable boxes — included, no extra cost.",
+  },
+  {
+    id: "biodegradable",
+    img: packBiodegradable,
+    title: "Biodegradable packaging",
+    tag: "Eco-friendly",
+    price: `+₹${BIODEGRADABLE_PRICE}/box`,
+    desc: "Compostable, plant-based boxes & wooden cutlery — better for the planet.",
+  },
+  {
+    id: "cobrand",
+    img: packCustomized,
+    title: "Customized packaging",
+    price: `+₹${CO_BRAND_PRICE}/box`,
+    desc: "Add your brand or event details to every box's sleeve.",
+    // Nothing is designed at checkout — the sleeve artwork is agreed
+    // afterwards, so say so here rather than let someone assume they have
+    // just ordered something specific.
+    followUp: "Our team will contact you to finalise the exact design.",
+  },
+  {
+    id: "carrier",
+    img: packCarrier,
+    title: "Reusable carriers",
+    tag: "Eco-friendly",
+    // A saving, not a surcharge — the frame prints it in emerald, not orange.
+    price: carrierOff > 0 ? `−₹${carrierOff}/box` : null,
+    saving: true,
+    desc: "Returnable carriers instead of disposables — lowers your per-box cost.",
+  },
+];
+}
+
 const PackagingOptions = ({
   value = "plain",
   onChange,
@@ -42,46 +91,7 @@ const PackagingOptions = ({
   label = "Packaging",
   className = "",
 }) => {
-  const carrierOff = carrierSavingPerBox(boxType);
-
-  const OPTIONS = [
-    {
-      id: "plain",
-      img: packStandard,
-      title: "Standard packaging",
-      note: "Included",
-      desc: "Individually sealed disposable boxes — included, no extra cost.",
-    },
-    {
-      id: "biodegradable",
-      img: packBiodegradable,
-      title: "Biodegradable packaging",
-      tag: "Eco-friendly",
-      price: `+₹${BIODEGRADABLE_PRICE}/box`,
-      desc: "Compostable, plant-based boxes & wooden cutlery — better for the planet.",
-    },
-    {
-      id: "cobrand",
-      img: packCustomized,
-      title: "Customized packaging",
-      price: `+₹${CO_BRAND_PRICE}/box`,
-      desc: "Add your brand or event details to every box's sleeve.",
-      // Nothing is designed at checkout — the sleeve artwork is agreed
-      // afterwards, so say so here rather than let someone assume they have
-      // just ordered something specific.
-      followUp: "Our team will contact you to finalise the exact design.",
-    },
-    {
-      id: "carrier",
-      img: packCarrier,
-      title: "Reusable carriers",
-      tag: "Eco-friendly",
-      // A saving, not a surcharge — the frame prints it in emerald, not orange.
-      price: carrierOff > 0 ? `−₹${carrierOff}/box` : null,
-      saving: true,
-      desc: "Returnable carriers instead of disposables — lowers your per-box cost.",
-    },
-  ];
+  const OPTIONS = packagingOptionList(boxType);
 
   return (
     <div className={`flex flex-col gap-4 ${className}`.trim()}>

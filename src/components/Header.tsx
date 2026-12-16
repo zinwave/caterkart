@@ -74,14 +74,12 @@ export default function Header() {
           */}
           <Link
             to="/"
-            className="flex items-center gap-2 group shrink-0 active:scale-95 transition"
+            className="flex min-h-[44px] items-center gap-2 group shrink-0 active:scale-95 transition"
           >
-            <LogoMark
-              size={40}
-              tone="plan"
-              className="drop-shadow-[0_4px_12px_rgba(249,127,26,0.3)] transition-transform group-hover:scale-105 group-hover:rotate-[-4deg]"
-            />
-            <span className="font-bold text-[24px] tracking-[-0.6px] text-ck-signInk hidden sm:block leading-none">
+            <LogoMark size={28} />
+            {/* Figma 498:11778 shows the wordmark on mobile too, at 14px —
+                it used to be hidden under sm, leaving a bare glyph. */}
+            <span className="text-[14px] font-bold leading-none tracking-[-0.24px] text-ck-signInk sm:text-[24px] sm:tracking-[-0.6px]">
               Cater<span className="text-ck-planOrange">Kart</span>
             </span>
           </Link>
@@ -160,6 +158,14 @@ export default function Header() {
                 ...(user
                   ? [{ key: 'orders', label: 'My Swiggy orders', sublabel: 'Group orders placed through Swiggy', to: '/orders' } as ProfileMenuItem]
                   : [{ key: 'signin', label: 'Sign in with Swiggy', sublabel: 'To order together from restaurants', to: '/login' } as ProfileMenuItem]),
+                /*
+                  The two products. On a phone this menu is the only chrome
+                  that carries them — the primary nav row is dropped below md
+                  to match Figma 498:11767, so stranding them here would leave
+                  no way into either product from a deep page.
+                */
+                { key: 'group', label: 'Group ordering', sublabel: 'Many restaurants, one order', to: '/create' } as ProfileMenuItem,
+                { key: 'caterbox', label: 'CaterBox meal boxes', sublabel: 'One box per guest, 30–500', to: '/caterbox' } as ProfileMenuItem,
                 { key: 'track', label: 'Track a CaterBox order', sublabel: 'Meal boxes — no sign-in needed', to: '/caterbox/track' } as ProfileMenuItem,
                 // Hidden while CaterKart for Work is off; /work still resolves.
                 ...(SHOW_WORK
@@ -182,10 +188,19 @@ export default function Header() {
           </div>
         </div>
 
-        {/* Row 1b — the primary nav on small screens, where it does not fit
-            beside the brand. Same three destinations, same active rule. */}
+        {/*
+          Row 1b — the primary nav, md and under.
+
+          Figma 498:11767 is a SINGLE 56px row: brand on the left, help and
+          avatar on the right, nothing else. This row is what made our mobile
+          header 116px against the frame's 62px, so it is gone below md.
+
+          Its three destinations are not stranded: Track order was already in
+          the profile menu, and Group ordering / Meal boxes are added to it
+          below so every entry point survives the row being dropped.
+        */}
         {!onCreate && !showAdminTabs && (
-          <div className="md:hidden">
+          <div className="hidden">
             <nav
               aria-label="Primary"
               className="no-scrollbar mx-auto flex h-11 max-w-[1152px] items-center gap-5 overflow-x-auto px-5 md:px-6"

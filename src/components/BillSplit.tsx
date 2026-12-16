@@ -57,10 +57,10 @@ export default function BillSplit({
   const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 
   return (
-    <div className="flex flex-col gap-5 rounded-3xl bg-ck-gcInk p-7 shadow-[0_20px_48px_-8px_rgba(58,47,42,0.28)]">
+    <div className="flex flex-col gap-4 rounded-[24px] bg-[#2e231d] p-5 drop-shadow-[0px_12px_16px_#241c182e] sm:gap-5 sm:rounded-3xl sm:bg-ck-gcInk sm:p-7 sm:shadow-[0_20px_48px_-8px_rgba(58,47,42,0.28)] sm:drop-shadow-none">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold leading-7 text-ck-cream">Bill summary</h2>
-        <span className="shrink-0 rounded-full bg-ck-cnPeople px-2.5 py-0.5 text-[12px] font-semibold leading-4 text-ck-cnSaveBg">
+        <h2 className="text-[18px] font-bold leading-6 tracking-[-0.2px] text-white sm:text-lg sm:leading-7 sm:tracking-normal sm:text-ck-cream">Bill summary</h2>
+        <span className="shrink-0 rounded-full bg-ck-cnPeople px-2.5 py-0.5 text-[11px] font-bold leading-4 text-[#166534] sm:text-[12px] sm:font-semibold sm:text-ck-cnSaveBg">
           {groupSize} {groupSize === 1 ? 'person' : 'people'}
         </span>
       </div>
@@ -91,10 +91,10 @@ export default function BillSplit({
 
       <div>
         <div className="flex items-end justify-between gap-3">
-          <span className="text-lg font-bold leading-7 text-ck-cream">
+          <span className="text-[14px] leading-5 text-[#ffffffcc] sm:text-lg sm:font-bold sm:leading-7 sm:text-ck-cream">
             {priced ? 'Total' : 'Subtotal'}
           </span>
-          <span className="text-2xl font-extrabold leading-8 tabular-nums text-ck-cream">
+          <span className="text-[36px] font-extrabold leading-[42px] tabular-nums text-white sm:text-2xl sm:leading-8 sm:text-ck-cream">
             {inr(totals.grand)}
           </span>
         </div>

@@ -4,6 +4,7 @@ import { FaArrowRight, FaRegCalendarAlt } from "react-icons/fa";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import "./ConfigModal.scss";
+import { ORDER_LEAD_DAYS, getMinEventDate } from "../../../services/pricing";
 
 /**
  * ConfigModal (full-page panel)
@@ -12,18 +13,16 @@ import "./ConfigModal.scss";
  * - veg + nonVeg must equal guestsFromRoute when provided; the two inputs are
  *   auto-linked so the total is always satisfied while typing.
  * - veg-only forces nonVeg = 0 and collapses the split.
- * - Event must be at least 7 days out (picker min and validation use the same instant).
+ * - Event must be at least ORDER_LEAD_DAYS out (picker min and validation share one instant).
  *
  * Props: show, initial, guestsFromRoute, onSave, onClose
  */
 
 const pad = (n) => String(n).padStart(2, "0");
 
-/** Earliest selectable event datetime: start of day, 7 days from now. */
+/** Earliest selectable event datetime, plus the <input type=datetime-local> form of it. */
 const getMinEventDateTime = () => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + 7);
+  const d = getMinEventDate();
   const minStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T00:00`;
   return { minDate: d, minStr };
 };
@@ -138,7 +137,7 @@ const ConfigModal = ({ show, inline = false, hideDate = false, initial = {}, mea
    * Preselect rather than open empty: the earliest bookable date (today + 7)
    * at the hour this meal is normally served. Someone ordering breakfast gets
    * 8:00 am on the first available day and can move it from there, instead of
-   * being handed a blank field and a 7-day rule to work out.
+   * being handed a blank field and a lead-time rule to work out.
    *
    * When the meal slot changes under an existing pick, the time is pulled
    * back into the new window — switching Breakfast to Snacks must not leave
@@ -190,7 +189,7 @@ const ConfigModal = ({ show, inline = false, hideDate = false, initial = {}, mea
       if (Number.isNaN(dt.getTime())) {
         errs.eventTime = "Invalid date / time.";
       } else if (dt.getTime() < minDate.getTime()) {
-        errs.eventTime = `Event must be on or after ${minStr.split("T")[0]} (at least 7 days from now).`;
+        errs.eventTime = `Event must be on or after ${minStr.split("T")[0]} (at least ${ORDER_LEAD_DAYS} days from now).`;
       }
     }
 
@@ -258,7 +257,7 @@ const ConfigModal = ({ show, inline = false, hideDate = false, initial = {}, mea
             ) : (
               <p className="cfgHint">
                 {slot ? `${slotLabel(slot)} delivery ${windowLabel(win)} · ` : ""}
-                earliest {minStr.split("T")[0]}, book at least 7 days ahead.
+                earliest {minStr.split("T")[0]}, book at least {ORDER_LEAD_DAYS} days ahead.
               </p>
             )}
           </div>

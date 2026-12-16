@@ -15,7 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import { useParams } from 'react-router-dom';
 import { api, ApiError } from '../lib/api';
-import type { GuestPick, InvitePreview } from '../lib/api';
+import type { MemberStatus, GuestPick, InvitePreview } from '../lib/api';
 import type { Dish, Menu, Product, Restaurant } from '../lib/mcp/types';
 import { occasions } from '../data/mock';
 import RestaurantCard, { FoodImage } from '../components/RestaurantCard';
@@ -40,6 +40,8 @@ import {
   IconPlus,
   IconRefresh,
   IconSearch,
+  IconLinkOff,
+  IconLock,
   IconStar,
   IconStore,
   IconUsers,
@@ -465,6 +467,7 @@ export default function InviteGuest() {
       <FatalShell
         kind={fatal?.kind ?? 'error'}
         message={fatal?.message ?? 'We could not load this invite.'}
+        hostName={preview?.hostName}
         onRetry={() => void loadPreview()}
       />
     );
@@ -492,6 +495,10 @@ export default function InviteGuest() {
           locked={!!preview.invitedMember}
           busy={rsvpBusy}
           error={rsvpError}
+          hostName={preview.hostName}
+          occasion={preview.occasion}
+          addressLabel={preview.addressLabel}
+          hasAddress={preview.hasAddress}
           onConfirm={() => void submitRsvp()}
           onBack={() => setStep('landing')}
         />
@@ -503,6 +510,8 @@ export default function InviteGuest() {
           guestName={name}
           hostName={preview.hostName}
           occasionName={preview.occasion}
+          addressLabel={preview.addressLabel}
+          members={preview.members}
           hasAddress={preview.hasAddress}
           vegDefault={isVegDiet(dietary)}
           picks={picks}
@@ -560,7 +569,7 @@ function Landing({
         <div className="absolute -bottom-24 -left-12 w-64 h-64 rounded-full bg-white/10 blur-3xl pointer-events-none" />
         <div className="relative max-w-md mx-auto">
           <div className="flex items-center gap-2 text-white/95 text-[14px] font-black tracking-tight">
-            <LogoMark size={24} />
+            <LogoMark size={22} tone="onDark" />
             <span>
               Cater<span className="font-bold text-white/80">Kart</span>
             </span>
@@ -711,7 +720,7 @@ function BrandHeader({ maxW = 'max-w-md' }: { maxW?: string }) {
   return (
     <header className="bg-white border-b border-line-subtle sticky top-0 z-20">
       <div className={`${maxW} mx-auto px-5 h-14 flex items-center gap-2.5`}>
-        <LogoMark size={28} />
+        <LogoMark size={24} />
         <div className="leading-none">
           <div className="font-black text-[15px] tracking-tight text-ink-primary">
             Cater<span className="text-swiggy-orange">Kart</span>
@@ -733,6 +742,10 @@ function Rsvp({
   locked,
   busy,
   error,
+  hostName,
+  occasion,
+  addressLabel,
+  hasAddress,
   onConfirm,
   onBack,
 }: {
@@ -743,110 +756,312 @@ function Rsvp({
   locked: boolean;
   busy: boolean;
   error: string | null;
+  hostName: string;
+  occasion: string;
+  addressLabel: string;
+  hasAddress: boolean;
   onConfirm: () => void;
   onBack: () => void;
 }) {
+  const host = firstName(hostName);
+  const nameId = 'gi-name';
+  const errId = 'gi-name-err';
   return (
-    <div>
-      <BrandHeader />
+    <div className="grid min-h-screen place-items-center bg-ck-cream px-5 py-8">
+      <div className="w-full max-w-[540px]">
+        <button
+          onClick={onBack}
+          className="mb-3 inline-flex items-center gap-1 text-[13px] font-semibold text-ck-giBody transition hover:text-ck-giInk"
+        >
+          ← Back
+        </button>
 
-      {/* Warm accent strip so the form doesn't float on grey */}
-      <div className="bg-gradient-to-b from-orange-50/70 to-transparent">
-        <div className="max-w-md mx-auto px-5 pt-5 pb-2">
-          <button
-            onClick={onBack}
-            className="text-sm font-semibold text-ink-tertiary hover:text-ink-secondary inline-flex items-center gap-1"
-          >
-            ← Back
-          </button>
-          <div className="mt-3 inline-flex items-center gap-1.5 chip chip-orange">
-            <IconCheck size={12} /> Almost there
+        <div className="animate-fade-in rounded-[20px] border border-ck-giLine bg-white p-6 shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1),0_8px_10px_-6px_rgba(0,0,0,0.1)] sm:p-[33px]">
+          <div className="border-b border-ck-giLine pb-[13px] text-[11px] font-bold uppercase leading-4 tracking-[0.6px] text-ck-giBody">
+            Guest invite
           </div>
-          <h1 className="mt-2.5 text-[26px] font-black tracking-tight text-ink-primary leading-[1.1]">
-            A few quick details
+
+          {/* Who is asking, and for what */}
+          <div className="flex items-center gap-3 pt-4">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ck-giAccent text-[16px] font-bold leading-[22px] text-white">
+              {host.slice(0, 1).toUpperCase()}
+            </span>
+            <p className="min-w-0 text-[14px] leading-5 text-ck-giBody">
+              <span className="font-semibold text-ck-giInk">{host}</span> invited you to{' '}
+              <span className="font-semibold text-ck-giInk">{occasion}</span>
+            </p>
+          </div>
+
+          <h1 className="pt-4 text-[24px] font-bold leading-[30px] tracking-[-0.25px] text-ck-giInk">
+            {locked ? `Welcome back! Just check these over.` : 'Welcome! What should we call you?'}
           </h1>
-          <p className="text-[14px] text-ink-secondary mt-1.5 leading-relaxed">
-            {locked
-              ? 'The host already added you — just check the details below.'
-              : 'This is how the host knows what to order for you.'}
-          </p>
-        </div>
-      </div>
 
-      <div className="max-w-md mx-auto px-5 pb-8">
-        <div className="card p-4 space-y-4">
-          <div>
-            <label className="text-[11px] uppercase tracking-[0.1em] font-bold text-ink-tertiary">
-              Your name
-            </label>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Your name"
-              autoComplete="name"
-              className="mt-1.5 w-full rounded-lg border border-line-default px-3 py-2.5 text-sm outline-none focus:border-swiggy-orange focus:ring-2 focus:ring-orange-100 placeholder:text-ink-tertiary"
-            />
-          </div>
-
-          <div>
-            <div className="text-[11px] uppercase tracking-[0.1em] font-bold text-ink-tertiary mb-2">
-              Dietary preference
+          <div className="flex flex-col gap-4 pt-5">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={nameId} className="text-[14px] font-semibold leading-5 text-ck-giInk">
+                Your name <span className="text-ck-giNonVeg">*</span>
+              </label>
+              <input
+                id={nameId}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Aarav"
+                autoComplete="name"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? errId : undefined}
+                className="w-full rounded-2xl border border-ck-giLine bg-white px-[15px] py-3 text-[14px] text-ck-giInk outline-none transition placeholder:text-ck-giBody/60 focus:border-ck-giRing focus:ring-2 focus:ring-ck-giTint"
+              />
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              {DIETS.map((d) => {
-                const on = dietary === d;
-                return (
-                  <button
-                    key={d}
-                    onClick={() => setDietary(d)}
-                    aria-pressed={on}
-                    className={`px-3 py-2.5 rounded-xl font-bold border-2 transition flex items-center justify-center gap-2 text-sm ${
-                      on
-                        ? 'border-swiggy-orange bg-orange-50 text-swiggy-orange shadow-card'
-                        : 'border-line-default bg-white text-ink-secondary hover:border-orange-200'
-                    }`}
-                  >
-                    <span
-                      className={`inline-grid place-items-center w-3.5 h-3.5 border-[1.5px] ${
-                        isVegDiet(d) ? 'border-swiggy-green' : 'border-swiggy-red'
+
+            <div className="flex flex-col gap-2">
+              <div className="text-[14px] font-semibold leading-5 text-ck-giInk">
+                Dietary preference <span className="font-normal text-ck-giBody">(optional)</span>
+              </div>
+              {/* The frame draws two chips; the product has four, and dropping
+                  Jain and Vegan to match the picture would lose real choices,
+                  so they wrap instead. */}
+              <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label="Dietary preference">
+                {DIETS.map((d) => {
+                  const on = dietary === d;
+                  const veg = isVegDiet(d);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setDietary(d)}
+                      className={`inline-flex grow items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-5 py-3 text-[14px] font-semibold leading-5 text-ck-giInk transition ${
+                        on
+                          ? 'border-2 border-ck-giRing bg-ck-giTint'
+                          : 'border border-ck-giLine bg-white hover:border-ck-giRing/50'
                       }`}
                     >
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          isVegDiet(d) ? 'bg-swiggy-green' : 'bg-swiggy-red'
+                        className={`inline-grid size-4 shrink-0 place-items-center rounded-md border ${
+                          veg ? 'border-ck-giVeg' : 'border-ck-giNonVeg'
                         }`}
-                      />
-                    </span>
-                    {DIET_LABEL[d]}
-                  </button>
-                );
-              })}
+                      >
+                        <span
+                          className={`size-2 rounded-full ${veg ? 'bg-ck-giVeg' : 'bg-ck-giNonVeg'}`}
+                        />
+                      </span>
+                      {DIET_LABEL[d]}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
+            <p className="flex items-start gap-2 pt-1 text-[13px] leading-[18px] text-ck-giBody">
+              <IconLock size={14} className="mt-0.5 shrink-0" />
+              No account needed. Your picks are shared only with this group.
+            </p>
+
+            {error && (
+              <p id={errId} className="flex items-start gap-2 text-[13px] leading-[18px] text-ck-giNonVeg">
+                <IconAlertTriangle size={15} className="mt-0.5 shrink-0" />
+                {error}
+              </p>
+            )}
+
+            <button
+              onClick={onConfirm}
+              disabled={busy || !name.trim()}
+              className="w-full rounded-full bg-ck-giCta px-6 py-3 text-[14px] font-semibold leading-5 tracking-[0.1px] text-ck-giBody transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy ? 'Joining…' : 'Start picking food'}
+            </button>
+          </div>
+
+          {/* The frame also carries a date and time here. The invite preview
+              does not return either, and inventing them on a page a guest
+              plans around would be worse than leaving them out. */}
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-ck-giLine pt-[17px] text-[13px] leading-[18px] text-ck-giBody">
+            <span>{hasAddress ? `Delivering to ${addressLabel}` : 'Address not set yet'}</span>
           </div>
         </div>
-
-        {error && (
-          <div className="mt-4 flex items-start gap-2 text-sm text-swiggy-red bg-red-50 border border-red-100 rounded-lg p-3">
-            <IconAlertTriangle size={16} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <button
-          onClick={onConfirm}
-          disabled={busy || !name.trim()}
-          className="btn-primary w-full mt-5 disabled:opacity-50 disabled:saturate-50"
-        >
-          {busy ? 'Joining…' : 'Confirm & pick dishes →'}
-        </button>
-        <p className="text-[11px] text-center text-ink-tertiary mt-3">
-          No app, no account. This link is yours.
-        </p>
       </div>
     </div>
   );
 }
 
+
+/**
+ * Why several restaurants can show up in one delivery (Figma 356:1257).
+ *
+ * Dismissible and remembered, because it answers a question once: a guest who
+ * has read it does not need it on every visit, and it sits directly above the
+ * list it explains.
+ */
+function MultiRestaurantNote({ hostName }: { hostName: string }) {
+  const KEY = 'ck.invite.multiRestaurantNote.dismissed';
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (hidden) return null;
+  return (
+    <div className="mt-2.5 flex items-start gap-2.5 rounded-2xl border border-ck-giLine bg-ck-giTint px-3.5 py-2.5">
+      <IconStore size={15} className="mt-0.5 shrink-0 text-ck-giAccent" />
+      <p className="min-w-0 flex-1 text-[12.5px] leading-[18px] text-ck-giBody">
+        {firstName(hostName)}&rsquo;s group can order from more than one restaurant. Delivery is
+        staggered so everything arrives together.
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          setHidden(true);
+          try {
+            localStorage.setItem(KEY, '1');
+          } catch {
+            /* a browser with storage blocked just shows it again next time */
+          }
+        }}
+        aria-label="Dismiss"
+        className="-m-1 shrink-0 p-1 text-ck-giBody transition hover:text-ck-giInk"
+      >
+        <IconClose size={14} />
+      </button>
+    </div>
+  );
+}
+
+/**
+ * The event, restated at the top of the picking page (Figma 356:1257).
+ *
+ * The frame folds what used to be a separate landing step into this page: a
+ * guest who has started picking still needs to see whose party this is, where
+ * it is going and who else is in — without losing their place to go and look.
+ *
+ * The frame also carries a date and time here. The invite preview returns
+ * neither, and a guest plans around those, so they are left out rather than
+ * invented.
+ */
+function GuestEventHero({
+  occasionName,
+  hostName,
+  guestName,
+  addressLabel,
+  hasAddress,
+  members,
+}: {
+  occasionName: string;
+  hostName: string;
+  guestName: string;
+  addressLabel: string;
+  hasAddress: boolean;
+  members: Array<{ id: string; name: string; isHost: boolean; status: MemberStatus }>;
+}) {
+  const ready = members.filter((m) => m.status === 'READY').length;
+  const pending = members.length - ready;
+  return (
+    <section className="overflow-hidden rounded-[20px] bg-ck-giInk p-5 text-white sm:p-7">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0 flex-1">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.6px] text-ck-giRing">
+            <span className="size-1.5 rounded-full bg-ck-giRing" aria-hidden /> You&rsquo;re invited
+          </span>
+          <h1 className="mt-2 text-[26px] font-bold leading-tight tracking-[-0.5px] sm:text-[30px]">
+            {occasionName}
+          </h1>
+          <p className="mt-2 flex items-center gap-2 text-[13px] text-white/70">
+            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-ck-giAccent text-[10px] font-bold text-white">
+              {firstName(hostName).slice(0, 1).toUpperCase()}
+            </span>
+            Hosted by <span className="font-semibold text-white">{hostName}</span>
+          </p>
+          <p className="mt-3 max-w-[60ch] text-[13.5px] leading-5 text-white/80">
+            {guestName ? `Hi ${firstName(guestName)}! ` : ''}Pick what you&rsquo;d like to eat.{' '}
+            {firstName(hostName)} will review everyone&rsquo;s picks and place the order.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <HeroChip icon={<IconMapPin size={12} />}>
+              {hasAddress ? addressLabel : 'Address not set yet'}
+            </HeroChip>
+            <HeroChip icon={<IconUsers size={12} />}>
+              {members.length} {members.length === 1 ? 'person' : 'people'} coming
+            </HeroChip>
+          </div>
+        </div>
+
+        <div className="shrink-0 rounded-2xl bg-white/5 p-4 lg:w-[248px]">
+          <div className="text-[11px] font-bold uppercase tracking-[0.6px] text-white/50">
+            Who&rsquo;s coming
+          </div>
+          <div className="mt-2.5 flex items-center">
+            {members.slice(0, 4).map((m, i) => (
+              <span
+                key={m.id}
+                className={`grid size-8 place-items-center rounded-full text-[12px] font-bold text-white shadow-[0_0_0_2px_#241914] ${
+                  m.isHost ? 'bg-ck-giAccent' : 'bg-white/20'
+                } ${i > 0 ? '-ml-2' : ''}`}
+              >
+                {m.name.trim().slice(0, 1).toUpperCase()}
+              </span>
+            ))}
+            {members.length > 4 && (
+              <span className="-ml-2 grid size-8 place-items-center rounded-full bg-white/10 text-[11px] font-bold text-white/70 shadow-[0_0_0_2px_#241914]">
+                +{members.length - 4}
+              </span>
+            )}
+          </div>
+          <p className="mt-2.5 text-[12px] text-white/60">
+            {ready} ready{pending > 0 ? ` · ${pending} yet to pick` : ''}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const HeroChip = ({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) => (
+  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[12px] text-white/85">
+    <span className="shrink-0 text-ck-giRing">{icon}</span>
+    {children}
+  </span>
+);
+
+/** Whose tab the picks land on, and who actually places the order. */
+function OrderingForBar({
+  guestName,
+  hostName,
+  save,
+  onRetrySave,
+}: {
+  guestName: string;
+  hostName: string;
+  save: SaveState;
+  onRetrySave: () => void;
+}) {
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ck-giLine bg-white px-4 py-3">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="text-[11px] font-bold uppercase tracking-[0.6px] text-ck-giBody">
+          Ordering for
+        </span>
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ck-giAccent text-[11px] font-bold text-white">
+          {firstName(guestName || 'You').slice(0, 1).toUpperCase()}
+        </span>
+        <span className="truncate text-[14px] font-semibold text-ck-giInk">
+          {firstName(guestName) || 'You'} <span className="font-normal text-ck-giBody">(You)</span>
+        </span>
+        <span className="shrink-0 rounded-full bg-ck-giTint px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.5px] text-ck-giAccent">
+          Guest
+        </span>
+      </div>
+      <div className="flex items-center gap-3">
+        <p className="hidden text-[12.5px] text-ck-giBody sm:block">
+          You&rsquo;re adding food for yourself. {firstName(hostName)} places the final order.
+        </p>
+        <SaveBadge state={save} onRetry={onRetrySave} />
+      </div>
+    </div>
+  );
+}
 
 // =====================================================
 // 3. Menu picking — REAL Swiggy, brokered by the token
@@ -857,6 +1072,8 @@ function MenuPicker({
   hostName,
   occasionName,
   hasAddress,
+  addressLabel,
+  members,
   vegDefault,
   picks,
   itemCount,
@@ -877,6 +1094,8 @@ function MenuPicker({
   hostName: string;
   occasionName: string;
   hasAddress: boolean;
+  addressLabel: string;
+  members: Array<{ id: string; name: string; isHost: boolean; status: MemberStatus }>;
   vegDefault: boolean;
   picks: GuestPick[];
   itemCount: number;
@@ -985,17 +1204,15 @@ function MenuPicker({
     <BrandHeader maxW="max-w-5xl" />
     <div className="max-w-5xl mx-auto px-0 sm:px-5 pb-32">
       <div className="px-5 pt-6">
-        <div className="flex items-start gap-3">
-          <div className="flex-1 min-w-0">
-            <h1 className="text-2xl font-black tracking-tight">
-              Your picks{guestName ? <>, {firstName(guestName)}</> : null}
-            </h1>
-            <p className="text-sm text-ink-secondary mt-1">
-              Pick from any restaurant — {firstName(hostName)} places one order for everyone.
-            </p>
-          </div>
-          <SaveBadge state={save} onRetry={onRetrySave} />
-        </div>
+        <GuestEventHero
+          occasionName={occasionName}
+          hostName={hostName}
+          guestName={guestName}
+          addressLabel={addressLabel}
+          hasAddress={hasAddress}
+          members={members}
+        />
+        <OrderingForBar guestName={guestName} hostName={hostName} save={save} onRetrySave={onRetrySave} />
       </div>
 
       {!hasAddress ? (
@@ -1028,7 +1245,14 @@ function MenuPicker({
             </div>
           ) : (
             <>
-              <div className="px-5 mt-4">
+              <div className="px-5 mt-5">
+                <h2 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.6px] text-ck-giBody">
+                  <span aria-hidden className="h-3.5 w-1 rounded-full bg-ck-giRing" />
+                  Pick a restaurant
+                </h2>
+                <MultiRestaurantNote hostName={hostName} />
+              </div>
+              <div className="px-5 mt-3">
                 <FilterBar filters={filters} setFilters={setFilters} cuisineOptions={cuisineOptions} />
                 {vegDefault && filters.vegOnly && (
                   <div className="mt-2 text-[11px] text-ink-tertiary inline-flex items-center gap-1.5">
@@ -1689,33 +1913,38 @@ function LoadingShell() {
 function FatalShell({
   kind,
   message,
+  hostName,
   onRetry,
 }: {
   kind: 'invalid' | 'error';
   message: string;
+  hostName?: string;
   onRetry: () => void;
 }) {
   const invalid = kind === 'invalid';
+  // The frame says "Ask Diya to send you a new link" — but a dead link is
+  // exactly the case where we may never have resolved who the host is, so the
+  // name is only used when the preview actually came back with one.
+  const who = hostName ? firstName(hostName) : 'the host';
   return (
-    <div className="min-h-screen bg-surface-secondary grid place-items-center px-5">
-      <div className="max-w-md w-full card p-8 text-center animate-fade-in">
-        <div
-          className={`w-16 h-16 rounded-2xl grid place-items-center mx-auto mb-3 ${
-            invalid ? 'bg-surface-secondary text-ink-tertiary' : 'bg-red-50 text-swiggy-red'
-          }`}
-        >
-          {invalid ? <IconSearch size={30} /> : <IconAlertTriangle size={30} />}
-        </div>
-        <h1 className="text-xl font-bold">
-          {invalid ? 'This invite link is not valid' : "We couldn't load this invite"}
+    <div className="grid min-h-screen place-items-center bg-ck-cream px-5">
+      <div className="w-full max-w-[540px] animate-fade-in rounded-[20px] border border-ck-giLine bg-white p-8 text-center shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1),0_8px_10px_-6px_rgba(0,0,0,0.1)] sm:p-[33px]">
+        <span className="mx-auto grid size-16 place-items-center rounded-full bg-ck-giTint text-ck-giAccent">
+          {invalid ? <IconLinkOff size={32} /> : <IconAlertTriangle size={30} />}
+        </span>
+        <h1 className="mt-3 text-[24px] font-bold leading-[30px] tracking-[-0.25px] text-ck-giInk">
+          {invalid ? "This invite link isn't working" : "We couldn't load this invite"}
         </h1>
-        <p className="text-sm text-ink-tertiary mt-2 leading-relaxed">{message}</p>
-        {invalid ? (
-          <p className="text-xs text-ink-tertiary mt-4">
-            Ask the host to send you a fresh link — invites expire once the order is placed.
-          </p>
-        ) : (
-          <button onClick={onRetry} className="btn-secondary mt-5 inline-flex">
+        <p className="mt-3 text-[14px] leading-[20px] text-ck-giBody">
+          {invalid
+            ? `It may have expired or been replaced. Ask ${who} to send you a new link.`
+            : message}
+        </p>
+        {!invalid && (
+          <button
+            onClick={onRetry}
+            className="mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-ck-giCta px-6 py-3 text-[14px] font-semibold tracking-[0.1px] text-ck-giBody transition hover:brightness-95"
+          >
             <IconRefresh size={16} /> Try again
           </button>
         )}

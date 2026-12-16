@@ -136,7 +136,7 @@ function JoinFrame({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-surface-secondary">
       <div className="bg-ink-primary text-white">
         <div className="max-w-xl mx-auto px-4 h-14 flex items-center gap-2.5">
-          <LogoMark size={28} />
+          <LogoMark size={24} tone="onDark" />
           <div className="font-black text-[15px] tracking-tight">
             Cater<span className="text-cater-coral">Kart</span>
             <span className="ml-1.5 align-middle text-[9px] font-black uppercase tracking-[0.14em] px-1.5 py-0.5 rounded bg-white/15">for Work</span>

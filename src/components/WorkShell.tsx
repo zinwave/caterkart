@@ -55,7 +55,7 @@ export default function WorkShell({ children }: { children: ReactNode }) {
         <div className="bg-ink-primary text-white shadow-[0_1px_0_0_rgba(255,255,255,0.05)]">
           <div className="max-w-5xl mx-auto px-5 h-16 flex items-center gap-4">
             <Link to="/work" className="flex items-center gap-2.5 shrink-0 transition-opacity hover:opacity-90">
-              <LogoMark size={30} />
+              <LogoMark size={26} tone="onDark" />
               <div className="leading-tight hidden sm:block">
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-[15px] tracking-tight">Cater<span className="text-cater-coral">Kart</span></span>

@@ -80,16 +80,23 @@ const GuestSplitModal = ({ open, total = 0, value, onCancel, onConfirm }) => {
 
   return (
     <div
-      className="fixed inset-0 z-[1500] grid animate-fade-in place-items-center bg-[rgba(30,19,11,0.45)] p-4"
+      className="fixed inset-0 z-[1500] flex animate-fade-in items-end justify-center bg-[rgba(30,19,11,0.45)] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Divide your guests"
       onClick={onCancel}
     >
       <div
-        className="flex w-full max-w-[460px] animate-pop flex-col gap-4 overflow-hidden rounded-[20px] border border-ck-gsLine bg-white p-6 shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.25)]"
+        className="flex max-h-[92vh] w-full max-w-[460px] animate-sheet-up flex-col gap-4 overflow-y-auto rounded-t-[20px] border border-ck-gsLine bg-white p-6 pb-[calc(24px+env(safe-area-inset-bottom,0px))] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.25)] sm:animate-pop sm:rounded-[20px] sm:pb-6"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* The sheet's grab handle — phones only, where this is anchored to
+            the bottom edge rather than floating as a dialog. */}
+        <span
+          aria-hidden="true"
+          className="mx-auto -mt-2 h-1 w-10 shrink-0 rounded-full bg-ck-gsLine sm:hidden"
+        />
+
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">

@@ -1,4 +1,3 @@
-import { useId } from 'react';
 // =====================================================
 // Icons — inline SVG, Lucide-style stroke set.
 // Standard: 24×24 viewBox, currentColor, stroke 2,
@@ -363,6 +362,16 @@ export const IconLink = (p: IconProps) => (
   </S>
 );
 
+/** A severed link — the dead/expired invite state (Figma 356:484). */
+export const IconLinkOff = (p: IconProps) => (
+  <S {...p}>
+    <path d="M9 17H7A5 5 0 0 1 7 7h2" />
+    <path d="M15 7h2a5 5 0 0 1 3.54 8.54" />
+    <path d="M8 12h3" />
+    <path d="M3 3l18 18" />
+  </S>
+);
+
 export const IconPrinter = (p: IconProps) => (
   <S {...p}>
     <path d="M6 9V2h12v7" />
@@ -428,10 +437,43 @@ export const IconUtensils = (p: IconProps) => (
 
 // CaterKart logo icon — gradient stops mirror the Swiggy MCP hero palette
 /**
- * `brand` is the original Swiggy-orange gradient tile. `plan` is the flat
- * #f97f1a round mark the warm planning frames use (Figma 1:2015) — the two
- * oranges differ (#FF5200 vs #f97f1a), so a page on the warm palette must ask
- * for `plan` or the mark reads as a different brand next to the wordmark.
+ * The CaterKart trolley — Figma 341:27639 (orange) / 341:27640 (white).
+ *
+ * The two exports in the file are the SAME geometry with a different fill, so
+ * this carries one copy and takes its colour from `currentColor`. A caller on
+ * a light ground asks for the orange, one on orange or charcoal asks for
+ * white, and the artwork can never drift between the two.
+ */
+export const LogoGlyph = ({
+  size = 20,
+  className = '',
+}: {
+  size?: number;
+  className?: string;
+}) => (
+  <svg
+    viewBox="0 0 1044.86 1093.81"
+    width={size}
+    height={size}
+    fill="currentColor"
+    aria-hidden="true"
+    focusable="false"
+    className={className}
+  >
+    <path d="M15.8031 309.27C33.5128 308.614 56.9304 309.374 75.0166 309.428L190.598 309.561L569.335 309.549L721.879 309.532L759.009 309.482C763.981 309.475 770.716 308.699 775.529 309.711C776.514 309.918 777.164 310.269 777.733 311.085C779.57 313.73 778.7 359.057 778.688 364.323L778.615 583.135C778.541 596.679 779 610.425 778.713 623.963C778.609 629.076 780.348 650.886 777.427 652.931C772.896 651.272 762.744 639.724 758.494 635.995C739.978 619.751 724.224 608.956 700.05 602.961C700.301 633.662 700.338 664.363 700.148 695.07L699.976 871.389C788.087 894.663 816.069 1002.04 749.475 1063.89C746.75 1066.41 744.026 1068.76 741.062 1071.01C717.507 1088.98 687.736 1096.76 658.401 1092.63C629.512 1088.37 603.471 1072.89 585.953 1049.53C568.821 1026.57 558.999 996.838 563.298 968.127C567.878 936.52 584.826 908.024 610.415 888.914C618.081 881.333 639.187 873.355 649.896 871.267C650.27 863.772 649.921 853.455 649.896 845.777L650.006 799.144C635.164 797.993 607.359 798.88 591.103 798.88L474.024 798.886L257.553 798.874L138.702 798.954C138.5 822.589 139.224 848.446 138.25 871.781C151.442 875.186 163.926 880.905 175.12 888.675C199.772 906.009 216.447 932.504 221.411 962.231C226.452 991.964 219.31 1022.48 201.593 1046.89C184.233 1071.15 157.952 1087.51 128.527 1092.4C99.6104 1097.07 70.0245 1090.03 46.3173 1072.83C22.1998 1055.4 6.02333 1029.08 1.36981 999.686C-0.713248 985.805 -0.425458 973.614 2.26685 959.769C10.075 919.633 44.9592 877.69 87.0576 871.42C85.9095 860.533 86.6602 846.003 86.4845 834.792C86.1061 810.612 87.0251 785.636 86.91 761.548C86.5028 725.294 86.3816 689.033 86.5451 652.778C86.5463 642.865 85.8648 612.048 87.2217 603.531C59.9355 609.225 35.4403 628.556 15.7051 647.708C13.6073 649.747 11.373 652.791 8.42172 653.44L7.0563 652.362C5.30204 646.661 6.21009 590.544 6.2456 580.979L6.28847 448.141C6.26275 415.71 5.738 383.184 6.15621 350.723C6.3448 336.046 4.93221 325 7.0716 309.699C9.7737 309.443 13.0465 309.39 15.8031 309.27ZM138.513 755.946L650.349 755.884C649.51 739.095 649.853 720.683 649.853 703.759L649.914 624.6C649.902 617.332 649.994 610.064 650.19 602.796C610.47 607.315 579.818 623.063 549.429 648.823C543.673 653.703 531.311 667.076 526.394 670.449C522.249 666.72 517.993 662.52 514.117 658.552C482.388 626.131 433.167 601.528 387.121 604.155C343.614 606.635 300.257 630.454 270.156 661.112C267.47 663.843 263.186 668.184 260.164 670.247C223.458 633.589 193.293 609.213 138.729 602.716C138.511 629.743 138.456 656.764 138.563 683.785C138.534 707.525 138.113 732.298 138.513 755.946Z" />
+    <path d="M376.37 0C384.554 0.508825 410.321 -0.876818 413.92 2.12103C416.888 4.59229 415.732 65.6758 415.495 70.0856C483.576 82.6875 532.597 129.807 559.269 192.277C563.916 203.167 568.184 214.122 570.609 225.766C581.477 225.757 621.363 224.299 629.053 227.032C630.333 227.486 631.625 228.022 632.023 229.437C633.388 234.3 633.382 261.704 630.89 266.206C626.592 268.147 561.094 267.302 550.127 267.297L408.17 267.311L236.094 267.324L185.427 267.367C177.442 267.375 164.454 267.796 157.04 266.95C153.168 263.968 154.66 237.476 154.598 231.432C154.591 230.708 157.398 226.73 158.036 225.831C162.261 226.411 171.918 226.263 176.537 226.301C189.406 226.392 202.275 226.375 215.144 226.251C219.028 204.927 238.413 166.732 250.973 149.135C280.149 108.261 320.106 79.0565 370.166 70.4665C369.802 52.7666 368.596 20.999 370.119 4.04366C372.556 1.26992 372.856 0.661289 376.37 0Z" />
+    <path d="M846.372 169.546C864.552 170.131 884.164 169.845 902.447 169.86C932.34 169.719 962.239 169.735 992.131 169.908C1005.77 169.894 1027.9 168.768 1042.01 170.781C1042.94 170.914 1044.5 173.245 1044.45 174.4C1044.34 178.796 1046.17 204.828 1042.85 206.341C1037.07 208.967 982.555 207.94 976.408 207.937L872.757 207.828L859.053 207.938C841.713 235.062 826.234 264.894 809.181 292.311C805.801 297.745 803.395 305.365 797.112 308.032C793.769 307.855 788.093 303.262 785.277 301.278C780.519 297.93 773.569 295.695 772.032 289.655C773.202 283.208 815.194 214.619 821.586 203.578C825.781 196.338 833.465 182.486 838.394 174.995C840.898 171.179 842.099 170.274 846.372 169.546Z" />
+  </svg>
+);
+
+/**
+ * The brand lockup's mark — the trolley on its own, no disc behind it.
+ *
+ * `tone` picks which of the two Figma exports this is: they are the same
+ * geometry with a different fill, so it resolves to a colour rather than to a
+ * second asset. `brand` is the orange for light grounds; `onDark` is the white
+ * for charcoal and orange ones. Getting it wrong is a contrast bug, so the
+ * call site states it rather than inheriting whatever colour is around.
  */
 export const LogoMark = ({
   size = 28,
@@ -440,37 +482,13 @@ export const LogoMark = ({
 }: {
   size?: number;
   className?: string;
-  tone?: 'brand' | 'plan';
-}) => {
-  // The gradient id used to be the literal "lk". Every LogoMark on the page
-  // emitted it, so header + footer produced duplicate DOM ids and the second
-  // url(#lk) resolved to whichever node won — invalid HTML, and fragile.
-  const gid = useId().replace(/:/g, '');
-  return (
-  <svg viewBox="0 0 32 32" width={size} height={size} className={className}>
-    <defs>
-      <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%"   stopColor="#FF5200" />
-        <stop offset="55%"  stopColor="#FF7A45" />
-        <stop offset="100%" stopColor="#FFB088" />
-      </linearGradient>
-    </defs>
-    <rect
-      x="0.5"
-      y="0.5"
-      width="31"
-      height="31"
-      rx={tone === 'plan' ? 15.5 : 9}
-      fill={tone === 'plan' ? '#f97f1a' : `url(#${gid})`}
-    />
-    <g fill="white" stroke="white" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="11.5" cy="22" r="1.4" fill="white" />
-      <circle cx="20" cy="22" r="1.4" fill="white" />
-      <path d="M7 9h2.6l1.9 8.5a1.7 1.7 0 0 0 1.7 1.3h7.6a1.7 1.7 0 0 0 1.7-1.3l1.4-6.5H10.5" fill="none" />
-    </g>
-  </svg>
-  );
-};
+  tone?: 'brand' | 'onDark';
+}) => (
+  <LogoGlyph
+    size={size}
+    className={`${tone === 'onDark' ? 'text-white' : 'text-ck-planOrange'} ${className}`}
+  />
+);
 
 // Swiggy's own mark, used wherever a credit reads "powered by". It replaces
 // the word "Swiggy" outright, so it carries its own accessible name: with the

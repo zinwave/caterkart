@@ -1,4 +1,5 @@
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useRef, useState, useCallback, useEffect } from "react";
+import { ButtonSpinner } from "../../components/skeleton";
 import { useLocation, useNavigate } from "react-router-dom";
 import Seo from "../../../components/Seo";
 import CaterBoxHeader from "../../components/caterboxHeader";
@@ -6,6 +7,14 @@ import { OCCASIONS } from "../../data/occasions";
 import { IconMinus, IconPlus } from "../../../components/icons/Icons";
 import box3Img from "../../assets/box3.png";
 import box8Img from "../../assets/box8.png";
+import icCaret from "../../assets/configure/occasion-caret.svg";
+import icMinus from "../../assets/configure/minus.svg";
+import icPlus from "../../assets/configure/plus.svg";
+import icGuestsHint from "../../assets/configure/guests-hint.svg";
+import icPausedNote from "../../assets/configure/paused-note.svg";
+import icSubscription from "../../assets/configure/subscription.svg";
+import icSummary from "../../assets/configure/summary-receipt.svg";
+import icFeeNote from "../../assets/configure/fee-note.svg";
 import { checkServiceability } from "../../services/pincodes";
 import { fetchComboAvailability } from "../../services/combos";
 import GuestSplitModal from "../../components/guestSplitModal";
@@ -81,8 +90,8 @@ const MEALS = [
 // asks which TRAY the guest's meal arrives in, and the 3- and 8-section
 // renders answer that at a glance where a dressed photo cannot.
 const BOX_OPTIONS = [
-  { n: 3, blurb: "Two mains and a side", save: 7, img: box3Img },
-  { n: 8, blurb: "A full spread per guest", save: 15, img: box8Img },
+  { n: 3, blurb: "Two mains and a side", save: 7, img: box3Img, badge: "Popular" },
+  { n: 8, blurb: "A full spread per guest", save: 15, img: box8Img, badge: "Feast" },
 ];
 
 const PACKAGING_LABEL = {
@@ -195,6 +204,13 @@ export default function CaterBoxConfigure() {
   /* "Veg + Non veg" opens the split dialog rather than revealing two inline
      fields — see components/guestSplitModal. */
   const [splitOpen, setSplitOpen] = useState(false);
+  /*
+   * `proceed` re-checks serviceability over the network before it navigates,
+   * so Continue could sit there for a second doing nothing visible. The flag
+   * makes that wait legible and blocks a double-submit.
+   */
+  const [advancing, setAdvancing] = useState(false);
+
 
 
   // Fresh start: this screen begins a new order.
@@ -267,6 +283,7 @@ export default function CaterBoxConfigure() {
   };
 
   const proceed = useCallback(async () => {
+    if (advancing) return;
     const gErr = validateGuests(guests);
     const pErr = validatePincode(pincode);
     if (gErr || pErr) {
@@ -278,6 +295,7 @@ export default function CaterBoxConfigure() {
     // Resolve the pincode to a serviceable area. A backend that is unreachable
     // or has no pincodes configured must not block the order.
     let serviceArea = dietConfig.serviceArea || "";
+    setAdvancing(true);
     try {
       const svc = await checkServiceability(String(pincode).trim());
       if (!svc.notConfigured && !svc.serviceable) {
@@ -288,6 +306,8 @@ export default function CaterBoxConfigure() {
       if (svc.area) serviceArea = svc.area;
     } catch {
       /* network issue — don't block the order */
+    } finally {
+      setAdvancing(false);
     }
 
     if (!boxType || !mealSlot) { setMealError("Please pick a meal and a box option."); return; }
@@ -314,7 +334,7 @@ export default function CaterBoxConfigure() {
         needMeal: true,
       },
     });
-  }, [guests, pincode, boxType, mealSlot, packaging, dietConfig, navigate, selectedEvent]);
+  }, [advancing, guests, pincode, boxType, mealSlot, packaging, dietConfig, navigate, selectedEvent]);
 
   const splitTotal = (Number(dietConfig.vegGuests) || 0) + (Number(dietConfig.nonVegGuests) || 0);
   const splitRemaining = (Number(guests) || 0) - splitTotal;
@@ -348,6 +368,9 @@ export default function CaterBoxConfigure() {
    * it could invent, which is why it is the one outstanding step on load —
    * and why `blocked` is the same condition.
    */
+  // Diet is asked THIRD, right after the head count — Figma 374:388 puts it
+  // last, but the split feeds the box and menu choices that follow, so it is
+  // kept early here deliberately.
   const steps = [
     { n: 1, title: "What's the occasion?", hint: "Pick what you're feeding people for", done: !!selectedEvent },
     {
@@ -370,15 +393,78 @@ export default function CaterBoxConfigure() {
   const current = steps.find((s) => !s.done) || null;
 
 
-  /** Figma renders all six open with a chevron; mobile can collapse them. */
-  const [open, setOpen] = useState({ 1: true, 2: true, 3: true, 4: true, 5: true, 6: true });
-  const toggle = (n) => setOpen((o) => ({ ...o, [n]: !o[n] }));
-
   const occasionLabel =
     OCCASIONS.find((o) => o.v === selectedEvent)?.label ?? selectedEvent;
 
+  // One definition, rendered either in the rail (desktop) or inside the
+  // collapsed disclosure above the steps (mobile).
+  const orderSummary = (
+        <div className="rounded-[32px] bg-ck-panel p-5 shadow-[0px_4px_6px_-1px_#0000001a,0px_2px_4px_-2px_#0000001a] lg:rounded-[24px] lg:shadow-[0px_16px_18px_rgba(54,47,43,0.22)]">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-[17px] font-bold leading-[22px] tracking-[-0.17px] text-ck-cream2 lg:text-[24px] lg:font-extrabold lg:leading-[30px] lg:tracking-[-0.48px]">
+              <img src={icSummary} alt="" aria-hidden="true" width={17} height={19} className="h-[18.333px] w-[16.5px] shrink-0 lg:hidden" />
+              <span className="lg:hidden">Your order summary</span>
+              <span className="hidden lg:inline">Your order</span>
+            </h2>
+            {/* Translucent, not a solid orange fill — the frame's chip sits
+                INSIDE the dark card rather than shouting over it. Nothing is
+                priced at this step, so the frame calls it a draft. */}
+            <span className="shrink-0 rounded-full bg-[#fbeee71a] px-2.5 py-1 text-[10px] font-bold uppercase leading-[14px] tracking-[0.4px] text-[#ffdcc6] lg:text-ck-chipIdle">
+              Draft
+            </span>
+          </div>
+
+          <dl className="mt-4 flex flex-col gap-[10px] lg:gap-2.5">
+            <SummaryRow k="Occasion" v={occasionLabel} />
+            <SummaryRow k="Guest Count" v={guests ? `${guests} boxes` : '—'} />
+            <SummaryRow k="Meal Timing" v={mealSlot} />
+            <SummaryRow k="Selected Box" v={`${boxType}-item box`} />
+            <SummaryRow k="Diet Preference" v={dietConfig.dietMode === 'veg-only' ? 'Pure veg' : 'Veg + Non veg'} />
+            <SummaryRow k="Packaging" v={PACKAGING_LABEL[packaging]} />
+            <SummaryRow k="Delivery Pincode" v={pincode || '—'} />
+          </dl>
+
+          {/*
+            The frame ends this line with "Official invoice". CaterKart does
+            not invoice — the partner kitchen bills the customer directly —
+            so the claim is left off rather than restyled.
+          */}
+          <div className="mt-3 flex flex-col gap-2 pt-3 lg:mt-4 lg:gap-0 lg:pt-0">
+            <p className="flex items-center gap-2 text-[12px] font-bold leading-4 tracking-[0.24px] text-[#ffdcc6] lg:justify-center lg:tracking-normal lg:text-ck-chipIdle">
+              <img src={icFeeNote} alt="" aria-hidden="true" width={12} height={15} className="h-[15px] w-[12px] shrink-0 lg:hidden" />
+              ₹0 platform fee · ₹0 delivery fee
+            </p>
+            <p className="text-[10px] font-bold leading-[14px] tracking-[0.4px] text-[#fbeee799] lg:mt-2 lg:tracking-normal lg:text-[rgba(251,238,231,0.6)]">
+              No payment now — we call to confirm, then send payment details.
+            </p>
+          </div>
+
+          {/* The phone frame carries no button here: the fixed bar below is
+              the only Continue on that layout. */}
+          <button
+            type="button"
+            onClick={proceed}
+            disabled={blocked || advancing}
+            aria-busy={advancing}
+            className="mt-4 hidden w-full items-center justify-center gap-2 rounded-full bg-ck-orange px-6 py-3.5 text-[17px] font-bold tracking-[-0.17px] text-white transition disabled:cursor-not-allowed disabled:bg-[rgba(248,235,228,0.12)] disabled:text-ck-mute lg:flex"
+          >
+            {advancing && <ButtonSpinner size={16} />}
+            {advancing ? 'Checking coverage…' : 'Continue to menu selection →'}
+          </button>
+
+          {/* Raised by `proceed`, so it belongs under the button that
+              calls it rather than at the foot of whichever step happens
+              to be last. */}
+          {mealError && (
+            <p role="alert" className="mt-3 text-center text-[12px] font-bold text-swiggy-red">
+              {mealError}
+            </p>
+          )}
+        </div>
+  );
+
   return (
-    <div className="min-h-screen bg-ck-cream pb-24 lg:pb-16">
+    <div className="min-h-screen bg-ck-cream lg:pb-16">
       <Seo
         title="CaterBox meal boxes"
         description="Individually packed meal boxes for 30 to 500 guests across Bengaluru — pick your box, add live counters and artists, cooked by our partner kitchens."
@@ -407,28 +493,34 @@ export default function CaterBoxConfigure() {
       <div className="relative">
         <OccasionAmbience occasion={selectedEvent} />
 
-        <div className="relative z-[1] mx-auto max-w-[1152px] px-5 pt-6 md:px-6 md:pt-8">
+        <div className="relative z-[1] mx-auto max-w-[1152px] px-4 pt-4 sm:px-5 sm:pt-6 md:px-6 md:pt-8">
         {/* ── Page intro + stepper ── */}
         <header className="max-w-[640px]">
-          <h1 className="text-[26px] font-extrabold leading-[32px] tracking-[-0.8px] text-ck-inkDeep lg:text-[32px] lg:leading-[38px]">
+          <h1 className="text-[28px] font-extrabold leading-[34px] tracking-[-0.5px] text-ck-inkDeep sm:text-[26px] sm:leading-[32px] sm:tracking-[-0.8px] lg:text-[32px] lg:leading-[38px]">
             Configure your meal boxes
           </h1>
-          <p className="mt-2 text-[14px] font-medium leading-[22px] text-ck-body lg:text-[15px]">
+          <p className="mt-[5.3px] text-[12px] font-normal leading-[22.75px] text-[#554338] sm:mt-2 sm:text-[14px] sm:font-medium sm:leading-[22px] lg:text-[15px]">
             Individually packed, cooked by our partner kitchens, delivered across Bengaluru.
             You&rsquo;ll pick the actual dishes on the next screen.
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-2" role="status" aria-live="polite">
-            <span className="text-[12px] font-extrabold uppercase leading-[16px] tracking-[0.6px] text-ck-rustDeep">
+          {/*
+            Figma 498:12475 — the phase line is one justified row, the step
+            counter hard left and the phase name hard right, with no separator
+            between them. Above sm: it goes back to the inline "step · hint"
+            sentence, which reads better across a wide column.
+          */}
+          <div className="mt-[12px] flex items-center justify-between gap-2 sm:mt-4 sm:flex-wrap sm:justify-start" role="status" aria-live="polite">
+            <span className="text-[12px] font-bold leading-[16px] tracking-[0.24px] text-ck-amber sm:font-extrabold sm:uppercase sm:tracking-[0.6px] sm:text-ck-rustDeep">
               {current ? `Step ${current.n} of ${steps.length}` : "All set"}
             </span>
-            <span className="text-[rgba(87,66,54,0.4)]">·</span>
-            <span className="text-[12px] font-medium text-ck-body">
+            <span className="hidden text-[rgba(87,66,54,0.4)] sm:inline">·</span>
+            <span className="truncate text-[12px] font-bold leading-[16px] tracking-[0.24px] text-[#554338] sm:font-medium sm:tracking-normal sm:text-ck-body">
               {current ? current.hint : "Everything answered — continue to pick your dishes"}
             </span>
           </div>
           {/* Figma shows a thin progress rail under the stepper. */}
           <div
-            className="mt-3 h-1 w-full max-w-[280px] overflow-hidden rounded-full bg-ck-chipIdle"
+            className="mt-[6px] h-[6px] w-full overflow-hidden rounded-full bg-ck-chipIdle sm:mt-3 sm:h-1 sm:max-w-[280px]"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={steps.length}
@@ -436,17 +528,52 @@ export default function CaterBoxConfigure() {
             aria-label={`${doneCount} of ${steps.length} steps done`}
           >
             <div
-              className="h-full rounded-full bg-ck-orange transition-[width] duration-300"
+              className="h-full rounded-full bg-ck-amber transition-[width] duration-300 sm:bg-ck-orange"
               style={{ width: `${(doneCount / steps.length) * 100}%` }}
             />
           </div>
         </header>
 
-        <div className="mt-7 grid grid-cols-1 gap-7 lg:grid-cols-12">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:mt-7 lg:gap-7 lg:grid-cols-12">
           {/* ══ LEFT: the six steps ══ */}
-          <div className="flex flex-col gap-5 lg:col-span-8 lg:gap-7">
-            <Step n={1} title="What's the occasion?" open={open[1]} onToggle={() => toggle(1)} done={steps[0].done}>
-              <div className="flex flex-wrap gap-2">
+          <div className="ck-enter flex flex-col gap-6 lg:col-span-8 lg:gap-7">
+            <Step n={1} title="What's the occasion?" done={steps[0].done}>
+              {/*
+                Figma 374:770 collapses this to a single control on a phone.
+                Fourteen chips is roughly 450px of a 844px screen spent before
+                the second step is even reachable. A native select is also the
+                better mobile control — the OS picker beats a grid of small
+                targets — so the chips stay from sm: up where they cost nothing.
+              */}
+              {/* Figma 498:12489 — a 52px white pill with the frame's own
+                  12 × 18 caret parked 14px in from the right. The caret is an
+                  overlay rather than a background-image so it is the exact
+                  exported glyph; `pointer-events-none` keeps the whole pill
+                  opening the native picker. */}
+              <label className="relative block sm:hidden">
+                <span className="sr-only">What&rsquo;s the occasion?</span>
+                <select
+                  value={selectedEvent}
+                  onChange={(e) => setSelectedEvent(e.target.value)}
+                  className="h-[52px] w-full appearance-none rounded-full border border-[#dbc2b366] bg-white pl-[17px] pr-[45px] text-base font-medium leading-[22px] text-ck-inkDeep shadow-[0px_1px_2px_0px_#0000000d] outline-none focus:border-ck-amber"
+                >
+                  {OCCASIONS.map((o) => (
+                    <option key={o.v} value={o.v}>
+                      {o.icon} {o.label}
+                    </option>
+                  ))}
+                </select>
+                <img
+                  src={icCaret}
+                  alt=""
+                  aria-hidden="true"
+                  width={12}
+                  height={18}
+                  className="pointer-events-none absolute right-[14px] top-[14px] h-[18px] w-[12px]"
+                />
+              </label>
+
+              <div className="hidden flex-wrap gap-2 sm:flex">
                 {OCCASIONS.map((o) => (
                   <button
                     key={o.v}
@@ -465,34 +592,45 @@ export default function CaterBoxConfigure() {
                 ))}
               </div>
             </Step>
-
-            <Step n={2} title="Guests & delivery" open={open[2]} onToggle={() => toggle(2)} done={steps[1].done}>
-              <div className="grid gap-5 sm:grid-cols-2">
+            <Step n={2} title="Guests & delivery" done={steps[1].done}>
+              {/* Figma 498:12497 — on a phone both fields live inside one
+                  #f8ebe4 card with a 32px radius; the white controls read as
+                  inset wells rather than bordered boxes. From sm: up it is the
+                  two-column pair of plain fields the desktop frame shows. */}
+              <div className="grid gap-4 rounded-[32px] bg-ck-chipIdle p-4 sm:gap-5 sm:rounded-none sm:bg-transparent sm:p-0 sm:grid-cols-2">
                 <div>
                   <FieldLabel>Number of guests</FieldLabel>
-                  <div className="mt-2 flex items-center justify-between rounded-[14px] border border-[rgba(222,193,176,0.6)] bg-white px-2 py-1.5">
+                  <div className="mt-2 flex items-center justify-between rounded-full bg-white p-[6px] drop-shadow-[0px_1px_1px_#0000000d] sm:rounded-[14px] sm:border sm:border-[rgba(222,193,176,0.6)] sm:px-2 sm:py-1.5 sm:drop-shadow-none">
                     <StepperBtn onClick={() => setGuestCount(Number(guests || 0) - 10)} label="Decrease guests">
-                      <IconMinus size={16} />
+                      <img src={icMinus} alt="" aria-hidden="true" width={12} height={2} className="h-[1.667px] w-[11.667px] sm:hidden" />
+                      <IconMinus size={16} className="hidden sm:block" />
                     </StepperBtn>
                     <input
                       value={guests}
                       onChange={(e) => setGuestCount(e.target.value)}
                       inputMode="numeric"
                       aria-label="Number of guests"
-                      className="w-full bg-transparent text-center text-[24px] font-extrabold leading-[30px] tracking-[-0.48px] text-ck-inkDeep outline-none"
+                      className="w-full bg-transparent text-center text-[24px] font-extrabold leading-[30px] tracking-[-0.6px] text-ck-inkDeep outline-none sm:tracking-[-0.48px]"
                     />
                     <StepperBtn onClick={() => setGuestCount(Number(guests || 0) + 10)} label="Increase guests">
-                      <IconPlus size={16} />
+                      <img src={icPlus} alt="" aria-hidden="true" width={12} height={12} className="size-[11.667px] sm:hidden" />
+                      <IconPlus size={16} className="hidden sm:block" />
                     </StepperBtn>
                   </div>
-                  <div className="mt-2 flex gap-1.5">
+                  {/* The frame sizes these at 36px, under the 44px tap
+                      minimum. They are kept at 36 because they are shortcuts,
+                      not the control: the 44px stepper directly above sets any
+                      number, so nothing is only reachable through them. */}
+                  <div className="mt-2 flex gap-2 sm:gap-1.5">
                     {[50, 100, 200, 350].map((n) => (
                       <button
                         key={n}
                         type="button"
                         onClick={() => setGuestCount(n)}
-                        className={`rounded-full px-3 py-1 text-[12px] font-bold transition ${
-                          Number(guests) === n ? 'bg-ck-panel text-ck-chipIdle' : 'bg-ck-chipIdle text-ck-body hover:bg-ck-clay'
+                        className={`inline-flex h-9 flex-1 items-center justify-center rounded-full text-[12px] font-bold leading-4 tracking-[0.24px] transition sm:h-auto sm:min-h-0 sm:flex-none sm:px-3 sm:py-1 sm:tracking-normal ${
+                          Number(guests) === n
+                            ? 'bg-ck-amber text-white sm:bg-ck-panel sm:text-ck-chipIdle'
+                            : 'bg-white text-ck-inkDeep hover:bg-ck-clay sm:bg-ck-chipIdle sm:text-ck-body'
                         }`}
                       >
                         {n}
@@ -502,13 +640,16 @@ export default function CaterBoxConfigure() {
                   {errors.guests ? (
                     <p className="mt-2 text-[12px] font-bold text-swiggy-red">{errors.guests}</p>
                   ) : (
-                    <p className="mt-2 text-[12px] text-ck-body/70">
-                      That&rsquo;s {guests || 0} individually packed boxes.
+                    <p className="mt-2 flex items-center gap-1 text-[12px] leading-4 tracking-[0.12px] text-[#554338] sm:gap-0 sm:tracking-normal sm:text-ck-body/70">
+                      <img src={icGuestsHint} alt="" aria-hidden="true" width={14} height={14} className="size-[13.333px] shrink-0 sm:hidden" />
+                      <span>
+                        That&rsquo;s <span className="font-bold text-ck-inkDeep sm:font-normal sm:text-inherit">{guests || 0}</span> individually packed boxes.
+                      </span>
                     </p>
                   )}
                 </div>
 
-                <div>
+                <div className="pt-2 sm:pt-0">
                   <FieldLabel>Delivery pincode</FieldLabel>
                   <input
                     value={pincode}
@@ -519,16 +660,16 @@ export default function CaterBoxConfigure() {
                       setErrors((p) => (p.pincode ? { ...p, pincode: '' } : p));
                     }}
                     inputMode="numeric"
-                    placeholder="560038"
+                    placeholder="e.g. 560038"
                     aria-label="Delivery pincode"
-                    className="mt-2 w-full rounded-[14px] border border-[rgba(222,193,176,0.6)] bg-white px-4 py-3 text-[15px] font-bold text-ck-inkDeep outline-none placeholder:font-medium placeholder:text-ck-body/40 focus:border-ck-orange"
+                    className="mt-1.5 h-[52px] w-full rounded-full bg-white px-4 text-base font-bold text-ck-inkDeep outline-none ring-ck-amber placeholder:font-medium placeholder:text-[#55433880] focus:ring-2 sm:mt-2 sm:h-auto sm:rounded-[14px] sm:border sm:border-[rgba(222,193,176,0.6)] sm:py-3 sm:text-[15px] sm:ring-0 sm:focus:border-ck-orange"
                   />
                   {/* Live serviceability — the check already runs on debounce. */}
-                  <p className="mt-2 text-[12px]">
+                  <p className="mt-1.5 min-h-[18px] text-[12px] leading-4 tracking-[0.12px] sm:mt-2 sm:tracking-normal">
                     {errors.pincode ? (
                       <span className="font-bold text-swiggy-red">{errors.pincode}</span>
                     ) : pinCheck.status === 'checking' ? (
-                      <span className="text-ck-body/70">Checking coverage…</span>
+                      <span className="text-[#554338] sm:text-ck-body/70">Checking coverage…</span>
                     ) : pinCheck.status === 'ok' ? (
                       <span className="font-bold text-swiggy-green">
                         We deliver here{pinCheck.area ? ` — ${pinCheck.area}` : ''}.
@@ -536,41 +677,76 @@ export default function CaterBoxConfigure() {
                     ) : pinCheck.status === 'no' ? (
                       <span className="font-bold text-swiggy-red">Sorry, we don&rsquo;t deliver to this pincode yet.</span>
                     ) : (
-                      <span className="text-ck-body/70">Bengaluru service coverage check</span>
+                      <span className="text-[#554338] sm:text-ck-body/70">Enter 6-digit Bangalore delivery code</span>
                     )}
                   </p>
                 </div>
               </div>
             </Step>
-
-            <Step n={3} title="Veg or mixed?" open={open[3]} onToggle={() => toggle(3)} done={steps[2].done}>
+            <Step n={3} title="Veg or mixed?" done={steps[2].done}>
               {/*
                 Both are live. Picking the mixed option does two things: the
                 veg / non-veg split below appears, and the menu step stops
                 filtering the combo list down to vegetarian boxes.
               */}
-              <div className="flex flex-wrap items-center gap-2.5">
+              {/*
+                Figma 498:14009 — two full-width rows with a radio on the
+                right, the same shape the meal step below uses, rather than
+                two side-by-side chips. On a phone the chips left most of the
+                row empty and read as less tappable than they are.
+              */}
+              <div
+                className="grid gap-2 sm:grid-cols-2"
+                role="radiogroup"
+                aria-label="Diet"
+              >
                 {[
-                  ['veg-only', '🟢 Pure veg'],
-                  ['veg+nonveg', '🔴 Veg + Non veg'],
-                ].map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => {
-                      setDietConfig((c) => ({ ...c, dietMode: mode }));
-                      if (mode === 'veg+nonveg') setSplitOpen(true);
-                    }}
-                    aria-pressed={dietConfig.dietMode === mode}
-                    className={`rounded-full px-5 py-2.5 text-[14px] font-bold transition ${
-                      dietConfig.dietMode === mode
-                        ? 'bg-ck-clay text-ck-inkDeep ring-2 ring-ck-orange'
-                        : 'bg-ck-chipIdle text-ck-body hover:bg-ck-clay'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
+                  ['veg-only', 'Pure veg', true],
+                  ['veg+nonveg', 'Veg + Non veg', false],
+                ].map(([mode, label, veg]) => {
+                  const on = dietConfig.dietMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => {
+                        setDietConfig((c) => ({ ...c, dietMode: mode }));
+                        if (mode === 'veg+nonveg') setSplitOpen(true);
+                      }}
+                      className={`flex min-h-[56px] w-full items-center justify-between gap-3 rounded-[20px] p-4 text-left transition ${
+                        on ? 'bg-ck-mealOn' : 'bg-ck-chipIdle hover:bg-ck-mealOn'
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-[10px]">
+                        {/* The FSSAI diet mark. The frame rounds the 16px
+                            square to 8, which is as round as a 16px box gets —
+                            kept as drawn rather than squared off. */}
+                        <span
+                          className={`inline-grid size-4 shrink-0 place-items-center rounded-[8px] border p-px ${
+                            veg ? 'border-[#15803d]' : 'border-[#ba1a1a]'
+                          }`}
+                        >
+                          <span
+                            className={`size-2 rounded-full ${veg ? 'bg-[#15803d]' : 'bg-[#ba1a1a]'}`}
+                          />
+                        </span>
+                        <span className="truncate text-[16px] font-bold text-[#251912]">{label}</span>
+                      </span>
+                      {/* A filled disc, not a ring — the same radio the meal
+                          and box steps use, so all three read as one family. */}
+                      <span
+                        aria-hidden="true"
+                        className={`grid size-6 shrink-0 place-items-center rounded-full ${
+                          on ? 'bg-ck-amber' : 'bg-ck-mealRing'
+                        }`}
+                      >
+                        {on && <span className="size-2 rounded-full bg-white" />}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
               {/* What the dialog settled, with a way back into it. The
@@ -603,7 +779,7 @@ export default function CaterBoxConfigure() {
                 </div>
               )}
             </Step>
-            <Step n={4} title="Which meal?" open={open[4]} onToggle={() => toggle(4)} done={steps[3].done}>
+            <Step n={4} title="Which meal?" done={steps[3].done}>
               {/*
                 Figma 1:1561 — rows with a radio on the right, not a card
                 grid. The frame is the mobile one, so it stacks them; on a
@@ -644,14 +820,14 @@ export default function CaterBoxConfigure() {
                     >
                       <span className={`flex min-w-0 items-center gap-3 md:gap-2.5 ${open ? '' : 'opacity-40'}`}>
                         <m.Icon
-                          className={`shrink-0 ${on ? 'text-ck-amber' : 'text-ck-body'}`}
+                          className={`shrink-0 ${on ? 'text-ck-amber' : 'text-[#554338]'}`}
                           style={{ width: `${m.w}px`, height: `${m.h}px` }}
                         />
                         <span className="min-w-0">
                           <span className="block text-[14px] font-bold leading-[18px] tracking-[0.14px] text-ck-inkDeep">
                             {m.label}
                           </span>
-                          <span className="mt-[5.5px] block text-[12px] leading-4 tracking-[0.12px] text-ck-body">
+                          <span className="mt-[5.5px] block text-[12px] leading-4 tracking-[0.12px] text-[#554338]">
                             {open ? m.hint : 'Not available yet'}
                           </span>
                         </span>
@@ -670,8 +846,7 @@ export default function CaterBoxConfigure() {
                 })}
               </div>
             </Step>
-
-            <Step n={5} title="Pick your box" open={open[5]} onToggle={() => toggle(5)} done={steps[4].done}>
+            <Step n={5} title="Pick your box" done={steps[4].done}>
               <div className="grid gap-3 sm:grid-cols-2">
                 {BOX_OPTIONS.map((b) => {
                   const open = boxOpen(b.n);
@@ -683,154 +858,198 @@ export default function CaterBoxConfigure() {
                     onClick={() => open && setBoxType(b.n)}
                     aria-pressed={open && boxType === b.n}
                     title={open ? undefined : `No ${b.n}-item boxes for ${mealSlot || 'this meal'} here yet`}
-                    className={`overflow-hidden rounded-[20px] text-left transition ${
+                    className={`relative overflow-hidden rounded-[32px] text-left transition sm:rounded-[20px] ${
                       !open
                         ? 'cursor-not-allowed bg-ck-chipIdle/40 opacity-50'
                         : boxType === b.n
-                          ? 'bg-ck-clay ring-2 ring-ck-orange'
-                          : 'bg-ck-chipIdle hover:bg-ck-clay'
+                          ? 'bg-ck-mealOn sm:bg-ck-clay sm:ring-2 sm:ring-ck-orange'
+                          : 'bg-ck-chipIdle hover:bg-ck-mealOn sm:hover:bg-ck-clay'
                     }`}
                   >
-                    <span className="relative block">
-                      <img
-                        src={b.img}
-                        alt={`${b.n}-compartment meal box`}
-                        width={337}
-                        height={150}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-[150px] w-full bg-white object-contain p-2"
-                      />
-                      <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-extrabold text-ck-rustDeep">
-                        {b.n === 3 ? 'Popular Choice' : 'Banquet Thali'}
+                    {/*
+                      Two layouts, one card. Figma 374:517 lays this out
+                      horizontally on a phone — a 96px thumbnail beside the
+                      text — because two stacked full-width images push the
+                      packaging step off the bottom of the screen. From sm: up
+                      it returns to the stacked card the desktop uses.
+
+                      On the stacked version the frame sits on the WRAPPER, not
+                      the image, so the art can be smaller inside it; it is
+                      sized by HEIGHT (the frame is shallower than the 16:10
+                      art) and anchored to the bottom so it clears the badge.
+                      The art itself is cropped to its own content.
+                    */}
+                    {/*
+                      Figma 498:12581 measures 398 × 124: a 96px square of
+                      food inset 14 on every side, the copy from x=124, and a
+                      24px radio parked at (360, 14). The well is square on
+                      purpose — it is inset, so the card's 32px corners never
+                      touch it.
+
+                      The phone art is the cooked meal; the stacked card from
+                      sm: up keeps the empty-tray render, which is what a
+                      560px-wide image needs to stay sharp and is the better
+                      answer to "how many compartments" at that size.
+                    */}
+                    <span className="flex items-center gap-[14px] p-[14px] sm:block sm:p-0">
+                      <span className="relative block size-24 shrink-0 overflow-hidden rounded-2xl bg-white sm:aspect-[2/1] sm:size-auto sm:w-full sm:rounded-none">
+                        {/* The same compartment-tray render the desktop card
+                            uses — this step asks which TRAY the meal arrives
+                            in, and the tray answers that where a dressed
+                            photo of food does not. */}
+                        <img
+                          src={b.img}
+                          alt={`${b.n}-compartment meal box`}
+                          width={560}
+                          height={350}
+                          loading="lazy"
+                          decoding="async"
+                          className="absolute inset-0 m-auto size-full object-contain p-1.5 sm:inset-x-0 sm:bottom-[6%] sm:top-auto sm:m-0 sm:h-[65%] sm:w-full sm:p-0"
+                        />
+                        {/* The badge overlays the art only on the stacked card;
+                            beside a 96px thumbnail it would cover it. */}
+                        <span className="absolute left-3 top-3 hidden rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-extrabold text-ck-rustDeep sm:block">
+                          {b.n === 3 ? 'Popular Choice' : 'Banquet Thali'}
+                        </span>
+                      </span>
+
+                      <span className="flex min-w-0 flex-1 flex-col gap-1 pb-[3px] pr-6 sm:block sm:gap-0 sm:p-4">
+                        <span className="flex items-center gap-1.5 sm:flex-wrap sm:gap-2">
+                          <span className="text-[17px] font-bold leading-[22px] tracking-[-0.17px] text-ck-inkDeep sm:block sm:text-[15px] sm:font-extrabold sm:tracking-normal">
+                            {b.n}-item box
+                          </span>
+                          {/* Two badge tones, not one: the frame gives the
+                              popular box a warm fill and the feast box a
+                              neutral one, so they do not compete. */}
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold leading-[14px] tracking-[0.4px] sm:hidden ${
+                              b.n === 3 ? 'bg-[#ffdcc6] text-[#301400]' : 'bg-ck-clay text-[#6c6158]'
+                            }`}
+                          >
+                            {b.badge}
+                          </span>
+                        </span>
+                        <span className="block text-[12px] leading-4 tracking-[0.12px] text-[#554338] sm:mt-0 sm:text-ck-body/70">
+                          {open ? b.blurb : `Not available for ${mealSlot || 'this meal'} here`}
+                        </span>
+                        <span className="mt-1.5 hidden text-[11px] font-bold text-ck-rustDeep sm:mt-2 sm:block">
+                          {open
+                            ? b.n === 3
+                              ? 'Portioned perfectly for seated dining'
+                              : 'Includes starters, desserts & breads'
+                            : `Not available for ${mealSlot || 'this meal'} here`}
+                        </span>
                       </span>
                     </span>
-                    <span className="block p-4">
-                      <span className="block text-[15px] font-extrabold text-ck-inkDeep">{b.n}-item box</span>
-                      <span className="block text-[12px] text-ck-body/70">{b.blurb}</span>
-                      <span className="mt-2 block text-[11px] font-bold text-ck-rustDeep">
-                        {open
-                          ? b.n === 3
-                            ? 'Portioned perfectly for seated dining'
-                            : 'Includes starters, desserts & breads'
-                          : `Not available for ${mealSlot || 'this meal'} here`}
+
+                    {/* Figma 498:12593 — the radio is absolute at (360, 14) of
+                        a 398-wide card, which is why the copy carries a 24px
+                        right inset. Phones only; the stacked desktop card
+                        shows selection with its ring. */}
+                    <span
+                      aria-hidden="true"
+                      className={`absolute right-[14px] top-[14px] grid size-6 place-items-center rounded-full sm:hidden ${
+                        boxType === b.n ? 'bg-ck-amber' : 'bg-ck-mealRing'
+                      }`}
+                    >
+                      {boxType === b.n && <span className="size-2 rounded-full bg-white" />}
+                    </span>
+                  </button>
+                  );
+                })}
+              </div>
+              {/* Figma 498:12609 — a full-bleed #fef1ea band with square
+                  corners, 12px padding and the frame's own info glyph. */}
+              <p className="mt-3 flex items-center gap-[10px] bg-[#fef1ea] p-3 text-[12px] leading-4 tracking-[0.12px] text-[#554338] sm:rounded-[14px] sm:bg-ck-chipIdle sm:px-4 sm:py-2.5 sm:font-medium sm:tracking-normal sm:text-ck-body">
+                <img src={icPausedNote} alt="" aria-hidden="true" width={17} height={17} className="size-[16.667px] shrink-0" />
+                The 5-item box is paused while we tighten the menu.
+              </p>
+            </Step>
+            <Step n={6} title="Pick your packaging" done={steps[5].done}>
+              {/*
+                Prices come from services/pricing, not from the Figma labels:
+                the carrier saving is a function of box size, so a hardcoded
+                "−₹7/box" would be wrong the moment someone picks the 8-item box.
+              */}
+              {/*
+                Figma 498:12620 — white bordered rows on a phone, not tinted
+                ones; picking a row swaps it to the #f3e6df tint and a 2px
+                amber border. The 13 / 14px padding pair is the frame's own,
+                keeping both states the same height either side of the border.
+              */}
+              <div className="flex flex-col gap-[10px] sm:gap-2.5">
+                {PACKAGING_OPTIONS(boxType).map((o) => {
+                  const on = packaging === o.id;
+                  // A saving is green, a surcharge is amber, "Included" is
+                  // neither — the frame prices all three differently.
+                  const priceTone = o.id === 'carrier' ? 'text-[#197a43] font-bold'
+                    : /^\+/.test(o.price || '') ? 'text-ck-amber font-bold'
+                    : 'text-[#554338] font-medium';
+                  return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => setPackaging(o.id)}
+                    aria-pressed={on}
+                    className={`flex items-center gap-3 rounded-[32px] text-left transition sm:gap-3.5 sm:rounded-[18px] sm:border-0 sm:p-3.5 ${
+                      on
+                        ? 'border-2 border-ck-amber bg-ck-mealOn p-[14px] drop-shadow-[0px_1px_1px_#0000000d] sm:bg-ck-clay sm:ring-2 sm:ring-ck-orange sm:drop-shadow-none'
+                        : 'border border-[#dbc2b366] bg-white p-[13px] hover:bg-ck-mealOn sm:bg-ck-chipIdle sm:hover:bg-ck-clay'
+                    }`}
+                  >
+                    <img
+                      src={o.img}
+                      alt=""
+                      width={64}
+                      height={64}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-16 shrink-0 rounded-[10px] border border-[#dbc2b366] bg-white object-contain p-[5px] sm:size-12 sm:rounded-[12px] sm:border-0 sm:p-1"
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col gap-1 pr-1 sm:block sm:gap-0 sm:pr-0">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-[14px] font-bold leading-[18px] tracking-[0.14px] text-ck-inkDeep sm:font-extrabold sm:tracking-normal">{o.title}</span>
+                        {o.price && (
+                          <span className={`text-[12px] leading-4 tracking-[0.24px] sm:text-[11px] sm:font-extrabold sm:tracking-normal sm:text-ck-rustDeep ${priceTone}`}>
+                            {o.price}
+                          </span>
+                        )}
+                        {o.eco && (
+                          <span className="rounded-full bg-[#e7f6ed] px-2 py-0.5 text-[10px] font-bold uppercase leading-[14px] tracking-[0.5px] text-[#197a43] sm:bg-green-100 sm:font-extrabold sm:tracking-wide sm:text-swiggy-green">
+                            Eco-friendly
+                          </span>
+                        )}
+                      </span>
+                      <span className="block text-[12px] leading-4 tracking-[0.12px] text-[#554338] sm:mt-0.5 sm:leading-[17px] sm:tracking-normal sm:text-ck-body/80">{o.desc}</span>
+                      {o.followUp && (
+                        <span className="block text-[12px] font-bold leading-4 tracking-[0.12px] text-ck-amber sm:mt-1 sm:text-[11px] sm:tracking-normal sm:text-ck-rustDeep">
+                          {o.followUp}
+                        </span>
+                      )}
+                    </span>
+                    {/* Unlike the steps above, the frame draws this one as a
+                        ring with a 12px core rather than a filled disc. */}
+                    <span className="flex w-8 shrink-0 justify-end pl-2 sm:w-auto sm:pl-0">
+                      <span
+                        aria-hidden="true"
+                        className={`grid size-6 place-items-center rounded-full border-2 p-[2px] sm:size-5 sm:p-0 ${
+                          on ? 'border-ck-amber bg-white sm:border-ck-orange sm:bg-transparent' : 'border-[#dbc2b3] sm:border-[rgba(87,66,54,0.25)]'
+                        }`}
+                      >
+                        {on && <span className="size-3 rounded-full bg-ck-amber sm:size-2.5 sm:bg-ck-orange" />}
                       </span>
                     </span>
                   </button>
                   );
                 })}
               </div>
-              <p className="mt-3 flex items-center gap-2 rounded-[14px] bg-ck-chipIdle px-4 py-2.5 text-[12px] font-medium text-ck-body">
-                <span aria-hidden="true">ⓘ</span>
-                The 5-item box is paused while we tighten the menu.
-              </p>
-            </Step>
-
-            <Step n={6} title="Pick your packaging" open={open[6]} onToggle={() => toggle(6)} done={steps[5].done}>
-              {/*
-                Prices come from services/pricing, not from the Figma labels:
-                the carrier saving is a function of box size, so a hardcoded
-                "−₹7/box" would be wrong the moment someone picks the 8-item box.
-              */}
-              <div className="flex flex-col gap-2.5">
-                {PACKAGING_OPTIONS(boxType).map((o) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    onClick={() => setPackaging(o.id)}
-                    aria-pressed={packaging === o.id}
-                    className={`flex items-center gap-3.5 rounded-[18px] p-3.5 text-left transition ${
-                      packaging === o.id ? 'bg-ck-clay ring-2 ring-ck-orange' : 'bg-ck-chipIdle hover:bg-ck-clay'
-                    }`}
-                  >
-                    <img
-                      src={o.img}
-                      alt=""
-                      width={48}
-                      height={48}
-                      loading="lazy"
-                      decoding="async"
-                      className="size-12 shrink-0 rounded-[12px] bg-white object-contain p-1"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-[14px] font-extrabold text-ck-inkDeep">{o.title}</span>
-                        {o.price && <span className="text-[11px] font-extrabold text-ck-rustDeep">{o.price}</span>}
-                        {o.eco && (
-                          <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-swiggy-green">
-                            Eco-friendly
-                          </span>
-                        )}
-                      </span>
-                      <span className="mt-0.5 block text-[12px] leading-[17px] text-ck-body/80">{o.desc}</span>
-                      {o.followUp && (
-                        <span className="mt-1 block text-[11px] font-bold leading-4 text-ck-rustDeep">
-                          {o.followUp}
-                        </span>
-                      )}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${
-                        packaging === o.id ? 'border-ck-orange' : 'border-[rgba(87,66,54,0.25)]'
-                      }`}
-                    >
-                      {packaging === o.id && <span className="size-2.5 rounded-full bg-ck-orange" />}
-                    </span>
-                  </button>
-                ))}
-              </div>
             </Step>
 
           </div>
 
           {/* ══ RIGHT: live order summary ══ */}
-          <aside className="flex flex-col gap-5 lg:col-span-4 lg:sticky lg:top-32 lg:self-start">
-            <div className="rounded-[24px] bg-ck-panel p-5 shadow-[0px_16px_18px_rgba(54,47,43,0.22)]">
-              <div className="flex items-center justify-between">
-                <h2 className="text-[20px] font-extrabold leading-[30px] tracking-[-0.48px] text-ck-cream2 lg:text-[24px]">
-                  Your order
-                </h2>
-                <span className="rounded-full bg-ck-orange px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-white">
-                  Live estimate
-                </span>
-              </div>
-
-              <dl className="mt-4 flex flex-col gap-2.5">
-                <SummaryRow k="Occasion" v={occasionLabel} />
-                <SummaryRow k="Guests" v={guests || '—'} />
-                <SummaryRow k="Meal" v={mealSlot} />
-                <SummaryRow k="Box" v={`${boxType}-item`} />
-                <SummaryRow k="Diet" v={dietConfig.dietMode === 'veg-only' ? 'Pure veg' : 'Veg + Non veg'} />
-                <SummaryRow k="Pincode" v={pincode || '—'} />
-                <SummaryRow k="Packaging" v={PACKAGING_LABEL[packaging]} />
-              </dl>
-
-              <p className="mt-4 text-[12px] leading-[17px] text-ck-mute">
-                No payment now — we call to confirm, then send payment details.
-              </p>
-              <p className="mt-2 rounded-full bg-[rgba(248,235,228,0.08)] px-3 py-1.5 text-center text-[11px] font-bold text-ck-mute">
-                ₹0 platform fee · ₹0 delivery fee · GST invoice
-              </p>
-
-              <button
-                type="button"
-                onClick={proceed}
-                disabled={blocked}
-                className="mt-4 w-full rounded-full bg-ck-orange px-6 py-3.5 text-[17px] font-bold tracking-[-0.17px] text-white transition disabled:cursor-not-allowed disabled:bg-[rgba(248,235,228,0.12)] disabled:text-ck-mute"
-              >
-                Continue to menu selection →
-              </button>
-
-              {/* Raised by `proceed`, so it belongs under the button that
-                  calls it rather than at the foot of whichever step happens
-                  to be last. */}
-              {mealError && (
-                <p role="alert" className="mt-3 text-center text-[12px] font-bold text-swiggy-red">
-                  {mealError}
-                </p>
-              )}
-            </div>
+          <aside className="ck-enter flex flex-col gap-6 lg:col-span-4 lg:sticky lg:top-32 lg:self-start lg:gap-5">
+            {orderSummary}
 
             {/*
               Subscriptions are paused. Kept on the page rather than removed:
@@ -838,23 +1057,38 @@ export default function CaterBoxConfigure() {
               coming, and a card that quietly disappears teaches them nothing.
               No link — there is nothing to click through to yet.
             */}
-            <div className="rounded-[20px] bg-ck-clay p-5">
+            {/* Figma 374:388 puts the promo ABOVE the summary on a phone, so the
+                summary is the last thing before the action bar. On desktop the
+                rail keeps DOM order, summary first, where it is sticky. */}
+            {/*
+              Figma 498:12714 — a #f3e6df card at 32px with a kicker row, a
+              17px title and the body at 14/20. The frame closes it with a
+              "Set up a subscription" link; /caterbox/subscription currently
+              redirects back here, so the card keeps the frame's shape and
+              ends on the same amber line as a statement rather than linking
+              somewhere that bounces.
+            */}
+            <div className="order-first flex flex-col gap-3 rounded-[32px] bg-ck-mealOn p-4 lg:order-none lg:gap-0 lg:rounded-[20px] lg:bg-ck-clay lg:p-5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex rounded-full bg-ck-panel px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-ck-chipIdle">
-                  CaterBox subscription
+                <img src={icSubscription} alt="" aria-hidden="true" width={16} height={17} className="h-[16.667px] w-[15.833px] shrink-0 lg:hidden" />
+                <span className="text-[10px] font-bold uppercase leading-[14px] tracking-[0.5px] text-ck-amber lg:inline-flex lg:rounded-full lg:bg-ck-panel lg:px-2.5 lg:py-1 lg:font-extrabold lg:tracking-wide lg:text-ck-chipIdle">
+                  Recurring orders
                 </span>
-                <span className="inline-flex rounded-full bg-ck-butter px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-ck-rust">
+                <span className="inline-flex rounded-full bg-ck-butter px-2 py-0.5 text-[10px] font-bold uppercase leading-[14px] tracking-[0.5px] text-ck-rust lg:px-2.5 lg:py-1 lg:font-extrabold lg:tracking-wide">
                   Coming soon
                 </span>
               </div>
-              <h3 className="mt-2.5 text-[17px] font-extrabold leading-[23px] text-ck-inkDeep">
-                Feeding the same people every week?
-              </h3>
-              <p className="mt-1.5 text-[13px] leading-[19px] text-ck-body">
-                We&rsquo;re building a standing order — one setup, a schedule that suits you,
-                a negotiated rate and a menu you can change week to week. Not open yet.
-              </p>
-              <p className="mt-3 text-[13px] font-extrabold leading-[19px] text-ck-rustDeep">
+              <div className="flex flex-col gap-1 lg:gap-0">
+                <h3 className="text-[17px] font-bold leading-[22px] tracking-[-0.17px] text-ck-inkDeep lg:mt-2.5 lg:font-extrabold lg:leading-[23px] lg:tracking-normal">
+                  CaterBox Subscription
+                </h3>
+                <p className="text-[14px] leading-5 text-[#554338] lg:mt-1.5 lg:text-[13px] lg:leading-[19px] lg:text-ck-body">
+                  Feeding the same team or community every week? We&rsquo;re building a standing
+                  order — one setup, a schedule that suits you, a negotiated rate and a menu you
+                  can change week to week. Not open yet.
+                </p>
+              </div>
+              <p className="text-[14px] font-bold leading-[18px] tracking-[0.14px] text-ck-amber lg:mt-3 lg:text-[13px] lg:font-extrabold lg:leading-[19px] lg:tracking-normal lg:text-ck-rustDeep">
                 Mention it when our team calls and we&rsquo;ll set one up for you by hand.
               </p>
             </div>
@@ -863,20 +1097,43 @@ export default function CaterBoxConfigure() {
       </div>
       </div>
 
-      {/* ── Mobile sticky action bar ── */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[rgba(222,193,176,0.4)] bg-white/95 px-5 py-3 backdrop-blur-xl lg:hidden">
+      {/* ── Mobile action bar ── */}
+      {/*
+        STICKY, not fixed. A fixed bar needs the page AND the footer to each
+        reserve its height, and the page's reservation then shows as a dead
+        band between the last card and the footer on every screen. Sticky
+        needs neither: it rides the bottom of the viewport while there is page
+        left, then comes to rest in its own space above the footer — which is
+        what /create has always done.
+
+        Figma 374:757 — cream ground (not white), a 17px box name over the
+        count, and a 50px pill that keeps its height whether enabled or not.
+      */}
+      <div className="sticky bottom-0 z-40 bg-[#fff8f5f2] px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3 shadow-[0px_-4px_20px_0px_#0000000f] backdrop-blur-[12px] lg:hidden">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[14px] font-extrabold text-ck-inkDeep">{boxType}-item box</div>
-            <div className="text-[12px] text-ck-body/70">{guests || 0} boxes planned</div>
+            <div className="truncate text-[17px] font-bold leading-[22px] tracking-[-0.17px] text-ck-inkDeep">
+              {boxType}-item box
+            </div>
+            <div className="text-[12px] leading-[16px] tracking-[0.12px] text-[#554338]">
+              {guests || 0} boxes planned
+            </div>
           </div>
           <button
             type="button"
             onClick={proceed}
-            disabled={blocked}
-            className="shrink-0 rounded-full bg-ck-orange px-6 py-3 text-[14px] font-extrabold text-white disabled:bg-ck-chipIdle disabled:text-ck-body/50"
+            disabled={blocked || advancing}
+            aria-busy={advancing}
+            className="inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2 rounded-full bg-ck-amber px-8 py-4 text-[14px] font-bold leading-[18px] tracking-[0.14px] text-white transition disabled:bg-ck-mealRing disabled:text-[#55433880]"
           >
-            Continue →
+            {advancing && <ButtonSpinner size={14} />}
+            Continue
+            {/* Figma 498:12831 — an arrow, not a chevron. Inlined with
+                currentColor because the frame only exports the disabled
+                tone and the live button needs white. */}
+            <svg aria-hidden="true" className="size-3 shrink-0" viewBox="0 0 12 12" fill="currentColor">
+              <path d="M9.13125 6.75H0V5.25H9.13125L4.93125 1.05L6 0L12 6L6 12L4.93125 10.95L9.13125 6.75V6.75" />
+            </svg>
           </button>
         </div>
       </div>
@@ -887,54 +1144,46 @@ export default function CaterBoxConfigure() {
 /* ── Pieces ───────────────────────────────────────────── */
 
 /**
- * One numbered step card.
+ * One numbered step.
  *
- * Collapsible, because the mobile frame gives every section a chevron and
- * the page is six steps long on a 390px screen. Always expanded from `lg`
- * up, where the whole form fits and collapsing it would only hide work.
+ * Two shells, one component. Figma 498:12483 runs the phone layout as bare
+ * sections straight on the cream page — a 28px orange disc, a 20px title,
+ * 24px between sections and nothing boxing them in. The white card and its
+ * shadow belong to the desktop frame, where six sections of plain text on a
+ * wide column would have no edges at all, so they are gated at `lg`.
+ *
+ * Nothing collapses any more: the frame prints all six open, and an earlier
+ * chevron came from a frame this one supersedes.
  */
-function Step({ n, title, open, onToggle, done = false, children }) {
+function Step({ n, title, done = false, children }) {
   return (
-    <section className="rounded-[22px] bg-white p-5 drop-shadow-[0px_4px_10px_rgba(58,50,45,0.03)]">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className="flex w-full items-center gap-2 text-left lg:cursor-default"
-      >
-        {/* The badge carries the step's state as well as its number: a tick
-            once it is answered, so the progress rail above is not the only
-            place that knows. */}
+    <section className="lg:rounded-[22px] lg:bg-white lg:p-5 lg:drop-shadow-[0px_4px_10px_rgba(58,50,45,0.03)]">
+      <div className="flex w-full items-center gap-[10px] text-left lg:gap-2">
+        {/* The phone badge is the frame's: always the number, on orange. The
+            desktop badge keeps the tick it already shipped with, which the
+            progress rail duplicates for phones. */}
         <span
-          className={`grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-extrabold text-white drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] ${
-            done ? 'bg-swiggy-green' : 'bg-ck-amber'
+          className={`grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-bold leading-4 tracking-[0.24px] text-white lg:size-8 lg:text-[14px] lg:font-extrabold lg:tracking-normal lg:drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] ${
+            done ? 'bg-ck-amber lg:bg-swiggy-green' : 'bg-ck-amber'
           }`}
         >
-          {done ? (
-            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+          <span className={done ? 'lg:hidden' : ''}>{n}</span>
+          {done && (
+            <svg aria-hidden="true" className="hidden lg:block" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m5 13 4 4L19 7" />
             </svg>
-          ) : (
-            n
           )}
         </span>
-        <h2 className="flex-1 text-[17px] font-extrabold text-ck-inkDeep lg:text-[18px]">{title}</h2>
-        <svg
-          aria-hidden="true"
-          className={`size-4 text-ck-body transition-transform lg:hidden ${open ? 'rotate-180' : ''}`}
-          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-      <div className={`${open ? 'block' : 'hidden'} mt-4 lg:block`}>{children}</div>
+        <h2 className="flex-1 text-[20px] font-bold leading-[26px] tracking-[-0.3px] text-ck-inkDeep lg:text-[18px] lg:font-extrabold lg:leading-normal lg:tracking-normal">{title}</h2>
+      </div>
+      <div className="mt-3 lg:mt-4">{children}</div>
     </section>
   );
 }
 
 function FieldLabel({ children }) {
   return (
-    <span className="text-[14px] font-bold leading-[18px] tracking-[0.14px] text-ck-inkDeep">
+    <span className="block text-[12px] font-bold leading-4 tracking-[0.24px] text-[#554338] sm:text-[14px] sm:leading-[18px] sm:tracking-[0.14px] sm:text-ck-inkDeep">
       {children}
     </span>
   );
@@ -946,7 +1195,7 @@ function StepperBtn({ onClick, label, children }) {
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="grid size-9 shrink-0 place-items-center rounded-full bg-ck-chipIdle text-ck-inkDeep transition hover:bg-ck-clay active:scale-95"
+      className="grid size-11 shrink-0 place-items-center rounded-full bg-ck-chipIdle text-ck-inkDeep transition hover:bg-ck-clay active:scale-95 sm:size-9"
     >
       {children}
     </button>
@@ -955,9 +1204,9 @@ function StepperBtn({ onClick, label, children }) {
 
 function SummaryRow({ k, v }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-[14px] leading-[20px] text-ck-mute">{k}</dt>
-      <dd className="text-[14px] font-extrabold leading-[20px] text-ck-cream2">{v}</dd>
+    <div className="flex items-baseline justify-between gap-3 py-1 lg:py-0">
+      <dt className="text-[12px] leading-4 tracking-[0.12px] text-[#fbeee7b3] lg:text-[14px] lg:leading-[20px] lg:tracking-normal lg:text-ck-mute">{k}</dt>
+      <dd className="text-[12px] font-bold leading-4 tracking-[0.12px] text-ck-cream2 lg:text-[14px] lg:font-extrabold lg:leading-[20px] lg:tracking-normal">{v}</dd>
     </div>
   );
 }

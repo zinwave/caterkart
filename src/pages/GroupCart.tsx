@@ -11,6 +11,8 @@ import {
 import { MemberAvatar } from '../components/MemberAvatar';
 import GroupRail from '../components/GroupRail';
 import GroupBar from '../components/GroupBar';
+import icBag from '../assets/gc/bag.svg';
+import icEmptyCart from '../assets/gc/empty.svg';
 import { useNavigate } from 'react-router-dom';
 import type { CartLine } from '../state/CelebrationContext';
 import { useCelebration } from '../state/CelebrationContext';
@@ -162,6 +164,11 @@ export default function GroupCart() {
 
   const totalItems = allLines.reduce((s, l) => s + l.qty, 0);
 
+  // The frame pins a cart summary to the bottom on a phone; the shared footer
+  // reserves exactly its height through this.
+  // On a phone the rail is a sheet (Figma 505:16217), opened from that bar.
+  const [cartOpen, setCartOpen] = useState(false);
+
   function openMenu(r: Restaurant) {
     if (!r.isOpen) return; // Swiggy would refuse the order anyway
     setOpenRestaurant(r);
@@ -194,24 +201,25 @@ export default function GroupCart() {
   }
 
   return (
-    <div className="min-h-screen bg-ck-cream">
-     <div className="mx-auto max-w-[1200px] px-5 py-10">
-      {/* ── Title block — Figma 7:3170 ── */}
+    <div className="min-h-screen bg-[#faf8f5] lg:bg-ck-cream">
+     <div className="mx-auto max-w-[1200px] px-4 pb-6 pt-5 sm:px-5 lg:py-10">
+      {/* ── Title block — Figma 505:16595 (phone) / 7:3170 (desktop) ── */}
       <div className="reveal">
-        <h1 className="text-[32px] font-extrabold leading-tight tracking-[-1.5%] text-ck-gcInk sm:text-[40px] lg:text-[48px] lg:leading-[56px]">
-          Build the <span className="text-ck-ocInkOr">group cart</span>
+        <h1 className="text-[36px] font-extrabold leading-[42px] tracking-[-0.8px] text-[#241c18] lg:text-[48px] lg:leading-[56px] lg:tracking-[-1.5%] lg:text-ck-gcInk">
+          Build the{' '}
+          <span className="text-[#c2410c] lg:text-ck-ocInkOr">group cart</span>
         </h1>
-        <p className="mt-3 max-w-[600px] text-base leading-6 text-ck-ocLabel">
+        <p className="mt-2 max-w-[600px] text-[14px] leading-5 text-[#6f655e] lg:mt-3 lg:text-base lg:leading-6 lg:text-ck-ocLabel">
           Everyone picks from any restaurant. CaterKart places each one on Swiggy and staggers them
           so the whole spread lands together.
         </p>
         {address && (
-          <div className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full bg-white px-4 py-2.5 text-[13px] shadow-[0_1px_2px_rgba(56,47,43,0.06)]">
-            <span className="shrink-0 text-ck-gcOrange"><IconMapPin size={14} /></span>
-            <span className="shrink-0 text-ck-ocLabel">Delivering to</span>
-            <span className="shrink-0 font-bold text-ck-gcInk">{address.label}</span>
-            <span className="shrink-0 text-ck-ocOnDarkMu">·</span>
-            <span className="truncate text-ck-ocLabel">{address.display}</span>
+          <div className="mt-2 inline-flex max-w-full items-center gap-1.5 text-[12px] text-[#6f655e] lg:mt-4 lg:gap-2 lg:rounded-full lg:bg-white lg:px-4 lg:py-2.5 lg:text-[13px] lg:shadow-[0_1px_2px_rgba(56,47,43,0.06)]">
+            <span className="shrink-0 text-[#f5721e] lg:text-ck-gcOrange"><IconMapPin size={14} /></span>
+            <span className="shrink-0">Delivering to</span>
+            <span className="shrink-0 font-semibold text-[#241c18] lg:font-bold lg:text-ck-gcInk">{address.label}</span>
+            <span className="hidden shrink-0 text-ck-ocOnDarkMu lg:inline">·</span>
+            <span className="hidden truncate lg:inline">{address.display}</span>
           </div>
         )}
       </div>
@@ -223,7 +231,7 @@ export default function GroupCart() {
         has to stay answerable while the restaurant grid scrolls, which a
         bar above the grid does and a rail beside it does not on mobile.
       */}
-      <div className="sticky top-[84px] z-20 mt-6">
+      <div className="relative z-20 mt-5 lg:sticky lg:top-[84px] lg:mt-6">
         <GroupBar
           members={members}
           pickingId={picking.id}
@@ -236,7 +244,7 @@ export default function GroupCart() {
 
       {/* ── Two columns: the picking surface, and the rail that answers
            "who for, and what so far" while you scroll it. ── */}
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_392px] lg:gap-12">
+      <div className="mt-5 grid items-start gap-5 lg:mt-8 lg:gap-8 lg:grid-cols-[minmax(0,1fr)_392px] lg:gap-12">
        <div className="min-w-0">
 
       {/* Carts grouped per restaurant */}
@@ -342,6 +350,32 @@ export default function GroupCart() {
         </div>
       )}
 
+      {/*
+        Figma 505:16896 — on a phone the cart's resting state is this dashed
+        card rather than the dark rail, which has moved into a sheet.
+      */}
+      {carts.length === 0 && (
+        <div className="mb-5 flex flex-col gap-3 rounded-[24px] border border-dashed border-[#f5dec9] bg-white p-[17px] lg:hidden">
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#fff3eb]">
+              <img src={icEmptyCart} alt="" aria-hidden="true" width={20} height={20} className="size-5" />
+            </span>
+            <div className="min-w-0 flex flex-col gap-0.5">
+              <div className="text-[14px] font-semibold leading-[18px] text-[#241c18]">
+                Empty cart: Group members browsing
+              </div>
+              <div className="text-[12px] leading-[17px] text-[#6f655e]">
+                Tap any kitchen below to add dishes on behalf of{' '}
+                <span className="text-[#f5721e]">{picking.name}</span>.
+              </div>
+            </div>
+          </div>
+          <span className="self-start rounded-full bg-[#f3efea] px-3 py-1 text-[11px] leading-4 tracking-[0.5px] text-[#6f655e]">
+            Step 2: Cart Building
+          </span>
+        </div>
+      )}
+
       {/* Add another restaurant */}
       <div className="mt-9">
         <div className="mb-4 flex items-center gap-2.5">
@@ -360,7 +394,7 @@ export default function GroupCart() {
             {restaurantsError ? (
               <ErrorPanel message={restaurantsError} onRetry={reloadRestaurants} />
             ) : loadingRestaurants && filteredOthers.length === 0 ? (
-              <div className="skeleton-stagger grid gap-6 sm:grid-cols-2">
+              <div className="skeleton-stagger grid grid-cols-2 gap-3 lg:gap-6">
                 {[0, 1, 2, 3].map((i) => <RestaurantSkeleton key={i} />)}
               </div>
             ) : filteredOthers.length === 0 ? (
@@ -383,7 +417,7 @@ export default function GroupCart() {
               </div>
             ) : (
               <div className={loadingRestaurants ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-                <div className="grid gap-6 sm:grid-cols-2">
+                <div className="grid grid-cols-2 gap-3 lg:gap-6">
                   {filteredOthers.map((r) => (
                     <RestaurantCard key={r.id} r={r} onClick={() => openMenu(r)} />
                   ))}
@@ -424,7 +458,20 @@ export default function GroupCart() {
          a fixed bottom bar. Trade-off accepted — the CTA sits high on mobile
          rather than pinned, which the 1280 frame does not cover.
        */}
-       <aside className="order-first lg:order-none lg:sticky lg:top-24">
+       {/* Backdrop for the phone sheet. */}
+       {cartOpen && (
+         <button
+           type="button"
+           aria-label="Close group cart"
+           onClick={() => setCartOpen(false)}
+           className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+         />
+       )}
+       <aside
+         className={`lg:order-none lg:static lg:block lg:sticky lg:top-24 ${
+           cartOpen ? 'fixed inset-x-0 bottom-0 z-50' : 'hidden'
+         }`}
+       >
          {/*
            Delivery and taxes are Swiggy's and are only known once Confirm
            prices each cart against them — there is no quote at this stage.
@@ -449,6 +496,59 @@ export default function GroupCart() {
        </aside>
       </div>
      </div>
+
+      {/*
+        ── Fixed cart bar (Figma 505:16919) ──
+        Phones only. The rail above already itemises the cart; this keeps the
+        running total and the two moves — back to guests, on to the next step
+        — in reach while the restaurant grid scrolls.
+      */}
+{/* Sticky, not fixed: a fixed bar needs the page AND the footer to
+          each reserve its height, and the page's reservation then shows as a
+          dead band above the footer. */}
+      <div className="sticky bottom-0 z-30 flex flex-col gap-2.5 border-t border-[#e8e2dc] bg-white px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3 drop-shadow-[0px_-6px_12px_#241c1814] lg:hidden">
+        <button
+          type="button"
+          onClick={() => setCartOpen(true)}
+          className="flex items-center gap-3 text-left"
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f3efea]">
+            <img src={icBag} alt="" aria-hidden="true" width={18} height={18} className="size-[18px]" />
+          </span>
+          <div className="min-w-0">
+            <div className="truncate text-[12px] leading-[17px] text-[#6f655e]">
+              {totalItems} item{totalItems === 1 ? '' : 's'} · {restaurantsInCart.length} restaurant
+              {restaurantsInCart.length === 1 ? '' : 's'}
+            </div>
+            <div className="text-[18px] font-bold leading-6 tracking-[-0.2px] text-[#241c18]">
+              ₹{foodTotal.toLocaleString('en-IN')}
+            </div>
+          </div>
+        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/create')}
+            className="inline-flex min-h-[44px] shrink-0 items-center px-3 py-[13px] text-[14px] font-semibold text-[#6f655e]"
+          >
+            ← Guests
+          </button>
+          {/* Peach-on-rust is the frame's resting state; a live cart gets the
+              solid orange the rest of the flow uses for its primary action. */}
+          <Link
+            to={AFTER_CART}
+            aria-disabled={carts.length === 0}
+            onClick={(e) => { if (carts.length === 0) e.preventDefault(); }}
+            className={`inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full px-5 py-[15px] text-[14px] font-semibold transition ${
+              carts.length === 0
+                ? 'cursor-not-allowed bg-[#fbe9dc] text-[#8c3b0b]'
+                : 'bg-[#f5721e] text-white'
+            }`}
+          >
+            {SHOW_INSTAMART_STEP ? 'Instamart sides' : 'Review order'} →
+          </Link>
+        </div>
+      </div>
 
       {/* Menu sheet */}
       {openRestaurant && (
@@ -743,38 +843,40 @@ function MenuSheet({
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── 1. Cover header (168px) ── */}
-        <div className="relative h-[120px] shrink-0 overflow-hidden sm:h-[168px]">
+        {/* Figma 505:16009 — 176px of espresso with the photo at 80% under
+            a top-fading gradient, so the title always has ground to sit on. */}
+        <div className="relative h-[176px] shrink-0 overflow-hidden bg-ck-coInk sm:h-[168px]">
           <FoodImage
             src={restaurant.imageUrl}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover opacity-80 sm:opacity-100"
           />
           <div
             aria-hidden
-            className="absolute inset-0 bg-gradient-to-t from-[rgba(56,47,43,0.95)] via-[rgba(56,47,43,0.4)] to-[rgba(56,47,43,0)]"
+            className="absolute inset-0 bg-gradient-to-t from-ck-coInk via-[#382d2766] to-[#382d2700] sm:from-[rgba(56,47,43,0.95)] sm:via-[rgba(56,47,43,0.4)] sm:to-[rgba(56,47,43,0)]"
           />
           <button
             onClick={onClose}
             aria-label="Close menu"
-            className="absolute right-4 top-4 grid size-11 place-items-center rounded-full bg-[rgba(56,47,43,0.65)] text-white transition hover:bg-[rgba(56,47,43,0.85)] sm:size-12"
+            className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-[#382d27cc] text-white transition hover:bg-[rgba(56,47,43,0.85)] sm:right-4 sm:top-4 sm:size-12"
           >
-            <IconClose size={14} />
+            <IconClose size={18} />
           </button>
 
-          <div className="absolute bottom-4 left-5 right-16 flex flex-col gap-1.5 sm:left-6">
-            <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.56px] text-white drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] sm:text-[28px] sm:leading-[34px]">
+          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1.5 p-4 sm:left-6 sm:right-16 sm:p-0 sm:pb-4">
+            <h2 className="text-[24px] font-extrabold leading-[30px] tracking-[-0.3px] text-white drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] sm:text-[28px] sm:leading-[34px] sm:tracking-[-0.56px]">
               {restaurant.name}
             </h2>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="inline-flex items-center rounded-full bg-ck-dlgWin px-2 py-0.5 text-[12px] font-bold leading-4 text-swiggy-green">
+              <span className="inline-flex items-center rounded-[16px] bg-[#15803d] px-2 py-0.5 text-[12px] font-bold leading-4 tracking-[0.6px] text-white sm:rounded-full sm:bg-ck-dlgWin sm:tracking-normal sm:text-swiggy-green">
                 ★ {restaurant.rating != null ? restaurant.rating.toFixed(1) : 'New'}
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-[0.325px] text-[#fef8f5]">
-                <IconClock size={13} />
+              <span className="inline-flex items-center gap-1 text-[12px] font-bold tracking-[0.6px] text-white sm:gap-1.5 sm:text-[13px] sm:font-semibold sm:tracking-[0.325px] sm:text-[#fef8f5]">
+                <IconClock size={14} />
                 {(restaurant.etaRange || `${restaurant.etaMin} min`).toUpperCase()}
               </span>
               {restaurant.cuisines.length > 0 && (
-                <span className="hidden truncate text-[14px] leading-[21px] text-[#d8cec6] sm:inline">
+                <span className="w-full truncate text-[13px] font-medium leading-[18px] text-ck-coOnDarkMu sm:w-auto sm:text-[14px] sm:font-normal sm:leading-[21px] sm:text-[#d8cec6]">
                   {restaurant.cuisines.join(', ')}
                 </span>
               )}
@@ -792,7 +894,7 @@ function MenuSheet({
 
           {/* Row 1 — who is picking */}
           <div className="flex items-center gap-3">
-            <span className="shrink-0 text-[12px] font-bold uppercase leading-[18px] tracking-[0.72px] text-ck-ocLabel">
+            <span className="shrink-0 text-[12px] font-bold uppercase leading-4 tracking-[0.6px] text-ck-coMuted sm:leading-[18px] sm:tracking-[0.72px] sm:text-ck-ocLabel">
               For
             </span>
             <div className="min-w-0 flex-1">
@@ -811,13 +913,13 @@ function MenuSheet({
           )}
 
           {/* Row 2 — search + filters */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
             <div className="relative min-w-0 flex-1">
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder={`Search in ${restaurant.name}…`}
-                className="h-12 w-full rounded-xl bg-white pl-10 pr-10 text-[14px] text-ink-primary shadow-[0px_0px_0px_1px_#8a7f78] outline-none transition placeholder:text-ck-ocLabel focus:shadow-[0px_0px_0px_2px_#b24a0b]"
+                className="h-11 w-full rounded-[24px] border border-ck-ocHair bg-ck-coWell pl-10 pr-10 text-base text-ink-primary outline-none transition placeholder:font-medium placeholder:text-ck-coMuted focus:border-[#b54708] sm:h-12 sm:rounded-xl sm:border-0 sm:bg-white sm:text-[14px] sm:shadow-[0px_0px_0px_1px_#8a7f78] sm:placeholder:font-normal sm:placeholder:text-ck-ocLabel sm:focus:shadow-[0px_0px_0px_2px_#b24a0b]"
               />
               <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ck-ocLabel">
                 <IconSearch size={15} />
@@ -837,28 +939,28 @@ function MenuSheet({
               <button
                 onClick={() => setVegOnly((v) => !v)}
                 aria-pressed={vegOnly}
-                className={`inline-flex h-12 items-center gap-2 rounded-full px-4 text-[13px] font-bold transition active:scale-95 ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-ck-ocHair bg-ck-coField px-[15px] py-[13px] text-[13px] font-bold text-ck-coInkStrong transition active:scale-95 sm:h-12 sm:min-h-0 sm:gap-2 sm:border-0 sm:px-4 ${
                   vegOnly
-                    ? 'bg-ck-dlgWin text-swiggy-green shadow-[0px_0px_0px_2px_#1e8e3e]'
-                    : 'bg-ck-planWell text-ink-secondary shadow-[0px_0px_0px_1px_#dec1b0]'
+                    ? 'border-2 border-[#15803d] sm:border-0 sm:bg-ck-dlgWin sm:text-swiggy-green sm:shadow-[0px_0px_0px_2px_#1e8e3e]'
+                    : 'sm:bg-ck-planWell sm:text-ink-secondary sm:shadow-[0px_0px_0px_1px_#dec1b0]'
                 }`}
               >
-                <span className="inline-grid size-3.5 place-items-center rounded-[3px] shadow-[0_0_0_1.5px_#1e8e3e]">
-                  <span className="size-1.5 rounded-full bg-swiggy-green" />
+                <span className="inline-grid size-[14px] place-items-center rounded-[8px] border border-[#15803d] p-px sm:size-3.5 sm:rounded-[3px] sm:border-0 sm:shadow-[0_0_0_1.5px_#1e8e3e]">
+                  <span className="size-1.5 rounded-full bg-[#15803d] sm:bg-swiggy-green" />
                 </span>
-                <span className="hidden sm:inline">Pure Veg</span>
+                <span>Pure Veg</span>
               </button>
               <button
                 onClick={() => setBestsellerOnly((v) => !v)}
                 aria-pressed={bestsellerOnly}
-                className={`inline-flex h-12 items-center gap-2 rounded-full px-4 text-[13px] font-bold transition active:scale-95 ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-ck-ocHair bg-ck-coField px-[15px] py-[13px] text-[13px] font-bold text-ck-coInkStrong transition active:scale-95 sm:h-12 sm:min-h-0 sm:gap-2 sm:border-0 sm:px-4 ${
                   bestsellerOnly
-                    ? 'bg-ck-ocPeach text-ck-ocInkOr shadow-[0px_0px_0px_2px_#b24a0b]'
-                    : 'bg-ck-planWell text-ink-secondary shadow-[0px_0px_0px_1px_#dec1b0]'
+                    ? 'border-2 border-[#b54708] sm:border-0 sm:bg-ck-ocPeach sm:text-ck-ocInkOr sm:shadow-[0px_0px_0px_2px_#b24a0b]'
+                    : 'sm:bg-ck-planWell sm:text-ink-secondary sm:shadow-[0px_0px_0px_1px_#dec1b0]'
                 }`}
               >
                 <IconStar size={13} />
-                <span className="hidden sm:inline">Bestseller</span>
+                <span>Bestseller</span>
               </button>
               {isFiltered && (
                 <button
@@ -873,19 +975,20 @@ function MenuSheet({
 
           {/* Category chips — the phone's stand-in for the desktop rail */}
           {sections.length > 1 && (
-            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:hidden">
+            /* Figma 505:16060 — underlined tabs on a hairline, not pills. */
+            <div className="no-scrollbar -mx-4 flex gap-0 overflow-x-auto border-t border-ck-ocHair px-4 sm:hidden">
               {sections.map((c) => (
                 <button
                   key={c.title}
                   onClick={() => jumpTo(c.title)}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-semibold transition ${
+                  className={`flex min-h-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap border-b-2 px-3 pb-[14px] pt-3 text-[13px] font-bold transition ${
                     activeCat === c.title
-                      ? 'bg-ck-gcInk text-white'
-                      : 'bg-surface-secondary text-ink-secondary'
+                      ? 'border-[#b54708] bg-ck-coWell text-ck-coInkStrong'
+                      : 'border-transparent text-ck-coMuted'
                   }`}
                 >
                   {c.title}
-                  <span className="ml-1 tabular-nums opacity-60">{c.items.length}</span>
+                  <span className="tabular-nums text-[#b54708]">{c.items.length}</span>
                 </button>
               ))}
             </div>
@@ -1010,25 +1113,33 @@ function MenuSheet({
         </div>
 
         {/* ── Running cart bar ── */}
-        <div className="sticky-blur shrink-0 border-t border-line-default">
+        <div className="shrink-0 bg-ck-coInk shadow-[0px_25px_50px_-12px_#00000040] sm:border-t sm:border-line-default sm:bg-transparent sm:shadow-none sm:[backdrop-filter:blur(12px)] sm:sticky-blur">
           {overCap && (
             <div className="flex items-center gap-1.5 border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-[11px] font-semibold text-amber-700 sm:px-6">
               <IconAlertTriangle size={13} />
               Over Swiggy's ₹{SWIGGY_ORDER_CAP.toLocaleString('en-IN')} cap — we'll split this into 2 orders automatically.
             </div>
           )}
-          <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
-            <div className="min-w-0 flex-1">
-              <div className="inline-flex items-center gap-1.5 text-[11px] text-ink-tertiary">
-                <IconCart size={12} /> from {restaurant.name}
-              </div>
-              <div className="font-black leading-tight tabular-nums text-ink-primary">
-                {items === 0
-                  ? <span className="text-sm font-bold text-ink-tertiary">No items yet</span>
-                  : <>{items} item{items === 1 ? '' : 's'} · ₹{subtotal}</>}
+          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-3 sm:block sm:gap-0">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#473a33] text-white sm:hidden">
+                <IconCart size={18} />
+              </span>
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1.5 truncate text-[13px] font-medium text-ck-coOnDarkMu sm:text-[11px] sm:font-normal sm:text-ink-tertiary">
+                  <IconCart size={12} className="hidden sm:inline" /> from {restaurant.name}
+                </div>
+                <div className="text-[16px] font-bold leading-[22px] tabular-nums text-white sm:font-black sm:leading-tight sm:text-ink-primary">
+                  {items === 0
+                    ? <span className="text-[16px] font-bold text-white sm:text-sm sm:text-ink-tertiary">No items yet</span>
+                    : <>{items} item{items === 1 ? '' : 's'} · ₹{subtotal}</>}
+                </div>
               </div>
             </div>
-            <button onClick={onClose} className="btn-primary">
+            <button
+              onClick={onClose}
+              className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-full bg-ck-coAccent px-6 py-3.5 text-[15px] font-bold leading-5 text-ck-coInkStrong transition hover:brightness-105 sm:btn-primary sm:min-h-0 sm:bg-transparent sm:px-0 sm:py-0"
+            >
               Done <IconCheck size={18} />
             </button>
           </div>

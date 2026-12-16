@@ -104,10 +104,10 @@ const AddOns = () => {
         maxWidth={1152}
       />
 
-      <div className="font-sans min-h-[720px] bg-ck-cream pb-12 pt-6 md:pt-8">
+      <div className="font-sans min-h-[720px] bg-ck-cream pb-12 pt-4 sm:pt-6 md:pt-8">
         <OccasionAmbience occasion={eventType} />
 
-        <div className="mx-auto flex w-full max-w-[1152px] flex-col gap-6 px-5 pb-6 md:px-6 lg:gap-8 lg:pb-8">
+        <div className="ck-enter mx-auto flex w-full max-w-[1152px] flex-col gap-6 px-4 pb-6 sm:px-5 md:px-6 lg:gap-8 lg:pb-8">
           <PageIntro
             title={
               <>

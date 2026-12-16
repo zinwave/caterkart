@@ -1,11 +1,12 @@
 // src/pages/checkout/index.jsx
-import React, { useCallback, useState, useEffect, useMemo } from "react";
+import React, { useRef, useCallback, useState, useEffect, useMemo } from "react";
+import icNote from "../../assets/checkout/note.svg";
 import { IconCalendar, IconInfo, IconPencil, IconUser } from "../../../components/icons/Icons";
 import { useLocation } from "react-router-dom";
 import Seo from "../../../components/Seo";
 import { calculateProductPrice, toINR } from "../../utils/util";
 import { calculateLiveCounterPrice } from "../../data/services/celebrationsData";
-import { PLATFORM_FEE, DELIVERY_FEE, carrierSavingPerBox } from "../../services/pricing";
+import { PLATFORM_FEE, DELIVERY_FEE, carrierSavingPerBox, getMinEventDate, ORDER_LEAD_DAYS } from "../../services/pricing";
 import Wrapper from "../../components/wrapper";
 import CaterBoxHeader from "../../components/caterboxHeader";
 import OccasionAmbience from "../../components/occasionAmbience";
@@ -16,15 +17,9 @@ import NonLiveServicesList from "./components/NonLiveServicesList";
 import DateTimePicker, { windowFor } from "./components/DateTimePicker";
 import { occasionFor } from "../../data/occasions";
 import OrderRail from "./components/OrderRail";
+import { ButtonSpinner } from "../../components/skeleton";
 import "./styles.scss";
 
-/** Earliest selectable event datetime: start of day, 7 days from now. */
-const getMinEventDate = () => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + 7);
-  return d;
-};
 const STORAGE_KEY = "celebration-services";
 
 /* helpers */
@@ -155,14 +150,14 @@ const CARD =
 /** Icon tile + 20px heading, with an optional right-aligned pill. */
 const CardHead = ({ icon, title, chip }) => (
   <div className="flex items-center justify-between gap-3">
-    <div className="flex items-center gap-2">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ck-signBadge text-ck-planOrange">
+    <div className="flex items-center gap-3">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ck-coField text-ck-coIconInk">
         {icon}
       </span>
-      <h2 className="text-xl font-bold leading-7 tracking-[-0.3px] text-ck-signInk">{title}</h2>
+      <h2 className="text-[18px] font-bold leading-6 tracking-[-0.1px] text-ck-coInkStrong">{title}</h2>
     </div>
     {chip && (
-      <span className="shrink-0 rounded-full bg-ck-coChip px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.55px] text-ck-signBody">
+      <span className="shrink-0 rounded-full bg-ck-coField px-2.5 py-1 text-[12px] font-bold uppercase leading-4 tracking-[0.6px] text-ck-coMuted">
         {chip}
       </span>
     )}
@@ -191,6 +186,9 @@ const Checkout = () => {
   });
 
   const [productPricing, setProductPricing] = useState({ total: 0, discount: 0, finalPrice: 0 });
+  // Mirrors ContactUs's submit state so the sticky bar can show it too.
+  const [placing, setPlacing] = useState(false);
+
   const [pricing, setPricing] = useState({
     pricepax: toINR(0),
     totalFoodPrice: toINR(totalPriceFromState),
@@ -380,7 +378,7 @@ const Checkout = () => {
 
   /*
    * Open on the earliest bookable day at the hour this meal is served, rather
-   * than on nothing. The 7-day lead time means the first valid date is never
+   * than on nothing. The lead time means the first valid date is never
    * today, so an empty field asked the customer to work that rule out before
    * they could pick anything.
    */
@@ -617,20 +615,59 @@ const Checkout = () => {
         />
 
         {/* Figma 1:3163/1:3164 — #fff8f5 ground, 112px top, 1120 of content. */}
-        <div className="checkoutPage font-sans min-h-[720px] bg-ck-cream pb-12 pt-6 md:pt-8">
+        {/* pb-28 on small screens clears the fixed action bar below. */}
+        <div className="checkoutPage font-sans min-h-[720px] bg-ck-cream pt-4 sm:pt-6 md:pt-8 lg:pb-12">
           {/* The raw occasion, not `order.eventType` — the order payload
               overwrites that field with the packaging choice for CaterBox. */}
           <OccasionAmbience occasion={eventTypeFromState || dietConfigFromState?.eventType} />
 
-          <div className="mx-auto w-full max-w-[1152px] px-5 md:px-6">
+          <div className="mx-auto w-full max-w-[1152px] px-4 sm:px-5 md:px-6">
+            <details className="group mb-6 overflow-hidden rounded-[28px] bg-ck-coInk lg:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[12px] font-bold uppercase leading-4 tracking-[0.6px] text-ck-coOnDarkMu">
+                    Estimated total
+                  </span>
+                  <span className="flex items-baseline gap-2">
+                    <span className="text-[24px] font-bold leading-8 tracking-[-0.3px] text-ck-coAccent">
+                      {railBill.total}
+                    </span>
+                    {railBill.perGuestTotal && (
+                      <span className="truncate text-[13px] font-medium text-ck-coOnDarkMu">
+                        ≈ {railBill.perGuestTotal} / guest
+                      </span>
+                    )}
+                  </span>
+                </span>
+                <svg
+                  aria-hidden="true" width="14" height="9" viewBox="0 0 12 8" fill="none"
+                  stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+                  className="shrink-0 text-ck-gcInkLo transition-transform group-open:rotate-180"
+                >
+                  <path d="m1 1.5 5 5 5-5" />
+                </svg>
+              </summary>
+              <div className="px-3 pb-3">
+                <OrderRail
+                  packaging={packagingLabel}
+                  mealTypeLabel={mealTypeLabel}
+                  occasion={occasionLabel}
+                  mealSlotLabel={mealSlotLabel}
+                  guests={guests || null}
+                  items={railItems}
+                  bill={railBill}
+                />
+              </div>
+            </details>
+
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_453px]">
               {/* ── Left: heading + the three cards ── */}
-              <div className="flex min-w-0 flex-col gap-6">
+              <div className="ck-enter flex min-w-0 flex-col gap-6">
                 <div className="flex flex-col gap-1 pb-1">
-                  <h1 className="text-[24px] font-extrabold leading-[32px] tracking-[-0.72px] text-ck-signInk sm:text-[28px] lg:text-[32px] lg:leading-10 lg:tracking-[-0.8px]">
+                  <h1 className="text-[28px] font-extrabold leading-[34px] tracking-[-0.5px] text-ck-coInkStrong lg:text-[32px] lg:leading-10 lg:tracking-[-0.8px]">
                     You&apos;re almost done 🎉
                   </h1>
-                  <p className="max-w-[576px] text-base leading-6 text-ck-body">
+                  <p className="max-w-[576px] text-[14px] font-medium leading-5 text-ck-coMuted lg:text-base lg:leading-6">
                     Review your {orderKindLabel} below, choose a date, and add your details to
                     place it.
                   </p>
@@ -639,18 +676,19 @@ const Checkout = () => {
                 {/* 1. Event date & time — only when the route didn't supply one */}
                 {!dateFromState && (
                   <section className={`${CARD} gap-4`} aria-label="Select event date and time">
-                    <CardHead icon={<IconCalendar size={17} />} title="Event date & time" />
+                    <CardHead icon={<IconCalendar size={18} />} title="Event date & time" />
                     <DateTimePicker
                       value={selectedDate}
                       onChange={setSelectedDate}
                       minDate={getMinEventDate()}
                       mealSlot={mealSlotForPicker}
                     />
-                    <p className="flex items-start gap-2 text-[13px] leading-[18px] text-ck-signBody">
-                      <IconInfo size={14} className="mt-0.5 shrink-0 text-ck-planOrange" />
+                    <p className="flex items-start gap-2 rounded-[20px] bg-ck-coWell px-4 py-3 text-[13px] font-medium leading-[18px] text-ck-coMuted">
+                      <img src={icNote} alt="" aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                       <span>
-                        Orders need at least <strong className="font-bold text-ck-planOrange">7 days</strong> lead
-                        time — the earliest selectable date is 7 days from today.
+                        Orders need at least{' '}
+                        <strong className="font-bold text-ck-coAccent">{ORDER_LEAD_DAYS} days</strong> lead
+                        time — the earliest selectable date is {ORDER_LEAD_DAYS} days from today.
                       </span>
                     </p>
                   </section>
@@ -659,7 +697,7 @@ const Checkout = () => {
                 {/* 2. Special requests */}
                 <section className={`${CARD} gap-4`}>
                   <CardHead
-                    icon={<IconPencil size={14} />}
+                    icon={<IconPencil size={18} />}
                     title="Special requests"
                     chip="Optional"
                   />
@@ -673,19 +711,20 @@ const Checkout = () => {
 
                 {/* 3. Your details */}
                 <section className={`${CARD} gap-6`}>
-                  <CardHead icon={<IconUser size={14} />} title="Your details" />
+                  <CardHead icon={<IconUser size={18} />} title="Your details" />
                   <ContactUs
                     orderData={orderData}
                     occasion={eventTypeFromState || dietConfigFromState?.eventType || null}
                     // The pincode this order was built on — pre-filled, and the
                     // thing a change in the form is measured against.
                     configuredPincode={pincodeFromState}
+                    onBusyChange={setPlacing}
                   />
                 </section>
               </div>
 
               {/* ── Right: sticky order summary ── */}
-              <aside className="lg:sticky lg:top-24">
+              <aside className="hidden lg:sticky lg:top-24 lg:block">
                 <OrderRail
                   packaging={packagingLabel}
                   mealTypeLabel={mealTypeLabel}
@@ -697,6 +736,38 @@ const Checkout = () => {
                 />
               </aside>
             </div>
+          </div>
+        </div>
+
+        {/*
+          ── Mobile sticky action bar (Figma 374:1072) ──
+          The confirm button lives at the foot of the details form, which on a
+          phone is several screens down past the calendar and the time slots.
+          This keeps the running total and the action in reach the whole way,
+          and submits the SAME form rather than duplicating its logic — the
+          handler already guards against double submits.
+        */}
+        {/* Sticky, not fixed — see the note on the configure page's bar. */}
+        <div className="sticky bottom-0 z-40 bg-ck-coInk px-4 pb-[calc(13px+env(safe-area-inset-bottom,0px))] pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.12)] lg:hidden">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-[12px] font-bold uppercase leading-4 tracking-[0.6px] text-ck-coOnDarkMu">
+                Estimated total
+              </div>
+              <div className="truncate text-[24px] font-bold leading-8 tracking-[-0.3px] text-ck-coAccent">
+                {railBill.total}
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={placing}
+              aria-busy={placing}
+              onClick={() => document.getElementById('ck-checkout-form')?.requestSubmit()}
+              className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-full bg-ck-coAccent px-5 text-[15px] font-bold text-ck-coInkStrong transition hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {placing && <ButtonSpinner size={15} />}
+              {placing ? 'Placing order…' : 'Confirm order →'}
+            </button>
           </div>
         </div>
       </Wrapper>

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { LogoMark, IconBrandX, IconBrandLinkedIn, IconBrandInstagram, IconArrowRight, IconGift, IconBriefcase, SwiggyMark } from './icons/Icons';
@@ -19,16 +20,101 @@ import { COMPANY, SOCIAL } from '../lib/company';
  * Add them here when the pages exist.
  */
 
+/**
+ * The three link groups, defined once and rendered by both layouts — the
+ * compact mobile footer (Figma 453:10559) and the desktop columns. Keeping
+ * them here is what stops the two from drifting apart.
+ */
+const GROUPS: { title: string; links: { label: string; to?: string; href?: string }[] }[] = [
+  {
+    title: 'Product',
+    links: [
+      { label: 'Group ordering', to: '/create' },
+      { label: 'CaterBox meal boxes', to: '/caterbox' },
+      ...(SHOW_WORK ? [{ label: 'For Work', to: '/work' }] : []),
+      { label: 'Track your order', to: '/caterbox/track' },
+      { label: 'My Swiggy orders', to: '/orders' },
+    ],
+  },
+  {
+    title: 'Company',
+    links: [
+      { label: 'About', to: '/about' },
+      // Hiring is run by the parent company, so this leaves the app.
+      { label: 'Careers', href: COMPANY.careersUrl },
+      { label: 'Our kitchen', to: '/our-kitchen' },
+      { label: 'Contact us', to: '/contact' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Privacy', to: '/privacy-policy' },
+      { label: 'Terms', to: '/terms' },
+      { label: 'Refunds', to: '/refund-policy' },
+      { label: 'Delivery', to: '/shipping-policy' },
+      { label: 'Cookies', to: '/cookie-policy' },
+      { label: 'Grievances', to: '/grievance-redressal' },
+    ],
+  },
+];
+
 export default function Footer() {
   const year = new Date().getFullYear();
   return (
     <footer className="bg-[#231F22] text-white/70">
-      <div className="max-w-6xl mx-auto px-5 py-14">
+      {/*
+        ── Compact footer, phones only (Figma 453:10559) ──
+        The desktop footer below is ~20 links, a paragraph, three CTAs and a
+        social row — on a phone that is a screen and a half after the last
+        control on the page. This keeps the brand, the three groups as
+        accordions and one action, and shares GROUPS with the desktop columns
+        so the two cannot drift.
+
+        It reserves nothing for a page's action bar any more. Those bars are
+        sticky rather than fixed, so they come to rest in their own space
+        above this footer instead of floating over it — reserving height here
+        as well put a dead band between the last card and the footer on every
+        page that had one.
+      */}
+      <div className="flex flex-col gap-6 bg-[#362f2b] px-4 pt-6 sm:hidden pb-[calc(24px+env(safe-area-inset-bottom,0px))]">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <LogoMark size={28} tone="onDark" />
+            <span className="font-display text-[17px] font-black leading-[22px] tracking-[-0.17px] text-white">
+              Cater<span className="text-swiggy-orange">Kart</span>
+            </span>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[rgba(251,238,231,0.1)] px-2.5 py-1 text-[10px] font-bold uppercase leading-[14px] tracking-[0.4px] text-white/70">
+            <SwiggyMark size={11} /> Powered by Swiggy
+          </span>
+        </div>
+
+        <div className="flex flex-col">
+          {GROUPS.map((g) => (
+            <MobileFooterGroup key={g.title} title={g.title} links={g.links} />
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between gap-3 pt-2">
+          <Link
+            to="/create"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-[rgba(251,238,231,0.1)] px-4 py-2 text-[12px] font-bold leading-4 tracking-[0.24px] text-white transition hover:bg-white/15"
+          >
+            Group ordering <IconArrowRight size={11} />
+          </Link>
+          <span className="text-right text-[10px] font-bold leading-[14px] tracking-[0.4px] text-white/50">
+            © {year} CaterKart
+          </span>
+        </div>
+      </div>
+
+      <div className="mx-auto hidden max-w-6xl px-5 py-14 sm:block">
         <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-8">
           {/* Brand + offerings */}
           <div className="sm:col-span-2 sm:pr-8">
             <div className="flex items-center gap-2.5">
-              <LogoMark size={30} />
+              <LogoMark size={26} tone="onDark" />
               <div className="leading-tight">
                 <div className="font-display font-black text-[19px] tracking-tight text-white">
                   Cater<span className="text-swiggy-orange">Kart</span>
@@ -60,30 +146,15 @@ export default function Footer() {
             </div>
           </div>
 
-          <FooterCol title="Product">
-            <FooterLink to="/create">Group ordering</FooterLink>
-            <FooterLink to="/caterbox">CaterBox meal boxes</FooterLink>
-            {SHOW_WORK && <FooterLink to="/work">For Work</FooterLink>}
-            <FooterLink to="/caterbox/track">Track your order</FooterLink>
-            <FooterLink to="/orders">My Swiggy orders</FooterLink>
-          </FooterCol>
-
-          <FooterCol title="Company">
-            <FooterLink to="/about">About</FooterLink>
-            {/* Hiring is run by the parent company, so this leaves the app. */}
-            <FooterLink href={COMPANY.careersUrl}>Careers</FooterLink>
-            <FooterLink to="/our-kitchen">Our kitchen</FooterLink>
-            <FooterLink to="/contact">Contact us</FooterLink>
-          </FooterCol>
-
-          <FooterCol title="Legal">
-            <FooterLink to="/privacy-policy">Privacy</FooterLink>
-            <FooterLink to="/terms">Terms</FooterLink>
-            <FooterLink to="/refund-policy">Refunds</FooterLink>
-            <FooterLink to="/shipping-policy">Delivery</FooterLink>
-            <FooterLink to="/cookie-policy">Cookies</FooterLink>
-            <FooterLink to="/grievance-redressal">Grievances</FooterLink>
-          </FooterCol>
+          {GROUPS.map((g) => (
+            <FooterCol key={g.title} title={g.title}>
+              {g.links.map((l) => (
+                <FooterLink key={l.label} to={l.to} href={l.href}>
+                  {l.label}
+                </FooterLink>
+              ))}
+            </FooterCol>
+          ))}
         </div>
 
         {/* Bottom bar */}
@@ -125,10 +196,11 @@ export default function Footer() {
   );
 }
 
+/** A link column. Desktop only — phones get MobileFooterGroup instead. */
 function FooterCol({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <div className="text-[11px] uppercase tracking-[0.14em] font-black text-white mb-3.5">{title}</div>
+      <div className="mb-3.5 text-[11px] font-black uppercase tracking-[0.14em] text-white">{title}</div>
       <div className="space-y-2.5">{children}</div>
     </div>
   );
@@ -176,5 +248,44 @@ function Social({ label, href, children }: { label: string; href?: string; child
     >
       {children}
     </a>
+  );
+}
+
+/** One accordion row in the mobile footer (Figma 453:10569). */
+function MobileFooterGroup({
+  title,
+  links,
+}: {
+  title: string;
+  links: { label: string; to?: string; href?: string }[];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="py-[5px]">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2 text-left"
+      >
+        <span className="text-[15px] font-medium leading-[22px] text-white">{title}</span>
+        <svg
+          aria-hidden="true" width="10" height="7" viewBox="0 0 12 8" fill="none"
+          stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+          className={`shrink-0 text-white/60 transition-transform ${open ? 'rotate-180' : ''}`}
+        >
+          <path d="m1 1.5 5 5 5-5" />
+        </svg>
+      </button>
+      {open && (
+        <div className="flex flex-col gap-2.5 pb-1 pt-2.5">
+          {links.map((l) => (
+            <FooterLink key={l.label} to={l.to} href={l.href}>
+              {l.label}
+            </FooterLink>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

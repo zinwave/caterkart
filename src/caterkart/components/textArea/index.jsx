@@ -20,7 +20,7 @@ export default function Textarea({ value, onChange }) {
         rows={3}
         aria-label="Special requests"
         placeholder="Any Special Request?"
-        className="w-full resize-none rounded-2xl bg-ck-planWell px-4 pb-14 pt-4 text-sm leading-5 text-ck-signInk outline-none transition placeholder:text-ck-dlgHint focus:ring-2 focus:ring-ck-planOrange/30"
+        className="w-full resize-none rounded-3xl bg-ck-coField px-4 pb-14 pt-4 text-base leading-6 text-ck-signInk outline-none transition placeholder:text-ck-dlgHint focus:ring-2 focus:ring-ck-planOrange/30 sm:text-sm sm:leading-5"
       />
     </div>
   );

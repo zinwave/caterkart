@@ -126,8 +126,23 @@ export default function Timeline({ restaurants, hasInstamart, baselineMs, synced
           last lane's arrival time and the final axis tick — but the LINE still
           has to land on the bars, so it is pinned to the inner edge, not the
           padded one. */}
+      {/*
+        On a phone the shared arrival is stated ABOVE the track. The rotated
+        flag below needs ~96px of gutter and only ever had 80, so it clipped
+        against the card edge at every width — and at 430 the gutter would
+        have eaten a quarter of the chart.
+      */}
+      {synced && (
+        <div className="flex items-center gap-2 sm:hidden">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-ck-cnRust px-2 py-1 text-[10px] font-bold uppercase leading-[1.25] tracking-[0.04em] text-white">
+            Everything ready by
+            <span className="text-[12px] tabular-nums">{fmt(arriveByMinutes)}</span>
+          </span>
+        </div>
+      )}
+
       <div className="relative pt-2">
-        <div className={synced ? 'pr-20' : ''}>
+        <div className={synced ? 'sm:pr-28' : ''}>
         {/*
           Ticks are positioned, not spaced: a flexbox row would spread them
           evenly and quietly lie about when things land. `translateX(-50%)`
@@ -213,7 +228,7 @@ export default function Timeline({ restaurants, hasInstamart, baselineMs, synced
         */}
         {synced && (
           <div
-            className="pointer-events-none absolute inset-y-0 right-20 flex flex-col items-start"
+            className="pointer-events-none absolute inset-y-0 right-28 hidden flex-col items-start sm:flex"
             aria-hidden="true"
           >
             <div className="h-full border-r-2 border-dashed border-ck-cnRust/40" />

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AddonCard from '../components/AddonCard';
 import { FoodImage } from '../components/RestaurantCard';
@@ -39,27 +39,30 @@ export default function Addons() {
   const showEssentials = !searching && essentialTerms.length > 0;
 
   // 0 when the product isn't in the basket yet.
+  // The fixed Instamart bar is this page's; the shared footer reserves its
+  // measured height so the last row of cards is never parked under it.
+
   const qtyOf = (p: Product) => addonSelections.find((l) => l.product.id === p.id)?.qty ?? 0;
 
   const cuisineList = Array.from(cuisinesInCart).join(', ');
 
   return (
-    <div className="mx-auto max-w-[1264px] px-5 pb-16 pt-6 md:px-8">
+    <div className="mx-auto max-w-[1264px] px-4 pt-5 sm:px-5 sm:pt-6 md:px-8 lg:pb-16">
       {/* ── Title block: peach wash, stepper, headline (Figma 7:4285) ── */}
-      <section className="reveal rounded-[24px] bg-gradient-to-b from-[#fff2ea] via-[rgba(255,248,245,0.8)] to-[rgba(255,248,245,0)] p-6 shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] sm:p-10">
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-center justify-between gap-y-4">
-            <span />
-            <span className="inline-flex items-center gap-2 rounded-full bg-ck-imTint px-3.5 py-1.5 text-[12px] font-bold tracking-[0.24px] text-ck-imInk">
+      <section className="reveal rounded-[24px] bg-gradient-to-b from-[#fff2ea] via-[rgba(255,248,245,0.8)] to-[rgba(255,248,245,0)] p-0 sm:p-10 sm:shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]">
+        <div className="flex flex-col gap-3 sm:gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-y-4 sm:order-none">
+            <span className="hidden sm:block" />
+            <span className="inline-flex items-center gap-2 rounded-full bg-ck-imTint px-3 py-1 text-[12px] font-bold tracking-[0.6px] text-[#5b21b6] sm:px-3.5 sm:py-1.5 sm:tracking-[0.24px] sm:text-ck-imInk">
               <IconBolt size={13} /> 15-min delivery · Instamart
             </span>
           </div>
 
-          <div className="flex flex-col gap-3">
-            <h1 className="max-w-[896px] text-[32px] font-extrabold leading-tight tracking-[-1.2px] text-ck-signInk sm:text-[40px] lg:text-[48px] lg:leading-[56px]">
-              Add <span className="text-ck-imInk">Instamart</span> to the table
+          <div className="order-first flex flex-col gap-2 sm:order-none sm:gap-3">
+            <h1 className="max-w-[896px] text-[28px] font-extrabold leading-[34px] tracking-[-0.5px] text-ck-coInkStrong sm:text-[40px] sm:leading-tight sm:tracking-[-1.2px] sm:text-ck-signInk lg:text-[48px] lg:leading-[56px]">
+              Add <span className="text-[#6d28d9] sm:text-ck-imInk">Instamart</span> to the table
             </h1>
-            <p className="max-w-[672px] text-[15px] leading-[24px] text-ck-signBody sm:text-[16px] sm:leading-[26px]">
+            <p className="max-w-[672px] text-[14px] font-medium leading-[21px] text-ck-coMuted sm:text-[16px] sm:font-normal sm:leading-[26px] sm:text-ck-signBody">
               Groceries and sides that arrive <b className="font-bold text-ck-signInk">before</b> the
               food — so the table's set and the drinks are cold when everyone walks in.
             </p>
@@ -68,8 +71,8 @@ export default function Addons() {
       </section>
 
       {/* ── Two-column workspace: main 760 + sticky rail 392 (Figma 7:4305) ── */}
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_392px] lg:gap-12">
-        <div className="flex min-w-0 flex-col gap-8">
+      <div className="mt-5 grid items-start gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_392px] lg:gap-12">
+        <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
           {/* 1. Intro card */}
           <InstamartHero
             cuisineList={cuisineList}
@@ -235,21 +238,28 @@ export default function Addons() {
         of a long scroll, so the old fixed bar stays — same numbers, same
         links, just the layout the frame does not cover.
       */}
-      <div className="sticky-blur fixed inset-x-0 bottom-0 z-20 border-t border-line-default lg:hidden">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-5 py-3">
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-xs text-ink-tertiary">
-              Food ₹{foodTotal} · <span className="font-semibold text-ck-imInk">Instamart ₹{addonTotal}</span>
-              {addonCount > 0 && ` · ${addonCount} add-on${addonCount === 1 ? '' : 's'}`}
+{/* Sticky, not fixed: a fixed bar needs the page AND the footer to
+          each reserve its height, and the page's reservation then shows as a
+          dead band above the footer. */}
+      <div className="sticky bottom-0 z-20 -mx-4 border-t border-[#473a33] bg-ck-coInk shadow-[0px_25px_50px_-12px_#00000040] sm:-mx-5 md:-mx-8 lg:hidden">
+        <div className="mx-auto flex max-w-[768px] items-center justify-between gap-3 px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3">
+          <div className="flex min-h-[44px] min-w-0 flex-col justify-center">
+            <div className="truncate text-[12px] font-bold uppercase leading-4 tracking-[0.6px] text-ck-coOnDarkMu">
+              {addonCount} item{addonCount === 1 ? '' : 's'}
             </div>
-            <div className="text-lg font-black leading-tight tabular-nums text-ink-primary">
-              ₹{foodTotal + addonTotal}
+            <div className="text-[24px] font-extrabold leading-[30px] tracking-[-0.3px] tabular-nums text-ck-coAccent">
+              ₹{addonTotal.toLocaleString('en-IN')}
             </div>
           </div>
-          <Link to="/group" className="btn-ghost text-sm">← Menu</Link>
-          <Link to="/confirm" className="btn-primary">
-            Review &amp; place <IconArrowRight size={18} />
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link to="/group" className="inline-flex min-h-[44px] items-center px-2 text-[13px] font-semibold text-ck-coOnDarkMu">← Menu</Link>
+            <Link
+              to="/confirm"
+              className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full bg-[#c2500a] px-5 py-[15px] text-[13px] font-bold text-white transition hover:brightness-105"
+            >
+              Review &amp; Place <IconArrowRight size={16} />
+            </Link>
+          </div>
         </div>
       </div>
     </div>
@@ -336,7 +346,7 @@ function Shelf({
   if (error) return <ErrorState message={error} onRetry={onRetry} />;
   if (products.length === 0) return <>{empty}</>;
   return (
-    <div className="grid animate-fade-in grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
+    <div className="grid animate-fade-in grid-cols-2 gap-x-3 gap-y-9 sm:gap-6 lg:grid-cols-3">
       {products.map((p) => (
         <AddonCard
           key={p.id}
@@ -355,18 +365,18 @@ function Section({
 }: { icon: React.ReactNode; title: string; subtitle: string; children: React.ReactNode }) {
   return (
     <section className="reveal">
-      <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ck-chipFoodBg text-ck-planOrange drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
+      <div className="flex items-start gap-2.5 sm:items-center sm:gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ck-coField text-[#b54708] sm:size-10 sm:rounded-xl sm:bg-ck-chipFoodBg sm:text-ck-planOrange sm:drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
           {icon}
         </span>
         <div className="min-w-0">
-          <h2 className="truncate text-[20px] font-bold leading-7 tracking-[-0.3px] text-ck-signInk">
+          <h2 className="truncate text-[18px] font-bold leading-6 tracking-[-0.1px] text-ck-coInkStrong sm:text-[20px] sm:leading-7 sm:tracking-[-0.3px] sm:text-ck-signInk">
             {title}
           </h2>
-          <div className="mt-0.5 text-[13px] leading-[18px] text-ck-signBody">{subtitle}</div>
+          <div className="mt-0.5 text-[13px] leading-[18px] text-ck-coMuted sm:text-ck-signBody">{subtitle}</div>
         </div>
       </div>
-      <div className="mt-5">{children}</div>
+      <div className="mt-3 sm:mt-5">{children}</div>
     </section>
   );
 }

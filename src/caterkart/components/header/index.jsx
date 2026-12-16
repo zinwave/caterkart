@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from 'react-router-dom';
 import { FaWhatsapp, FaHome, FaShoppingBasket, FaArrowLeft } from 'react-icons/fa';
-import logo from '../../assets/logowhite.png';
+import { LogoGlyph } from '../../../components/icons/Icons';
 import './styles.scss';
 
 const Header = ({ text, headerLeftType, headerRightType }) => {
@@ -52,7 +52,9 @@ const Header = ({ text, headerLeftType, headerRightType }) => {
       <div className="headerInner">
         {getLeftIcon()}
         <button type="button" className="hdrBrand" aria-label={text || "CaterKart"} onClick={handleHomeClick}>
-          <img className="hdrBrand__logo" src={logo} alt="" aria-hidden="true" />
+          {/* This bar is an orange gradient, so the mark goes on bare and
+              white rather than on the light disc the lockup uses elsewhere. */}
+          <LogoGlyph size={26} className="hdrBrand__logo text-white" />
           <span className="hdrBrand__text">{text}</span>
         </button>
         {getRightIcon()}

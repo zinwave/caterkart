@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import { IconClose, IconGift, IconMapPin, IconShield, IconStar, IconUsers, IconUtensils, IconAlertTriangle } from "../../../../../components/icons/Icons";
 import { fetchCombos } from "../../../../services/combos";
 import { occasionFor } from "../../../../data/occasions";
 import { fetchPublicVendor } from "../../../../services/vendors";
 import { fetchReviews } from "../../../../services/reviews";
 import { carrierSavingPerBox, CO_BRAND_PRICE, BIODEGRADABLE_PRICE } from "../../../../services/pricing";
-import PackagingOptions from "../../../../components/packagingOptions";
+import PackagingOptions, { packagingOptionList } from "../../../../components/packagingOptions";
 import icEdit from "../../../../assets/figma/ic-edit.svg";
 import icArrowRight from "../../../../assets/figma/ic-arrow-right.svg";
 import icComboCheck from "../../../../assets/figma/ic-combo-check.svg";
@@ -199,6 +199,13 @@ const CaterBoxFoodSelector = ({
   const coBranded = packaging === "cobrand";       // customized (branded) sleeve, +₹/box
   const biodegradable = packaging === "biodegradable"; // compostable eco packaging, +₹/box
   const reusableCarrier = packaging === "carrier"; // returnable carriers (eco discount at checkout)
+
+  /* Phones show the chosen packaging as a one-line card; the full list lives
+     in a bottom sheet behind Edit (Figma 505:21855). Desktop keeps the list
+     inline, where four rows cost nothing. */
+  const [packSheet, setPackSheet] = useState(false);
+
+  // Tell the shared footer how much room this page's fixed bar needs.
   // The dialog lives here (it is built from combo + vendor data this
   // component already holds) but is opened from the breadcrumb bar, which the
   // page owns — hence controlled from above rather than local state.
@@ -517,11 +524,16 @@ const CaterBoxFoodSelector = ({
     ? Math.max(0, grossTotal + packagingSubtotal - carrierSaving)
     : 0;
 
+  /*
+   * No bottom padding on this section. The action bar at its foot is sticky
+   * and lives inside it, so a padding-bottom here becomes the floor the bar
+   * stops at — which showed up as a dead band above the footer.
+   */
   return (
     <section aria-label="Choose your box">
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_480px]">
         {/* ── Configurator feed ───────────────────────────────── */}
-        <div className="flex min-w-0 flex-col gap-8 lg:gap-10">
+        <div className="ck-enter flex min-w-0 flex-col gap-8 lg:gap-10">
           {combos.length > 0 ? (
             <>
               {/* ── Section 1: combos ── */}
@@ -600,13 +612,21 @@ const CaterBoxFoodSelector = ({
                                   type="button"
                                   onClick={() => pickCombo(track.key, c._id)}
                                   aria-pressed={on}
-                                  className={`flex min-h-[80px] flex-col items-start justify-between rounded-2xl border p-[17px] text-left transition ${
+                                  className={`flex min-h-[64px] items-center gap-3 rounded-2xl border p-[13px] text-left transition sm:min-h-[80px] sm:flex-col sm:items-start sm:justify-between sm:gap-0 sm:p-[17px] ${
                                     on
                                       ? "border-ck-cbPick bg-ck-cbCardOn shadow-[0_0_0_2px_rgba(255,107,0,0.1),0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]"
                                       : "border-stone-200/80 bg-white shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)] hover:border-orange-200"
                                   }`}
                                 >
-                                  <span className="flex w-full flex-col gap-0.5">
+                                  {/*
+                                    Figma 505:21460 puts a 72px thumbnail here.
+                                    Our combos carry no image field, so it was
+                                    only ever a neutral cutlery tile — 72px of
+                                    every row spent saying nothing. Dropped: the
+                                    name, contents and from-price are the whole
+                                    of what this card has to say.
+                                  */}
+                                  <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:w-full sm:flex-none">
                                     <span className="flex items-center gap-1.5">
                                       {!vegOnly && <DietMark veg={c.veg !== false} />}
                                       <span className="text-[15px] font-bold leading-[20.63px] text-neutral-900">
@@ -614,13 +634,38 @@ const CaterBoxFoodSelector = ({
                                       </span>
                                       {on && <img src={icComboCheck} alt="" className="h-4 w-4 shrink-0" />}
                                     </span>
+
+                                    <span className="line-clamp-1 text-[13px] leading-[17px] text-neutral-500 sm:hidden">
+                                      {optionObjs(c.items?.[0]).length > 1
+                                        ? `Select your ${(c.items?.[0]?.title || 'item').toLowerCase()}`
+                                        : (c.items || []).map((it) => it.title).filter(Boolean).join(' · ')}
+                                    </span>
+
+                                    <span className="flex items-baseline gap-1 pt-0.5 sm:hidden">
+                                      {fromPrice && (
+                                        <span className="text-xs font-semibold leading-4 text-ck-cbPick">from</span>
+                                      )}
+                                      <span className="text-sm font-bold leading-5 tracking-[-0.35px] text-ck-cbPick">
+                                        ₹{Math.max(0, minPrice)}
+                                      </span>
+                                      <span className="text-xs font-medium leading-4 tracking-[-0.35px] text-neutral-400">
+                                        /box
+                                      </span>
+                                    </span>
                                   </span>
 
-                                  <span className="flex items-baseline gap-1 pt-1.5">
+                                  <span
+                                    aria-hidden="true"
+                                    className={`grid size-6 shrink-0 place-items-center rounded-full border-2 sm:hidden ${
+                                      on ? "border-ck-cbPick" : "border-stone-300"
+                                    }`}
+                                  >
+                                    {on && <span className="size-2 rounded-full bg-ck-cbPick" />}
+                                  </span>
+
+                                  <span className="hidden items-baseline gap-1 pt-1.5 sm:flex">
                                     {fromPrice && (
-                                      <span className="text-xs font-semibold leading-4 text-ck-cbPick">
-                                        from
-                                      </span>
+                                      <span className="text-xs font-semibold leading-4 text-ck-cbPick">from</span>
                                     )}
                                     <span className="text-sm font-bold leading-5 tracking-[-0.35px] text-ck-cbPick">
                                       ₹{Math.max(0, minPrice)}
@@ -772,13 +817,57 @@ const CaterBoxFoodSelector = ({
                 );
               })}
               {/* ── Section 2: packaging ── */}
-              <PackagingOptions
-                className="pt-2"
-                value={packaging || "plain"}
-                onChange={(v) => setPackaging(v === "plain" ? "" : v)}
-                boxType={count}
-                label="Packaging"
-              />
+
+              {/* Phones: the chosen option only, with a way back in. */}
+              <div className="pt-2 sm:hidden">
+                <span className="flex items-center gap-2 text-xs font-bold uppercase leading-4 tracking-[0.6px] text-neutral-800">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-ck-cbPick" />
+                  Packaging
+                </span>
+                {(() => {
+                  const sel =
+                    packagingOptionList(count).find((o) => o.id === (packaging || "plain")) ||
+                    packagingOptionList(count)[0];
+                  return (
+                    <div className="mt-3 flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-[13px] shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)]">
+                      <span className="block size-14 shrink-0 overflow-hidden rounded-xl">
+                        <img className="size-full object-contain" src={sel.img} alt="" loading="lazy" />
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="text-sm font-bold leading-[21px] text-neutral-900">{sel.title}</span>
+                        <span className="line-clamp-2 text-xs leading-[18px] text-neutral-500">{sel.desc}</span>
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end gap-1.5">
+                        <span
+                          className={`whitespace-nowrap text-xs font-bold leading-4 ${
+                            sel.saving ? "text-emerald-600" : sel.price ? "text-ck-cbPick" : "text-neutral-500"
+                          }`}
+                        >
+                          {sel.price || sel.note}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setPackSheet(true)}
+                          className="inline-flex min-h-[44px] items-center gap-1 rounded-full px-2 py-1 text-xs font-bold text-ck-cbPick transition hover:bg-orange-50"
+                        >
+                          <img src={icEdit} alt="" className="size-3" /> Edit
+                        </button>
+                      </span>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Desktop: the full list, inline. */}
+              <div className="hidden sm:block">
+                <PackagingOptions
+                  className="pt-2"
+                  value={packaging || "plain"}
+                  onChange={(v) => setPackaging(v === "plain" ? "" : v)}
+                  boxType={count}
+                  label="Packaging"
+                />
+              </div>
             </>
           ) : loaded && loadError ? (
             // A dead end with no explanation is worse than an error: the
@@ -840,7 +929,7 @@ const CaterBoxFoodSelector = ({
                     type="button"
                     onClick={onEditPreset}
                     aria-label="Edit box preset"
-                    className="grid size-[42px] shrink-0 place-items-center rounded-full bg-white/15 text-ck-osInk transition hover:bg-white/25"
+                    className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15 text-ck-osInk transition hover:bg-white/25"
                   >
                     <img src={icEdit} alt="" className="size-3" />
                   </button>
@@ -903,7 +992,7 @@ const CaterBoxFoodSelector = ({
                         Total for {boxes || 0} {boxes === 1 ? "guest" : "guests"}
                       </div>
                       <div className="text-[11px] font-semibold leading-[15px] tracking-[0.3px] text-ck-osMute">
-                        Taxes &amp; delivery synced
+                        ₹0 platform fee · ₹0 delivery fee
                       </div>
                     </div>
                     <div className="shrink-0 text-[32px] font-extrabold leading-[38px] tracking-[-0.6px] text-ck-osTotal sm:text-[36px] sm:leading-[42px]">
@@ -913,18 +1002,113 @@ const CaterBoxFoodSelector = ({
                 </>
               )}
 
-              {/* Checkout */}
+              {/*
+                Checkout — desktop only. Below `lg` the sticky bar at the foot
+                of the page carries the same action with the same total and
+                the same disabled rule, and the two ended up stacked within a
+                few pixels of each other.
+              */}
               <button
                 type="button"
                 disabled={!allChosen}
                 onClick={() => onCheckout?.()}
-                className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-[18px] font-bold tracking-[-0.18px] text-white shadow-[0_8px_24px_-4px_rgba(249,127,26,0.35),0_2px_6px_-1px_rgba(249,127,26,0.2)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-ck-planOrange/40 disabled:text-white/70 disabled:shadow-none"
+                className="hidden h-14 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-[18px] font-bold tracking-[-0.18px] text-white shadow-[0_8px_24px_-4px_rgba(249,127,26,0.35),0_2px_6px_-1px_rgba(249,127,26,0.2)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-ck-planOrange/40 disabled:text-white/70 disabled:shadow-none lg:inline-flex"
               >
                 Checkout <img src={icArrowRight} alt="" className="h-[13px] w-[13px]" />
               </button>
             </div>
           </div>
         </aside>
+      </div>
+
+      {/*
+        ── Packaging sheet, phones only (Figma 505:21855) ──
+        The same PackagingOptions rows the desktop list uses, lifted into a
+        bottom sheet so one definition drives both. Escape closes it and
+        focus returns to the Edit button that opened it.
+      */}
+      {packSheet && (
+        <div
+          className="fixed inset-0 z-[1500] flex animate-fade-in items-end justify-center bg-[rgba(30,19,11,0.45)] sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Packaging"
+          onClick={() => setPackSheet(false)}
+          onKeyDown={(e) => e.key === "Escape" && setPackSheet(false)}
+        >
+          <div
+            className="flex max-h-[92vh] w-full max-w-[460px] animate-sheet-up flex-col rounded-t-[20px] bg-white pb-[calc(16px+env(safe-area-inset-bottom,0px))] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)] sm:rounded-[20px]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-stone-200" />
+
+            <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-3">
+              <h2 className="text-[20px] font-bold tracking-[-0.2px] text-neutral-900">Packaging</h2>
+              <button
+                type="button"
+                onClick={() => setPackSheet(false)}
+                aria-label="Close"
+                className="grid size-9 place-items-center rounded-full text-neutral-500 transition hover:bg-stone-100"
+              >
+                <IconClose size={18} />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto border-t border-stone-200 px-5 py-4">
+              <PackagingOptions
+                value={packaging || "plain"}
+                onChange={(v) => setPackaging(v === "plain" ? "" : v)}
+                boxType={count}
+                label={null}
+              />
+            </div>
+
+            <div className="shrink-0 border-t border-stone-200 px-5 pt-4">
+              <button
+                type="button"
+                onClick={() => setPackSheet(false)}
+                className="h-[52px] w-full rounded-full bg-ck-orange text-[16px] font-bold text-white transition hover:brightness-105 active:scale-[0.99]"
+              >
+                Confirm selection
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/*
+        ── Mobile sticky action bar (Figma 447:8474) ──
+        Checkout and the running total live in the right-hand rail, which on a
+        phone stacks underneath the whole menu — several screens down. This
+        surfaces both without duplicating them: same total, same handler, same
+        disabled rule as the rail's button.
+      */}
+      {/* Sticky, not fixed — see the note on the configure page's bar. */}
+      <div className="sticky bottom-0 z-[1200] -mx-4 mt-6 border-t border-[rgba(222,193,176,0.4)] bg-white/95 px-5 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3 backdrop-blur-xl sm:-mx-5 md:-mx-6 lg:hidden">
+        <div className="flex items-center gap-3">
+          {/* Figma 505:21815 stacks three lines here — label, amount, and the
+              fee note underneath — which is what takes the bar to 86px. The
+              note is ours, not the frame's "Taxes & delivery synced". */}
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-bold uppercase leading-4 tracking-[0.5px] text-ck-body/70">
+              Total for {boxes || 0} {boxes === 1 ? "guest" : "guests"}
+            </div>
+            <div className="truncate text-[22px] font-extrabold leading-7 text-ck-inkDeep">
+              ₹{netTotal.toLocaleString("en-IN")}
+            </div>
+            <div className="truncate text-[11px] leading-[17px] text-ck-body/60">
+              ₹0 platform fee · ₹0 delivery fee
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={!allChosen}
+            onClick={() => onCheckout?.()}
+            className="shrink-0 rounded-full bg-ck-planOrange px-6 py-3 text-[14px] font-extrabold text-white transition hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-ck-planOrange/40 disabled:text-white/70"
+          >
+            Checkout →
+          </button>
+        </div>
       </div>
 
       {/* Vendor profile — unchanged, still its own overlay */}
@@ -938,14 +1122,14 @@ const CaterBoxFoodSelector = ({
           replaces, read in one glance instead of four.
         */
         <div
-          className="fixed inset-0 z-[1400] flex animate-fade-in items-center justify-center bg-[rgba(20,20,35,0.5)] p-4"
+          className="fixed inset-0 z-[1400] flex animate-fade-in items-end justify-center bg-[rgba(20,20,35,0.5)] sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label={`About ${fulfilVendor}`}
           onClick={() => setShowVendor(false)}
         >
           <div
-            className="flex max-h-[90vh] w-full max-w-[864px] animate-pop flex-col overflow-hidden rounded-[32px] shadow-[0_24px_64px_-12px_rgba(58,47,42,0.3)] sm:flex-row"
+            className="flex max-h-[90vh] w-full max-w-[864px] animate-sheet-up flex-col overflow-hidden rounded-t-[24px] shadow-[0_24px_64px_-12px_rgba(58,47,42,0.3)] sm:animate-pop sm:flex-row sm:rounded-[32px]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* ── Identity rail ── */}

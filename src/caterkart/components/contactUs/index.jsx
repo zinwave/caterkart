@@ -1,5 +1,13 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { IconArrowRight, IconHome, IconMapPin, IconPhone, IconUser } from "../../../components/icons/Icons";
+import icName from "../../assets/checkout/f-name.svg";
+import icPhone from "../../assets/checkout/f-phone.svg";
+import icAddress from "../../assets/checkout/f-address.svg";
+import icLocality from "../../assets/checkout/f-locality.svg";
+import icPincode from "../../assets/checkout/f-pincode.svg";
+
+/** The frame's field glyphs, 16px, drawn in #a84300. */
+const FieldIcon = ({ src }) => <img src={src} alt="" aria-hidden="true" className="size-4 shrink-0" />;
+import { IconArrowRight } from "../../../components/icons/Icons";
 import { useNavigate } from 'react-router-dom';
 import OTPModal from '../otpModal';
 import { createOrder } from '../../services/order';
@@ -10,11 +18,11 @@ const NO_UPPERCASE_FIELDS = new Set(['phone', 'pincode']);
 
 // Single source of truth for the form fields.
 const FIELD = {
-  name: { name: 'name', label: 'Name', icon: <IconUser />, type: 'text', placeholder: 'Your full name', autoComplete: 'name' },
-  phone: { name: 'phone', label: 'Phone', icon: <IconPhone />, type: 'tel', inputMode: 'numeric', maxLength: 10, placeholder: '10-digit mobile number', prefix: '+91', autoComplete: 'tel' },
-  address: { name: 'address', label: 'Address', icon: <IconHome />, type: 'text', placeholder: 'Flat / house no, building, street', autoComplete: 'street-address' },
-  area: { name: 'area', label: 'Locality / Area', icon: <IconMapPin />, type: 'text', placeholder: 'Area' },
-  pincode: { name: 'pincode', label: 'Pincode', icon: <IconMapPin />, type: 'text', inputMode: 'numeric', maxLength: 6, placeholder: '560001', autoComplete: 'postal-code' },
+  name: { name: 'name', label: 'Name', icon: <FieldIcon src={icName} />, type: 'text', placeholder: 'Your full name', autoComplete: 'name' },
+  phone: { name: 'phone', label: 'Phone', icon: <FieldIcon src={icPhone} />, type: 'tel', inputMode: 'numeric', maxLength: 10, placeholder: '10-digit mobile number', prefix: '+91', autoComplete: 'tel' },
+  address: { name: 'address', label: 'Address', icon: <FieldIcon src={icAddress} />, type: 'text', placeholder: 'Flat / house no, building, street', autoComplete: 'street-address' },
+  area: { name: 'area', label: 'Locality / Area', icon: <FieldIcon src={icLocality} />, type: 'text', placeholder: 'Area' },
+  pincode: { name: 'pincode', label: 'Pincode', icon: <FieldIcon src={icPincode} />, type: 'text', inputMode: 'numeric', maxLength: 6, placeholder: '560001', autoComplete: 'postal-code' },
 };
 const FULL_FIELDS = [FIELD.name, FIELD.phone, FIELD.address];
 const ROW_FIELDS = [FIELD.area, FIELD.pincode];
@@ -44,19 +52,19 @@ const getErrorMessage = (error, fallback) =>
 const Field = React.memo(function Field({ field, value, error, onChange }) {
   const { name, label, icon, prefix, ...inputProps } = field;
   return (
-    <div className="flex w-full min-w-0 flex-col gap-1.5">
+    <div className="flex w-full min-w-0 flex-col gap-1">
       <label
-        className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.55px] text-ck-signBody"
+        className="text-[12px] font-bold uppercase leading-4 tracking-[0.6px] text-ck-coMuted"
         htmlFor={`cd-${name}`}
       >
         {label} <span className="font-normal text-ck-planOrange">*</span>
       </label>
       <div
-        className={`flex h-[52px] items-center gap-3 rounded-[18px] bg-ck-planWell px-4 transition ${
+        className={`flex min-h-[48px] items-center gap-3 rounded-3xl bg-ck-coField px-4 py-[14px] transition ${
           error ? 'ring-2 ring-swiggy-red/40' : 'focus-within:ring-2 focus-within:ring-ck-planOrange/30'
         }`}
       >
-        <span className="shrink-0 text-ck-planOrange" aria-hidden="true">{icon}</span>
+        <span className="shrink-0 text-ck-coIconInk" aria-hidden="true">{icon}</span>
         {prefix && (
           <span className="shrink-0 border-r border-ck-cbMute/40 pr-[9px] text-base font-semibold tracking-[-0.08px] text-ck-signInk">
             {prefix}
@@ -66,7 +74,7 @@ const Field = React.memo(function Field({ field, value, error, onChange }) {
           {...inputProps}
           id={`cd-${name}`}
           name={name}
-          className="min-w-0 flex-1 bg-transparent text-sm text-ck-signInk outline-none placeholder:text-ck-dlgHint"
+          className="min-w-0 flex-1 bg-transparent text-base font-medium text-ck-coInkStrong outline-none placeholder:font-medium placeholder:text-ck-coMuted sm:text-sm"
           required
           aria-invalid={!!error}
           value={value}
@@ -92,7 +100,7 @@ const Field = React.memo(function Field({ field, value, error, onChange }) {
  * configured pincode. An order could be filed for delivery to one pincode while
  * routed to a kitchen chosen for another, with nothing anywhere flagging it.
  */
-export default function ContactUs({ orderData, occasion = null, configuredPincode = '' }) {
+export default function ContactUs({ orderData, occasion = null, configuredPincode = '', onBusyChange }) {
   const navigate = useNavigate();
 
   const configured = sixDigits(configuredPincode);
@@ -101,6 +109,14 @@ export default function ContactUs({ orderData, occasion = null, configuredPincod
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showOtpModal, setShowOtpModal] = useState(false);
+
+  /*
+    The sticky bar on the checkout page fires this form through
+    requestSubmit(), so it has no idea the order is in flight — pressing it
+    looked like nothing happened for as long as the POST took. Publishing the
+    busy flag lets the bar show the same spinner the in-form button does.
+  */
+  useEffect(() => { onBusyChange?.(submitting); }, [submitting, onBusyChange]);
 
   const isMountedRef = useRef(true);
   // one idempotency key per checkout attempt; rotated after a successful order
@@ -294,9 +310,11 @@ export default function ContactUs({ orderData, occasion = null, configuredPincod
         phone={customerData.phone}
         loading={submitting}
       />
-      <form className="flex w-full flex-col gap-4" onSubmit={handleRequestOtp} noValidate>
+      {/* The id lets the page's mobile sticky bar submit this form from
+          outside it — see checkout/index.jsx. */}
+      <form id="ck-checkout-form" className="flex w-full flex-col gap-[14px]" onSubmit={handleRequestOtp} noValidate>
         {FULL_FIELDS.map(renderField)}
-        <div className="flex items-start justify-center gap-4">{ROW_FIELDS.map(renderField)}</div>
+        <div className="flex items-start justify-center gap-3">{ROW_FIELDS.map(renderField)}</div>
 
         {/*
           Changing the pincode here is allowed, but it cannot be absorbed
@@ -343,7 +361,7 @@ export default function ContactUs({ orderData, occasion = null, configuredPincod
           <button
             type="submit"
             disabled={submitting || pincodeChanged}
-            className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ck-planOrange text-xl font-bold tracking-[-0.3px] text-white shadow-[0_8px_24px_-4px_rgba(249,127,26,0.35),0_2px_6px_-1px_rgba(249,127,26,0.2)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-ck-planOrange/40 disabled:text-white/70 disabled:shadow-none"
+            className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-ck-coAccent text-[15px] font-bold text-ck-coInkStrong transition hover:brightness-105 disabled:cursor-not-allowed disabled:bg-ck-coAccent/40 disabled:text-ck-coInkStrong/50"
           >
             {submitting ? 'Please wait…' : 'Confirm order'}
             {!submitting && !pincodeChanged && <IconArrowRight size={13} />}

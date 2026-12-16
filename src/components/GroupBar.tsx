@@ -37,17 +37,17 @@ function Avatar({ m, i, size = 40 }: { m: Member; i: number; size?: number }) {
     <span
       aria-hidden
       style={{ width: size, height: size }}
-      className={`grid shrink-0 place-items-center rounded-full ${bg} ${ink} font-extrabold tracking-[-0.35px] shadow-[0_0_0_2px_white,0_1px_2px_rgba(0,0,0,0.05)]`}
+      className={`grid shrink-0 place-items-center rounded-full ${bg} ${ink} font-bold tracking-[0.5px] shadow-[0_0_0_2px_white,0_1px_2px_rgba(0,0,0,0.05)] md:font-extrabold md:tracking-[-0.35px]`}
     >
-      <span style={{ fontSize: size <= 32 ? 12 : 14 }}>{chipLabel(m)}</span>
+      <span style={{ fontSize: size <= 32 ? 11 : 11 }} className="md:text-[13px]">{chipLabel(m)}</span>
     </span>
   );
 }
 
 const HostPill = ({ tone }: { tone: 'trigger' | 'row' }) => (
   <span
-    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase leading-[15px] tracking-[0.5px] text-ck-gbTintInk ${
-      tone === 'trigger' ? 'bg-ck-gbTint' : 'bg-ck-gbTintLn'
+    className={`shrink-0 rounded-full bg-[#fff3eb] px-2 py-0.5 text-[11px] font-bold uppercase leading-4 tracking-[0.5px] text-[#8c3b0b] md:text-[10px] md:font-extrabold md:leading-[15px] md:text-ck-gbTintInk ${
+      tone === 'trigger' ? 'md:bg-ck-gbTint' : 'md:bg-ck-gbTintLn'
     }`}
   >
     Host
@@ -96,39 +96,47 @@ export default function GroupBar({
   if (!picking) return null;
 
   return (
-    <div className="flex flex-col gap-4 rounded-[24px] bg-white px-5 py-4 shadow-[0_4px_20px_-2px_rgba(58,47,42,0.06),0_2px_6px_-1px_rgba(58,47,42,0.03)] md:h-20 md:flex-row md:items-center md:justify-between md:px-6 md:py-0">
+    /*
+      Figma 505:16621 stacks this on a phone: the avatar row and the
+      headcount, a hairline, then the picker full width under its own label.
+      The desktop bar — one 80px row with the picker on the right — is the
+      frame this component was built from and is kept from `md:` up.
+    */
+    <div className="flex flex-col gap-[14px] rounded-[24px] border border-[#e8e2dccc] bg-white p-[17px] drop-shadow-[0px_4px_10px_#241c180d] md:h-20 md:flex-row md:items-center md:justify-between md:gap-4 md:border-0 md:px-6 md:py-0 md:shadow-[0_4px_20px_-2px_rgba(58,47,42,0.06),0_2px_6px_-1px_rgba(58,47,42,0.03)] md:drop-shadow-none">
       {/* ── Who is here ── */}
-      <div className="flex min-w-0 items-center gap-4">
+      <div className="flex min-w-0 items-center gap-3 md:gap-4">
         <div className="flex shrink-0 items-center">
           {members.slice(0, 4).map((m, i) => (
-            <span key={m.id} className={i > 0 ? '-ml-2.5' : ''}>
-              <Avatar m={m} i={i} />
+            <span key={m.id} className={i > 0 ? '-ml-2 md:-ml-2.5' : ''}>
+              <span className="md:hidden"><Avatar m={m} i={i} size={36} /></span>
+              <span className="hidden md:block"><Avatar m={m} i={i} /></span>
             </span>
           ))}
           {members.length > 4 && (
-            <span className="-ml-2.5 grid size-10 shrink-0 place-items-center rounded-full bg-ck-gbTint text-[13px] font-extrabold text-ck-gbTintInk shadow-[0_0_0_2px_white]">
+            <span className="-ml-2 grid size-9 shrink-0 place-items-center rounded-full bg-ck-gbTint text-[11px] font-bold text-ck-gbTintInk shadow-[0_0_0_2px_white] md:-ml-2.5 md:size-10 md:text-[13px] md:font-extrabold">
               +{members.length - 4}
             </span>
           )}
         </div>
 
         <div className="min-w-0">
-          <div className="truncate text-[16px] font-bold leading-5 tracking-[-0.08px] text-ck-gbInk">
+          <div className="truncate text-[14px] font-semibold leading-5 text-[#241c18] md:text-[16px] md:font-bold md:tracking-[-0.08px] md:text-ck-gbInk">
             {members.length} in this celebration
           </div>
           <div className="flex items-center gap-2 pt-0.5">
-            <span className="flex items-center gap-1.5">
-              <span aria-hidden className="size-2 rounded-full bg-ck-gbReady" />
-              <span className="text-[13px] font-semibold leading-[18px] text-ck-gbReady">
+            <span className="flex items-center gap-1 md:gap-1.5">
+              <span aria-hidden className="size-2 rounded-full bg-[#16a34a] md:bg-ck-gbReady" />
+              <span className="text-[12px] leading-[17px] text-[#6f655e] md:text-[13px] md:font-semibold md:leading-[18px] md:text-ck-gbReady">
                 {readyCount} ready
               </span>
             </span>
             {notOpenedCount > 0 && (
               <>
-                <span aria-hidden className="size-1 rounded-full bg-ck-gbSep" />
-                <span className="flex items-center gap-1.5">
-                  <span aria-hidden className="size-2 rounded-full bg-ck-gbIdle" />
-                  <span className="text-[13px] leading-[18px] text-ck-gbMute">
+                <span aria-hidden className="text-[12px] text-[#6f655e] md:hidden">·</span>
+                <span aria-hidden className="hidden size-1 rounded-full bg-ck-gbSep md:block" />
+                <span className="flex items-center gap-1 md:gap-1.5">
+                  <span aria-hidden className="size-2 rounded-full bg-[#6f655e80] md:bg-ck-gbIdle" />
+                  <span className="text-[12px] leading-[17px] text-[#6f655e] md:text-[13px] md:leading-[18px] md:text-ck-gbMute">
                     {notOpenedCount} not opened
                   </span>
                 </span>
@@ -138,11 +146,14 @@ export default function GroupBar({
         </div>
       </div>
 
+      {/* The hairline only exists in the stacked layout. */}
+      <div aria-hidden className="h-px w-full border-t border-[#e8e2dc] md:hidden" />
+
       {/* ── Whose tab the next dish lands on ── */}
-      <div className="flex shrink-0 items-center gap-4" ref={wrapRef}>
-        <span className="hidden items-center gap-1.5 lg:flex">
-          <span aria-hidden className="h-3.5 w-1 rounded-full bg-ck-gbBrand" />
-          <span className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.44px] text-ck-gbMute">
+      <div className="flex shrink-0 flex-col gap-2 md:flex-row md:items-center md:gap-4" ref={wrapRef}>
+        <span className="flex items-center gap-2 md:gap-1.5 lg:flex">
+          <span aria-hidden className="h-3.5 w-0.5 rounded-full bg-[#f5721e] md:w-1 md:bg-ck-gbBrand" />
+          <span className="text-[11px] font-bold uppercase leading-[14px] tracking-[0.5px] text-[#6f655e] md:tracking-[0.44px] md:text-ck-gbMute">
             Select for whom?
           </span>
         </span>
@@ -155,11 +166,12 @@ export default function GroupBar({
             aria-haspopup="listbox"
             aria-expanded={open}
             aria-controls={open ? listId : undefined}
-            className="flex h-14 w-full items-center justify-between gap-3 rounded-xl border-2 border-ck-gbBrand bg-white px-4 drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] transition active:scale-[0.99] md:w-[320px]"
+            className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-full border border-[#f5721e] bg-white px-[15px] transition active:scale-[0.99] md:h-14 md:min-h-0 md:w-[320px] md:rounded-xl md:border-2 md:border-ck-gbBrand md:px-4 md:drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
           >
             <span className="flex min-w-0 items-center gap-2.5">
-              <Avatar m={picking} i={pickingIndex} size={32} />
-              <span className="truncate text-[16px] font-bold tracking-[-0.08px] text-ck-gbInk">
+              <span className="md:hidden"><Avatar m={picking} i={pickingIndex} size={28} /></span>
+              <span className="hidden md:block"><Avatar m={picking} i={pickingIndex} size={32} /></span>
+              <span className="truncate text-[14px] font-semibold text-[#241c18] md:text-[16px] md:font-bold md:tracking-[-0.08px] md:text-ck-gbInk">
                 {picking.name}
               </span>
               {picking.isHost && <HostPill tone="trigger" />}
@@ -168,14 +180,14 @@ export default function GroupBar({
               aria-hidden
               width="10" height="7" viewBox="0 0 12 8" fill="none" stroke="currentColor"
               strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
-              className={`shrink-0 text-ck-gbInk transition-transform ${open ? 'rotate-180' : ''}`}
+              className={`size-5 shrink-0 text-[#f5721e] transition-transform md:size-auto md:text-ck-gbInk ${open ? 'rotate-180' : ''}`}
             >
               <path d="m1 1.5 5 5 5-5" />
             </svg>
           </button>
 
           {open && (
-            <div className="absolute right-0 top-[64px] z-30 w-[320px] rounded-[24px] border border-[rgba(222,193,176,0.4)] bg-white p-[9px] shadow-[0_20px_48px_-8px_rgba(58,47,42,0.16),0_8px_16px_-4px_rgba(58,47,42,0.08)]">
+            <div className="absolute inset-x-0 top-[56px] z-30 rounded-[20px] border border-[rgba(222,193,176,0.4)] bg-white p-[9px] shadow-[0_20px_48px_-8px_rgba(58,47,42,0.16),0_8px_16px_-4px_rgba(58,47,42,0.08)] md:inset-x-auto md:right-0 md:top-[64px] md:w-[320px] md:rounded-[24px]">
               <ul
                 id={listId}
                 role="listbox"
@@ -189,16 +201,17 @@ export default function GroupBar({
                       <button
                         type="button"
                         onClick={() => { onPick(m.id); setOpen(false); triggerRef.current?.focus(); }}
-                        className={`flex h-14 w-full items-center justify-between rounded-xl pr-3 text-left transition ${
+                        className={`flex min-h-[52px] w-full items-center justify-between rounded-[16px] pr-3 text-left transition md:h-14 md:min-h-0 md:rounded-xl ${
                           on
-                            ? 'border-l-[3px] border-ck-gbBrand bg-ck-gbTint pl-[15px]'
+                            ? 'border border-[#f5721e] bg-[#fff3eb] pl-3 md:border-0 md:border-l-[3px] md:border-ck-gbBrand md:bg-ck-gbTint md:pl-[15px]'
                             : 'pl-3 hover:bg-ck-gbTint/50'
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
-                          <Avatar m={m} i={i} size={32} />
+                          <span className="md:hidden"><Avatar m={m} i={i} size={28} /></span>
+                          <span className="hidden md:block"><Avatar m={m} i={i} size={32} /></span>
                           <span
-                            className={`truncate text-[16px] tracking-[-0.08px] text-ck-gbInk ${
+                            className={`truncate text-[14px] text-[#241c18] md:text-[16px] md:tracking-[-0.08px] md:text-ck-gbInk ${
                               on ? 'font-bold' : 'font-semibold'
                             }`}
                           >
@@ -207,7 +220,7 @@ export default function GroupBar({
                           {m.isHost && <HostPill tone="row" />}
                         </span>
                         {on && (
-                          <svg aria-hidden width="15" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ck-gbBrand">
+                          <svg aria-hidden width="15" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-[#f5721e] md:text-ck-gbBrand">
                             <path d="m5 13 4 4L19 7" />
                           </svg>
                         )}
@@ -218,14 +231,14 @@ export default function GroupBar({
               </ul>
 
               <div className="flex items-center justify-between border-t border-ck-gbPopLn px-3 pb-1 pt-[9px]">
-                <span className="text-[11px] leading-[16.5px] text-ck-gbMute">
+                <span className="text-[12px] leading-[17px] text-[#6f655e] md:text-[11px] md:leading-[16.5px] md:text-ck-gbMute">
                   {members.length} guest{members.length === 1 ? '' : 's'} participating
                 </span>
                 {onInvite && (
                   <button
                     type="button"
                     onClick={() => { setOpen(false); onInvite(); }}
-                    className="text-[11px] font-bold leading-[16.5px] text-ck-gbBrand transition hover:brightness-110"
+                    className="text-[12px] font-semibold leading-[17px] text-[#f5721e] transition hover:brightness-110 md:text-[11px] md:font-bold md:leading-[16.5px] md:text-ck-gbBrand"
                   >
                     + Invite link
                   </button>

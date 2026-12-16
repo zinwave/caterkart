@@ -184,13 +184,13 @@ export function FieldTrigger({
   const soft = variant === 'soft';
 
   const base = soft
-    ? 'w-full flex items-center gap-2.5 h-14 rounded-[18px] bg-white px-4 text-left transition outline-none shadow-[0_2px_3px_rgba(58,47,42,0.05)] disabled:opacity-50 disabled:cursor-not-allowed'
+    ? 'w-full flex items-center gap-2.5 min-h-[48px] rounded-full border border-[#e8e2dc] bg-white px-[17px] py-[14px] text-left transition outline-none disabled:opacity-50 disabled:cursor-not-allowed lg:h-14 lg:min-h-0 lg:rounded-[18px] lg:border-0 lg:px-4 lg:py-0 lg:shadow-[0_2px_3px_rgba(58,47,42,0.05)]'
     : 'w-full flex items-center gap-2 rounded-xl border bg-white px-3 py-2.5 text-sm text-left transition outline-none disabled:opacity-50 disabled:cursor-not-allowed';
 
   const state = soft
     ? open
       ? 'ring-2 ring-ck-planOrange/30'
-      : 'hover:shadow-[0_4px_8px_rgba(58,47,42,0.08)]'
+      : 'lg:hover:shadow-[0_4px_8px_rgba(58,47,42,0.08)]'
     : open
       ? 'border-swiggy-orange ring-2 ring-orange-100'
       : 'border-line-default hover:border-orange-200';
@@ -212,8 +212,8 @@ export function FieldTrigger({
       <span
         className={
           soft
-            ? `flex-1 min-w-0 truncate text-base font-semibold tracking-[-0.08px] ${
-                empty ? 'font-normal text-ck-signBody' : 'text-ck-signInk'
+            ? `flex-1 min-w-0 truncate text-[14px] font-medium leading-5 lg:text-base lg:font-semibold lg:tracking-[-0.08px] ${
+                empty ? 'font-normal text-[#6f655e] lg:text-ck-signBody' : 'text-[#241c18] lg:text-ck-signInk'
               }`
             : `flex-1 min-w-0 truncate font-medium ${
                 empty ? 'text-ink-tertiary font-normal' : 'text-ink-primary'
@@ -223,9 +223,9 @@ export function FieldTrigger({
         {value || placeholder}
       </span>
       <IconChevronDown
-        size={soft ? 14 : 16}
+        size={soft ? 18 : 16}
         className={`shrink-0 transition-transform ${
-          soft ? 'text-ck-signBody' : 'text-ink-tertiary'
+          soft ? 'text-[#6f655e] lg:text-ck-signBody' : 'text-ink-tertiary'
         } ${open ? 'rotate-180' : ''}`}
       />
     </button>
