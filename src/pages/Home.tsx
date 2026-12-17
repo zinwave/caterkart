@@ -5,6 +5,9 @@ import Seo from '../components/Seo';
 import { faqJsonLd, organizationJsonLd, serviceJsonLd, websiteJsonLd } from '../lib/seo';
 import { BANNER_BELT, BELT_DWELL_MS } from '../data/bannerBelt';
 
+/** How long the headline takes to fade out, and again to fade back in. */
+const WORD_FADE_MS = 320;
+
 import hbFee from '../assets/home2/hb-fee.svg';
 import hbSync from '../assets/home2/hb-sync.svg';
 import hbPay from '../assets/home2/hb-pay.svg';
@@ -52,121 +55,143 @@ import v14 from '../assets/home2/v14.svg';
  */
 function DesktopBanner({ promises }: { promises: [string, string][] }) {
   const [i, setI] = useState(0);
+  const [wordIn, setWordIn] = useState(true);
   const [moving, setMoving] = useState(true);
 
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     if (reduced?.matches) {
-      // No conveyor and no cycling — the first occasion simply stands still.
       setMoving(false);
       return undefined;
     }
-    const t = window.setInterval(
-      () => setI((n) => (n + 1) % BANNER_BELT.length),
-      BELT_DWELL_MS,
-    );
-    return () => window.clearInterval(t);
+    /*
+      The word fades OUT, changes while invisible, then fades back IN. Doing
+      it in that order is what makes the swap smooth: "Order for Christmas"
+      and "Order for New Year" are different widths, so a centred line jumps
+      sideways the instant the text changes — here the jump happens while
+      nothing is on screen to see it move.
+    */
+    let swap: number | undefined;
+    const tick = window.setInterval(() => {
+      setWordIn(false);
+      swap = window.setTimeout(() => {
+        setI((n) => (n + 1) % BANNER_BELT.length);
+        setWordIn(true);
+      }, WORD_FADE_MS);
+    }, BELT_DWELL_MS);
+    return () => {
+      window.clearInterval(tick);
+      if (swap) window.clearTimeout(swap);
+    };
   }, []);
 
-  const { label, items } = BANNER_BELT[i];
-  // Until the per-occasion illustrations are exported the arrays are empty,
-  // and the belt is just the rolling table edge rather than a row of gaps.
-  const hasItems = items.length > 0;
-  // Twice through, so the track slides exactly half its width and lands back
-  // where it began — a seamless loop with no JS driving it.
-  const loop = [...items, ...items];
+  const hasItems = BANNER_BELT.some((o) => o.items.length > 0);
+  const slotCount = (BANNER_BELT[0].items.length || 0) * 2;
 
   return (
-    <section className="relative isolate hidden overflow-hidden bg-ck-hbOrange lg:block">
-      <div
-        className={`mx-auto flex max-w-[1152px] flex-col items-center px-6 pt-12 text-center xl:pt-14 ${
-          hasItems ? 'pb-[150px] xl:pb-[162px]' : 'pb-[46px]'
-        }`}
-      >
-        <h1 className="text-[40px] font-extrabold leading-[1.15] tracking-[-1.1px] text-[#211f1c] xl:text-[46px] xl:tracking-[-1.3px]">
-          {/* One stable sentence for a screen reader, rather than a word
-              changing under it every few seconds. */}
-          <span className="sr-only">Order for any occasion</span>
-          <span aria-hidden="true">
-            Order for{' '}
-            {/* `key` replays the entrance on each swap. */}
-            <span key={i} className="inline-block animate-fade-in-up">
-              {label}
-            </span>
-          </span>
-        </h1>
-
-        <p className="mt-3 max-w-[620px] text-[15px] font-medium leading-[1.55] text-[#41220f] xl:text-[16px]">
-          Two ways to feed the room — restaurants everyone already loves,
-          <br />
-          or our own kitchen cooking to your menu.
-        </p>
-
-        {/* The same chip the phone hero uses — dark well, amber disc. */}
-        <ul className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          {promises.map(([icon, promise]) => (
-            <li
-              key={promise}
-              className="inline-flex items-center gap-2 rounded-full bg-[#33271f] py-1.5 pl-1.5 pr-4"
-            >
-              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#ffc94f]">
-                <img src={icon} alt="" aria-hidden="true" width={14} height={14} className="size-3.5" />
-              </span>
-              <span className="whitespace-nowrap text-[13px] font-bold leading-4 text-[#fff8ed]">
-                {promise}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* ── The conveyor, and the table edge it runs along ── */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0">
-        {hasItems && (
-        <div className="relative h-[112px] overflow-hidden xl:h-[124px]">
-          {/*
-            Two elements, not one. The cross-fade on an occasion change and
-            the conveyor are both `animation`, so putting them on the same
-            node meant one silently replaced the other — the belt stopped
-            moving the moment the fade class was added.
-          */}
-          <div key={i} className="absolute inset-0 animate-fade-in">
-          <div
-            className={`absolute bottom-0 flex w-[130%] items-end ${
-              moving ? 'ck-belt-track' : ''
-            }`}
-          >
-            {loop.map((src, n) => (
+    <section className="relative isolate hidden lg:block">
+      <div className="relative overflow-hidden bg-ck-hbOrange">
+        <div
+          className={`mx-auto flex max-w-[1152px] flex-col items-center px-6 pt-12 text-center xl:pt-14 ${
+            hasItems ? 'pb-[150px] xl:pb-[162px]' : 'pb-[46px]'
+          }`}
+        >
+          <h1 className="text-[40px] font-extrabold leading-[1.15] tracking-[-1.1px] text-[#211f1c] xl:text-[46px] xl:tracking-[-1.3px]">
+            {/* One stable sentence for a screen reader, rather than a word
+                changing under it every few seconds. */}
+            <span className="sr-only">Order for any occasion</span>
+            <span aria-hidden="true">
+              Order for{' '}
               <span
-                key={`${src}-${n}`}
-                className="flex w-[calc(100%/8)] shrink-0 items-end justify-center px-4 xl:px-6"
+                className="inline-block transition-[opacity,transform] ease-out motion-reduce:transition-none"
+                style={{
+                  transitionDuration: `${WORD_FADE_MS}ms`,
+                  opacity: wordIn ? 1 : 0,
+                  transform: wordIn ? 'translateY(0)' : 'translateY(6px)',
+                }}
               >
-                <img
-                  src={src}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="h-[104px] w-auto max-w-none object-contain object-bottom xl:h-[116px]"
-                />
+                {BANNER_BELT[i].label}
               </span>
+            </span>
+          </h1>
+
+          <p className="mt-3 max-w-[620px] text-[15px] font-medium leading-[1.55] text-[#41220f] xl:text-[16px]">
+            Two ways to feed the room — restaurants everyone already loves,
+            <br />
+            or our own kitchen cooking to your menu.
+          </p>
+
+          {/* The same chip the phone hero uses — dark well, amber disc. */}
+          <ul className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            {promises.map(([icon, promise]) => (
+              <li
+                key={promise}
+                className="inline-flex items-center gap-2 rounded-full bg-[#33271f] py-1.5 pl-1.5 pr-4"
+              >
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#ffc94f]">
+                  <img src={icon} alt="" aria-hidden="true" width={14} height={14} className="size-3.5" />
+                </span>
+                <span className="whitespace-nowrap text-[13px] font-bold leading-4 text-[#fff8ed]">
+                  {promise}
+                </span>
+              </li>
             ))}
-          </div>
-          </div>
+          </ul>
         </div>
+
+        {/* ── The conveyor ──
+            Pinned to the bottom of the ORANGE, so the items' feet land on the
+            scalloped edge below rather than floating above it. */}
+        {hasItems && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[112px] overflow-hidden xl:h-[124px]"
+          >
+            {/*
+              NOTHING here is keyed on the occasion. An occasion change used to
+              remount this subtree, which restarted the belt — the conveyor
+              visibly stuttered every few seconds. The slots are permanent and
+              each one holds every occasion's illustration stacked on top of
+              each other; only their opacity changes, so the belt slides
+              through the swap without noticing it.
+            */}
+            <div
+              className={`absolute bottom-0 flex w-[130%] items-end ${moving ? 'ck-belt-track' : ''}`}
+            >
+              {Array.from({ length: slotCount }).map((_, slot) => (
+                <span
+                  key={slot}
+                  className="relative flex h-[104px] w-[calc(100%/12)] shrink-0 items-end justify-center px-3 xl:h-[116px] xl:px-4"
+                >
+                  {BANNER_BELT.map((occasion, o) => (
+                    <img
+                      key={occasion.label}
+                      src={occasion.items[slot % occasion.items.length]}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 size-full object-contain object-bottom transition-opacity duration-500 ease-out motion-reduce:transition-none"
+                      style={{ opacity: o === i ? 1 : 0 }}
+                    />
+                  ))}
+                </span>
+              ))}
+            </div>
+          </div>
         )}
-        <ScallopHem />
       </div>
+
+      <ScallopHem />
     </section>
   );
 }
 
 function ScallopHem() {
-  return (
-    <div aria-hidden="true" className="w-full">
-      <div className="h-3 w-full bg-[#f7efdd]" />
-      <div className="ck-scallop h-[18px] w-full" />
-    </div>
-  );
+  // Deliberately OUTSIDE the orange: the gaps between the scallops show the
+  // page's own ground, so the band ends on a scalloped edge rather than on a
+  // straight line with decoration printed on it. No cream strip either — that
+  // read as a white gap between the banner and its edge.
+  return <div aria-hidden="true" className="ck-scallop h-[18px] w-full" />;
 }
 
 
