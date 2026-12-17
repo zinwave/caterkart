@@ -57,5 +57,15 @@ export const BANNER_BELT: BeltOccasion[] = [
   { label: 'New Year', items: NEW_YEAR },
 ];
 
-/** How long each occasion holds the belt and the headline. */
-export const BELT_DWELL_MS = 5600;
+/**
+ * How long the conveyor takes to travel one full pass of every occasion.
+ *
+ * The headline is derived from the belt's own animation clock rather than a
+ * separate timer, so this is the ONLY duration in play — the words cannot
+ * drift out of step with the items no matter how long the tab has been open
+ * or how often it was backgrounded.
+ */
+export const BELT_CYCLE_MS = 30000;
+
+/** Each occasion's block gets an equal share of the pass. */
+export const BELT_SLICE_MS = BELT_CYCLE_MS / BANNER_BELT.length;

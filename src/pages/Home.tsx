@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { faqJsonLd, organizationJsonLd, serviceJsonLd, websiteJsonLd } from '../lib/seo';
-import { BANNER_BELT, BELT_DWELL_MS } from '../data/bannerBelt';
+import { BANNER_BELT, BELT_CYCLE_MS, BELT_SLICE_MS } from '../data/bannerBelt';
 
 /** How long the headline takes to fade out, and again to fade back in. */
 const WORD_FADE_MS = 320;
@@ -54,39 +54,62 @@ import v14 from '../assets/home2/v14.svg';
  * another, because they read the same index of the same array.
  */
 function DesktopBanner({ promises }: { promises: [string, string][] }) {
+  const trackRef = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
   const [wordIn, setWordIn] = useState(true);
   const [moving, setMoving] = useState(true);
 
+  /*
+    The headline is READ OFF the conveyor, not timed alongside it.
+
+    Each frame we ask the belt's own animation where it is, work out which
+    occasion's block is passing, and name that one. A separate setInterval
+    would drift — browsers throttle timers in background tabs but keep CSS
+    animations on their own clock — and the words would end up describing
+    the wrong items. This cannot drift, because there is only one clock.
+  */
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     if (reduced?.matches) {
       setMoving(false);
       return undefined;
     }
-    /*
-      The word fades OUT, changes while invisible, then fades back IN. Doing
-      it in that order is what makes the swap smooth: "Order for Christmas"
-      and "Order for New Year" are different widths, so a centred line jumps
-      sideways the instant the text changes — here the jump happens while
-      nothing is on screen to see it move.
-    */
-    let swap: number | undefined;
-    const tick = window.setInterval(() => {
-      setWordIn(false);
-      swap = window.setTimeout(() => {
-        setI((n) => (n + 1) % BANNER_BELT.length);
-        setWordIn(true);
-      }, WORD_FADE_MS);
-    }, BELT_DWELL_MS);
-    return () => {
-      window.clearInterval(tick);
-      if (swap) window.clearTimeout(swap);
+    let raf = 0;
+    const tick = () => {
+      const anim = trackRef.current?.getAnimations?.()[0];
+      const now = typeof anim?.currentTime === 'number' ? anim.currentTime : null;
+      if (now !== null) {
+        const n = BANNER_BELT.length;
+        const phase = (now % BELT_CYCLE_MS) / BELT_CYCLE_MS;
+        /*
+          The strip slides RIGHT, so the viewport walks BACKWARDS through it:
+          the block after the one on screen is the one BEFORE it in the array.
+          Hence the subtraction — getting this backwards names each block
+          with its neighbour's label.
+        */
+        const block = (n - Math.floor(phase * n)) % n;
+        setI((prev) => (prev === block ? prev : block));
+
+        // Fade the word out over the tail of its block so the swap lands
+        // while nothing is on screen to see the line recentre.
+        const within = ((phase * n) % 1) * BELT_SLICE_MS;
+        setWordIn(within < BELT_SLICE_MS - WORD_FADE_MS);
+      }
+      raf = window.requestAnimationFrame(tick);
     };
+    raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
   }, []);
 
   const hasItems = BANNER_BELT.some((o) => o.items.length > 0);
-  const slotCount = (BANNER_BELT[0].items.length || 0) * 2;
+  /*
+    One strip holding every occasion's items in order, laid down TWICE. The
+    icons never change: they simply scroll past, one event's set after
+    another, and the track slides exactly half its own width so the second
+    copy lands where the first began.
+  */
+  const strip = BANNER_BELT.flatMap((o) => o.items);
+  const loop = [...strip, ...strip];
 
   return (
     <section className="relative isolate hidden lg:block">
@@ -147,33 +170,27 @@ function DesktopBanner({ promises }: { promises: [string, string][] }) {
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[112px] overflow-hidden xl:h-[124px]"
           >
-            {/*
-              NOTHING here is keyed on the occasion. An occasion change used to
-              remount this subtree, which restarted the belt — the conveyor
-              visibly stuttered every few seconds. The slots are permanent and
-              each one holds every occasion's illustration stacked on top of
-              each other; only their opacity changes, so the belt slides
-              through the swap without noticing it.
-            */}
             <div
-              className={`absolute bottom-0 flex w-[130%] items-end ${moving ? 'ck-belt-track' : ''}`}
+              ref={trackRef}
+              className={`absolute bottom-0 flex items-end ${moving ? 'ck-belt-track' : ''}`}
+              style={{
+                width: `${loop.length * 11}%`,
+                animationDuration: `${BELT_CYCLE_MS}ms`,
+              }}
             >
-              {Array.from({ length: slotCount }).map((_, slot) => (
+              {loop.map((src, n) => (
                 <span
-                  key={slot}
-                  className="relative flex h-[104px] w-[calc(100%/12)] shrink-0 items-end justify-center px-3 xl:h-[116px] xl:px-4"
+                  key={n}
+                  className="flex h-[104px] shrink-0 items-end justify-center px-3 xl:h-[116px] xl:px-4"
+                  style={{ width: `${100 / loop.length}%` }}
                 >
-                  {BANNER_BELT.map((occasion, o) => (
-                    <img
-                      key={occasion.label}
-                      src={occasion.items[slot % occasion.items.length]}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="absolute inset-0 size-full object-contain object-bottom transition-opacity duration-500 ease-out motion-reduce:transition-none"
-                      style={{ opacity: o === i ? 1 : 0 }}
-                    />
-                  ))}
+                  <img
+                    src={src}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-auto max-w-none object-contain object-bottom"
+                  />
                 </span>
               ))}
             </div>

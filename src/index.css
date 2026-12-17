@@ -251,7 +251,10 @@ button:not(:disabled):active,
     to   { transform: translate3d(0, 0, 0); }
   }
   .ck-belt-track {
-    animation: ck-belt 32s linear infinite;
+    /* Duration comes from the component, which shares it with the headline. */
+    animation-name: ck-belt;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
     will-change: transform;
   }
   /*
