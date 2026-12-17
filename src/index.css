@@ -264,8 +264,13 @@ button:not(:disabled):active,
     from { background-position-x: 0; }
     to   { background-position-x: 108px; }
   }
+  /*
+    The tile is 18 tall, not 36: a circle centred on y=0 only paints its
+    bottom half, so a 36px tile left 18px of bare orange under every
+    scallop — a stripe of banner showing below what should be its edge.
+  */
   .ck-scallop {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='108' height='36'%3E%3Ccircle cx='18' cy='0' r='18' fill='%23c43b2f'/%3E%3Ccircle cx='54' cy='0' r='18' fill='%23f2b134'/%3E%3Ccircle cx='90' cy='0' r='18' fill='%234a8b3c'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='108' height='18'%3E%3Ccircle cx='18' cy='0' r='18' fill='%23c43b2f'/%3E%3Ccircle cx='54' cy='0' r='18' fill='%23f2b134'/%3E%3Ccircle cx='90' cy='0' r='18' fill='%234a8b3c'/%3E%3C/svg%3E");
     background-repeat: repeat-x;
     background-position: 0 0;
     animation: ck-scallop-roll 3s linear infinite;

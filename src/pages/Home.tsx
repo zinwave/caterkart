@@ -80,7 +80,7 @@ function DesktopBanner({ promises }: { promises: [string, string][] }) {
     <section className="relative isolate hidden overflow-hidden bg-ck-hbOrange lg:block">
       <div
         className={`mx-auto flex max-w-[1152px] flex-col items-center px-6 pt-12 text-center xl:pt-14 ${
-          hasItems ? 'pb-[198px] xl:pb-[216px]' : 'pb-[76px]'
+          hasItems ? 'pb-[150px] xl:pb-[162px]' : 'pb-[46px]'
         }`}
       >
         <h1 className="text-[40px] font-extrabold leading-[1.15] tracking-[-1.1px] text-[#211f1c] xl:text-[46px] xl:tracking-[-1.3px]">
@@ -123,7 +123,7 @@ function DesktopBanner({ promises }: { promises: [string, string][] }) {
       {/* ── The conveyor, and the table edge it runs along ── */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0">
         {hasItems && (
-        <div className="relative h-[132px] overflow-hidden xl:h-[150px]">
+        <div className="relative h-[112px] overflow-hidden xl:h-[124px]">
           {/*
             Two elements, not one. The cross-fade on an occasion change and
             the conveyor are both `animation`, so putting them on the same
@@ -132,7 +132,7 @@ function DesktopBanner({ promises }: { promises: [string, string][] }) {
           */}
           <div key={i} className="absolute inset-0 animate-fade-in">
           <div
-            className={`absolute bottom-0 flex w-[200%] items-end ${
+            className={`absolute bottom-0 flex w-[130%] items-end ${
               moving ? 'ck-belt-track' : ''
             }`}
           >
@@ -146,7 +146,7 @@ function DesktopBanner({ promises }: { promises: [string, string][] }) {
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="h-[108px] w-auto max-w-none object-contain object-bottom xl:h-[126px]"
+                  className="h-[104px] w-auto max-w-none object-contain object-bottom xl:h-[116px]"
                 />
               </span>
             ))}
@@ -164,7 +164,7 @@ function ScallopHem() {
   return (
     <div aria-hidden="true" className="w-full">
       <div className="h-3 w-full bg-[#f7efdd]" />
-      <div className="ck-scallop h-9 w-full" />
+      <div className="ck-scallop h-[18px] w-full" />
     </div>
   );
 }

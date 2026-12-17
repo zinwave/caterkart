@@ -751,7 +751,7 @@ export default function Confirm() {
           </div>
 
           {/* ── Bill rail (Figma 192:11570) ── */}
-          <aside className="flex flex-col gap-5 sm:gap-4 lg:sticky lg:top-24">
+          <aside className="flex min-w-0 flex-col gap-5 sm:gap-4 lg:sticky lg:top-24">
             {totalSaved > 0 && (
               <div className="flex items-center justify-between gap-3 rounded-2xl bg-ck-cnSaveBg px-4 py-3">
                 <span className="text-[14px] font-semibold leading-5 text-[#166534] sm:font-bold sm:text-ck-cnSaveInk">

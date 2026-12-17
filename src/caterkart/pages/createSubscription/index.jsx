@@ -520,7 +520,7 @@ export default function CreateSubscriptionPage() {
           </div>
 
           {/* Summary rail */}
-          <aside className="lg:sticky lg:top-20">
+          <aside className="min-w-0 lg:sticky lg:top-20">
             <div className="ck-card p-5">
               <div className="mb-4 font-display text-[17px] font-bold tracking-tight text-ck-planInk">
                 Your plan

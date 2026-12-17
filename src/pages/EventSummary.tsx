@@ -171,7 +171,7 @@ export default function EventSummary() {
           </div>
 
           {/* ── The tab ── */}
-          <aside className="lg:sticky lg:top-24">
+          <aside className="min-w-0 lg:sticky lg:top-24">
             <div className="flex flex-col gap-3 rounded-[24px] bg-ck-gcRail p-6 shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1),0_8px_10px_-6px_rgba(0,0,0,0.1)]">
               <div className="flex items-start justify-between gap-3 border-b border-ck-gcRailLn pb-[13px]">
                 <div className="min-w-0">

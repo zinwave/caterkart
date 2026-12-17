@@ -1048,7 +1048,7 @@ export default function CaterBoxConfigure() {
           </div>
 
           {/* ══ RIGHT: live order summary ══ */}
-          <aside className="ck-enter flex flex-col gap-6 lg:col-span-4 lg:sticky lg:top-32 lg:self-start lg:gap-5">
+          <aside className="ck-enter flex min-w-0 flex-col gap-6 lg:col-span-4 lg:sticky lg:top-32 lg:self-start lg:gap-5">
             {orderSummary}
 
             {/*

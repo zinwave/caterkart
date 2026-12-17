@@ -208,13 +208,20 @@ export default function Addons() {
         )}
           </div>
 
-          <p className="mx-auto mt-2 max-w-md text-center text-[11px] text-ink-tertiary">
+          <p className="mx-auto mt-2 max-w-full text-center text-[11px] text-ink-tertiary sm:max-w-md">
             Everything here is live Instamart stock for your address — pick what matters, skip the rest.
           </p>
         </div>
 
         {/* ── Sticky rail: the running total, out of the way of the shelf ── */}
-        <aside className="lg:sticky lg:top-24">
+        {/*
+          `min-w-0` is load-bearing. Without it the rail's min-content sizes
+          the grid TRACK, and in the single-column mobile layout that makes
+          both columns as wide as the rail's widest unbreakable line — 448px
+          on a 393px phone. It only showed once something was in the basket,
+          because that is when the rail grows the line that does it.
+        */}
+        <aside className="min-w-0 lg:sticky lg:top-24">
           {/*
             Delivery and taxes are Swiggy's and are not quoted until the
             review step prices the basket, so they pass as null and the rail
@@ -295,7 +302,7 @@ function InstamartHero({
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-[12px]">
         <span className="text-[14px] font-semibold leading-5 text-ck-signBody">Your party</span>
         {cuisineList && (
-          <span className="max-w-[448px] truncate rounded-full bg-ck-imTint px-3 py-1 font-semibold leading-4 text-ck-imInk">
+          <span className="min-w-0 max-w-full truncate rounded-full bg-ck-imTint px-3 py-1 font-semibold leading-4 text-ck-imInk sm:max-w-[448px]">
             {cuisineList}
           </span>
         )}
@@ -319,7 +326,7 @@ function InstamartHero({
           </span>
         )}
         {address && (
-          <span className="inline-flex max-w-[220px] items-center gap-1.5 rounded-full bg-ck-cbTile px-3 py-1 font-semibold leading-4 text-ck-signBody">
+          <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-ck-cbTile px-3 py-1 font-semibold leading-4 text-ck-signBody sm:max-w-[220px]">
             <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-ck-signBody" />
             <span className="truncate">{address}</span>
           </span>

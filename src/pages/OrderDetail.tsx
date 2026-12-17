@@ -408,7 +408,7 @@ export default function OrderDetail() {
         </div>
 
         {/* Right rail: total + actions */}
-        <aside className="space-y-6 lg:sticky lg:top-24 reveal" style={{ animationDelay: '180ms' }}>
+        <aside className="min-w-0 space-y-6 lg:sticky lg:top-24 reveal" style={{ animationDelay: '180ms' }}>
           <section>
             <div className="section-title mb-3">Bill summary</div>
             <div className="card p-4">

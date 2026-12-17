@@ -390,7 +390,7 @@ function HistoryRail({ tab, ongoing, past, onOpen }) {
     if (!next) return null;
     const head = headlineOf(next);
     return (
-      <aside className="lg:sticky lg:top-28">
+      <aside className="min-w-0 lg:sticky lg:top-28">
         <div className="flex flex-col gap-4 rounded-3xl bg-ck-trRail p-5 text-white shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1)]">
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-white/55">Arriving next</div>
@@ -432,7 +432,7 @@ function HistoryRail({ tab, ongoing, past, onOpen }) {
   }
 
   return (
-    <aside className="lg:sticky lg:top-28">
+    <aside className="min-w-0 lg:sticky lg:top-28">
       <div className="flex flex-col gap-4 rounded-3xl bg-ck-trRail p-5 text-white shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1)]">
         <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-white/55">
           Your CaterKart history

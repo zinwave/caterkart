@@ -284,7 +284,7 @@ const AddOns = () => {
             </div>
 
             {/* ── Running total ── */}
-            <aside className="lg:sticky lg:top-36">
+            <aside className="min-w-0 lg:sticky lg:top-36">
               <div className="relative overflow-hidden rounded-[28px] bg-ck-planInk p-7 shadow-[0_20px_48px_-8px_rgba(58,47,42,0.25)]">
                 <div
                   aria-hidden
