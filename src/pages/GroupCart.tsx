@@ -21,7 +21,7 @@ import { useMenu, useRestaurants } from '../hooks/useSwiggyData';
 import {
   IconArrowRight, IconPlus, IconClose, IconStore, IconClock, IconStar,
   IconTruck, IconSparkles, IconCart, IconSearch, IconAlertTriangle,
-  IconMapPin, IconRefresh, IconCheck,
+  IconMapPin, IconRefresh, IconCheck, IconChevronDown,
   SwiggyMark,
 } from '../components/icons/Icons';
 import { AFTER_CART, SHOW_INSTAMART_STEP } from '../config/features';
@@ -832,20 +832,56 @@ function MenuSheet({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(56,47,43,0.55)] animate-fade-in sm:items-center sm:p-6"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-ck-rmBg animate-fade-in sm:items-center sm:bg-[rgba(56,47,43,0.55)] sm:p-6"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`${restaurant.name} menu`}
     >
+      {/*
+        Two layouts, not one tree with thirty overrides. The phone frame
+        (537:22526) is a full-screen page whose cover scrolls away under a
+        pinned search/filter stack; the desktop dialog is a fixed cover over a
+        category rail. They disagree about what scrolls, so each is rendered
+        on its own and the state above is shared.
+      */}
       <div
-        className="flex h-[92vh] w-full animate-fade-in-up flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0px_20px_48px_-8px_rgba(58,47,42,0.32),0px_8px_16px_-4px_rgba(58,47,42,0.18)] sm:h-[832px] sm:max-h-[86vh] sm:w-[960px] sm:max-w-full sm:rounded-[24px]"
+        className="flex h-full w-full animate-fade-in-up flex-col overflow-hidden bg-ck-rmBg sm:h-[832px] sm:max-h-[86vh] sm:w-[960px] sm:max-w-full sm:rounded-[24px] sm:bg-white sm:shadow-[0px_20px_48px_-8px_rgba(58,47,42,0.32),0px_8px_16px_-4px_rgba(58,47,42,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
+        <MobileMenu
+          restaurant={restaurant}
+          sections={sections}
+          loading={loading}
+          error={error}
+          onRetry={onRetry}
+          members={members}
+          picking={picking}
+          onPick={onPick}
+          q={q}
+          setQ={setQ}
+          vegOnly={vegOnly}
+          setVegOnly={setVegOnly}
+          bestsellerOnly={bestsellerOnly}
+          setBestsellerOnly={setBestsellerOnly}
+          clearFilters={clearFilters}
+          isFiltered={isFiltered}
+          total={total}
+          shown={shown}
+          canAdd={canAdd}
+          qtyFor={qtyFor}
+          onAdd={onAdd}
+          onInc={onInc}
+          onDec={onDec}
+          items={items}
+          subtotal={subtotal}
+          overCap={overCap}
+          onClose={onClose}
+        />
         {/* ── 1. Cover header (168px) ── */}
         {/* Figma 505:16009 — 176px of espresso with the photo at 80% under
             a top-fading gradient, so the title always has ground to sit on. */}
-        <div className="relative h-[176px] shrink-0 overflow-hidden bg-ck-coInk sm:h-[168px]">
+        <div className="relative hidden h-[176px] shrink-0 overflow-hidden bg-ck-coInk sm:block sm:h-[168px]">
           <FoodImage
             src={restaurant.imageUrl}
             alt=""
@@ -885,7 +921,7 @@ function MenuSheet({
         </div>
 
         {/* ── 2. Toolbar ── */}
-        <div className="flex shrink-0 flex-col gap-3 bg-white px-4 py-3 shadow-[0px_1px_0px_#f2dfd5] sm:px-6 sm:py-4">
+        <div className="hidden shrink-0 flex-col gap-3 bg-white px-4 py-3 shadow-[0px_1px_0px_#f2dfd5] sm:flex sm:px-6 sm:py-4">
           {!canAdd && (
             <div className="flex items-center gap-2 rounded-xl bg-surface-secondary px-3 py-2 text-[12px] font-semibold text-ink-secondary">
               <IconClock size={14} /> This restaurant is currently closed on Swiggy.
@@ -996,7 +1032,7 @@ function MenuSheet({
         </div>
 
         {/* ── 3. Body: category rail + dish list ── */}
-        <div className="flex min-h-0 flex-1">
+        <div className="hidden min-h-0 flex-1 sm:flex">
           {/* The rail replaces a chip strip that scrolled out of reach on any
               menu with more than a handful of categories. */}
           {sections.length > 1 && (
@@ -1113,7 +1149,7 @@ function MenuSheet({
         </div>
 
         {/* ── Running cart bar ── */}
-        <div className="shrink-0 bg-ck-coInk shadow-[0px_25px_50px_-12px_#00000040] sm:border-t sm:border-line-default sm:bg-transparent sm:shadow-none sm:[backdrop-filter:blur(12px)] sm:sticky-blur">
+        <div className="hidden shrink-0 bg-ck-coInk shadow-[0px_25px_50px_-12px_#00000040] sm:block sm:border-t sm:border-line-default sm:bg-transparent sm:shadow-none sm:[backdrop-filter:blur(12px)] sm:sticky-blur">
           {overCap && (
             <div className="flex items-center gap-1.5 border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-[11px] font-semibold text-amber-700 sm:px-6">
               <IconAlertTriangle size={13} />
@@ -1146,6 +1182,445 @@ function MenuSheet({
         </div>
       </div>
     </div>
+  );
+}
+
+type Section = { title: string; items: Dish[] };
+
+/**
+ * The restaurant menu as a phone sees it — Figma 537:22526.
+ *
+ * A full-screen page rather than a sheet: the cover scrolls away and a two-row
+ * stack pins to the top carrying everything you need mid-scroll — back, search,
+ * who you are ordering for, and the two filters. Below it the list runs dense,
+ * 94px a row, so five or six dishes are on screen at once instead of two.
+ *
+ * The category tabs the old mobile toolbar carried are gone. The frame does not
+ * have them, and they were the third pinned row on a 430px screen; the sticky
+ * section heading says where you are and search is the way to jump.
+ */
+function MobileMenu({
+  restaurant, sections, loading, error, onRetry,
+  members, picking, onPick,
+  q, setQ, vegOnly, setVegOnly, bestsellerOnly, setBestsellerOnly,
+  clearFilters, isFiltered, total, shown, canAdd,
+  qtyFor, onAdd, onInc, onDec, items, subtotal, overCap, onClose,
+}: {
+  restaurant: Restaurant;
+  sections: Section[];
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+  members: Member[];
+  picking: Member;
+  onPick: (id: string) => void;
+  q: string;
+  setQ: (v: string) => void;
+  vegOnly: boolean;
+  setVegOnly: (f: (v: boolean) => boolean) => void;
+  bestsellerOnly: boolean;
+  setBestsellerOnly: (f: (v: boolean) => boolean) => void;
+  clearFilters: () => void;
+  isFiltered: boolean;
+  total: number;
+  shown: number;
+  canAdd: boolean;
+  qtyFor: (d: Dish) => number;
+  onAdd: (d: Dish) => void;
+  onInc: (d: Dish) => void;
+  onDec: (d: Dish) => void;
+  items: number;
+  subtotal: number;
+  overCap: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col sm:hidden">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {/* ── cover: identity, then it gets out of the way ── */}
+        <div className="relative h-[140px] overflow-hidden bg-ck-coInk">
+          <FoodImage src={restaurant.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ck-coInk via-[#382d2766] to-[#382d2700]" />
+          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-4">
+            <h2 className="truncate text-[20px] font-extrabold leading-[26px] tracking-[-0.3px] text-white">
+              {restaurant.name}
+            </h2>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] font-bold tracking-[0.6px] text-white">
+              <span className="inline-flex items-center rounded-lg bg-ck-rmRate px-1.5 py-0.5">
+                ★ {restaurant.rating != null ? restaurant.rating.toFixed(1) : 'New'}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <IconClock size={13} />
+                {(restaurant.etaRange || `${restaurant.etaMin} min`).toUpperCase()}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── the pinned stack ── */}
+        <div className="sticky top-0 z-[2] border-b border-ck-rmLine bg-ck-rmBg">
+          <div className="flex h-[52px] items-center gap-2 px-4">
+            <button
+              onClick={onClose}
+              aria-label="Back to group cart"
+              className="-ml-2 grid size-10 shrink-0 place-items-center rounded-full text-ck-rmInk transition active:scale-95"
+            >
+              <IconArrowRight size={22} className="rotate-180" />
+            </button>
+            <div className="relative flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-ck-rmTintLn bg-ck-rmTint px-[15px]">
+              <span className="shrink-0 text-ck-rmMuted"><IconSearch size={18} /></span>
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={`Search in ${restaurant.name}`}
+                aria-label={`Search in ${restaurant.name}`}
+                className="min-w-0 flex-1 self-stretch bg-transparent text-[13px] text-ck-rmInk outline-none placeholder:text-ck-rmMuted"
+              />
+              {q && (
+                <button
+                  onClick={() => setQ('')}
+                  aria-label="Clear menu search"
+                  className="grid size-5 shrink-0 place-items-center rounded-full bg-white/70 text-ck-rmMuted"
+                >
+                  <IconClose size={12} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex h-12 items-center gap-2.5 px-4">
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase leading-[15px] tracking-[0.5px] text-ck-rmMuted">
+                For
+              </span>
+              <PickerPill members={members} picking={picking} onPick={onPick} />
+            </div>
+
+            <span aria-hidden className="h-5 w-px shrink-0 bg-ck-rmLine" />
+
+            {/* The filters scroll rather than wrap: two chips plus Clear do not
+                fit beside the member pill on a 360px phone. */}
+            <div className="no-scrollbar -mr-4 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pr-4">
+              <button
+                onClick={() => setVegOnly((v) => !v)}
+                aria-pressed={vegOnly}
+                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-[13px] text-[12px] font-semibold transition active:scale-95 ${
+                  vegOnly
+                    ? 'border-ck-rmRate bg-ck-rmRateBg text-ck-rmRate'
+                    : 'border-ck-rmLine bg-white text-ck-rmInk'
+                }`}
+              >
+                <span className="inline-grid size-[14px] place-items-center rounded-lg border border-ck-rmRate p-px">
+                  <span className="size-1.5 rounded-full bg-ck-rmRate" />
+                </span>
+                Pure Veg
+              </button>
+              <button
+                onClick={() => setBestsellerOnly((v) => !v)}
+                aria-pressed={bestsellerOnly}
+                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border px-[13px] text-[12px] font-semibold transition active:scale-95 ${
+                  bestsellerOnly
+                    ? 'border-ck-rmAccent bg-ck-rmBestBg text-ck-rmBest'
+                    : 'border-ck-rmLine bg-white text-ck-rmInk'
+                }`}
+              >
+                <IconStar size={14} />
+                Bestseller
+              </button>
+              {isFiltered && (
+                <button
+                  onClick={clearFilters}
+                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full px-2 text-[12px] font-semibold text-ck-rmBest"
+                >
+                  <IconClose size={12} /> Clear
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* ── the dense list ── */}
+        <div className="px-4 pb-28">
+          {!canAdd && (
+            <div className="mt-3 flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-[12px] font-semibold text-ck-rmMuted">
+              <IconClock size={14} /> This restaurant is currently closed on Swiggy.
+            </div>
+          )}
+
+          {loading ? (
+            <div className="divide-y divide-ck-rmLine">
+              {[0, 1, 2, 3, 4].map((i) => <DishSkeleton key={i} />)}
+            </div>
+          ) : error ? (
+            <MenuNotice
+              icon={<IconAlertTriangle size={22} />}
+              title="Couldn't load this menu"
+              body={error}
+              action={<button onClick={onRetry} className="btn-secondary inline-flex"><IconRefresh size={16} /> Try again</button>}
+            />
+          ) : total === 0 ? (
+            <MenuNotice
+              icon={<IconStore size={22} />}
+              title="No menu right now"
+              body={`Swiggy isn't serving a menu for ${restaurant.name} at the moment. Try again in a bit.`}
+            />
+          ) : shown === 0 ? (
+            <MenuNotice
+              icon={<IconSearch size={22} />}
+              title="No dishes match"
+              body={`None of the ${total} dishes here match ${q.trim() ? `“${q.trim()}”` : 'these filters'}.`}
+              action={<button onClick={clearFilters} className="btn-secondary inline-flex">Clear filters</button>}
+            />
+          ) : (
+            sections.map((c) => (
+              <div key={c.title}>
+                <div className="sticky top-[101px] z-[1] -mx-4 flex items-center gap-1.5 bg-ck-rmBg px-4 pb-2 pt-4">
+                  <span className="text-[13px] font-bold uppercase leading-[18px] tracking-[0.5px] text-ck-rmInk">
+                    {c.title}
+                  </span>
+                  <span className="text-[13px] font-bold leading-[18px] tabular-nums text-ck-rmMuted">
+                    {c.items.length}
+                  </span>
+                </div>
+                {c.items.map((d) => (
+                  <DenseDishRow
+                    key={d.id}
+                    dish={d}
+                    qty={qtyFor(d)}
+                    onAdd={() => onAdd(d)}
+                    onInc={() => onInc(d)}
+                    onDec={() => onDec(d)}
+                    disabled={!canAdd}
+                  />
+                ))}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* ── the sticky cart bar ── */}
+      <div className="shrink-0 border-t border-white/15 bg-ck-rmBar drop-shadow-[0px_-8px_12px_rgba(36,28,24,0.22)]">
+        {overCap && (
+          <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-1.5 text-[11px] font-semibold text-amber-200">
+            <IconAlertTriangle size={13} />
+            Over Swiggy's ₹{SWIGGY_ORDER_CAP.toLocaleString('en-IN')} cap — we'll split this into 2 orders.
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-3 px-4 pb-[calc(14px+env(safe-area-inset-bottom,0px))] pt-[13px]">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[rgba(245,114,30,0.2)] text-ck-rmAccent">
+              <IconCart size={18} />
+            </span>
+            <div className="min-w-0">
+              <div className="truncate text-[11px] leading-[16.5px] text-white/70">
+                from {restaurant.name}
+              </div>
+              <div className="truncate text-[14px] font-bold leading-[21px] tabular-nums text-white">
+                {items === 0
+                  ? 'No items yet'
+                  : `${items} item${items === 1 ? '' : 's'} · ₹${subtotal}`}
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-ck-rmAccent px-5 text-[14px] font-semibold text-white transition active:scale-95"
+          >
+            View Cart ›
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The empty / error states, which are the same shape three times over. */
+function MenuNotice({
+  icon, title, body, action,
+}: { icon: React.ReactNode; title: string; body: string; action?: React.ReactNode }) {
+  return (
+    <div className="py-14 text-center">
+      <div className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-white text-ck-rmMuted">{icon}</div>
+      <div className="text-[15px] font-bold text-ck-rmInk">{title}</div>
+      <div className="mx-auto mb-4 mt-1 max-w-xs text-[13px] leading-5 text-ck-rmMuted">{body}</div>
+      {action}
+    </div>
+  );
+}
+
+/**
+ * Who the next dish is for.
+ *
+ * One pill with the picked member in it rather than the strip of every member
+ * the toolbar used: on a phone that strip scrolled under the filters and the
+ * selected chip was as often off-screen as on. The list opens below.
+ */
+function PickerPill({
+  members, picking, onPick,
+}: { members: Member[]; picking: Member; onPick: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [open]);
+
+  return (
+    <div ref={box} className="relative">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-ck-rmAccent bg-ck-rmTint py-2 pl-[7px] pr-[11px] transition active:scale-95"
+      >
+        <span className="shrink-0"><MemberAvatar m={picking} size={20} /></span>
+        <span className="max-w-[88px] truncate text-[12.5px] font-semibold leading-[18.75px] text-ck-rmInk">
+          {picking.name.split(' ')[0]}
+        </span>
+        {/* grid, not inline: an inline icon span carries the line box's
+            leading and pushed the pill from the frame's 36px to 42. */}
+        <span className={`grid shrink-0 place-items-center text-ck-rmInk transition-transform ${open ? 'rotate-180' : ''}`}>
+          <IconChevronDown size={16} />
+        </span>
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className="absolute left-0 top-[calc(100%+6px)] z-10 max-h-[260px] w-[200px] overflow-y-auto rounded-2xl border border-ck-rmLine bg-white p-1 shadow-[0px_12px_24px_-6px_rgba(36,28,24,0.18)]"
+        >
+          {members.map((m) => (
+            <button
+              key={m.id}
+              role="option"
+              aria-selected={m.id === picking.id}
+              onClick={() => { onPick(m.id); setOpen(false); }}
+              className={`flex min-h-[44px] w-full items-center gap-2 rounded-xl px-2 text-left ${
+                m.id === picking.id ? 'bg-ck-rmTint' : ''
+              }`}
+            >
+              <MemberAvatar m={m} size={24} />
+              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ck-rmInk">
+                {m.name}
+              </span>
+              {m.id === picking.id && <IconCheck size={14} className="shrink-0 text-ck-rmAccent" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * One dish at phone density — Figma 537:22526.
+ *
+ * 94px tall: marks, name, price, one line of description on the left; a 76px
+ * photo on the right with the ADD pill straddling its bottom edge. Name and
+ * description are single-line and clipped, which is what keeps the row height
+ * fixed and the list scannable.
+ */
+function DenseDishRow({
+  dish, qty, onAdd, onInc, onDec, disabled,
+}: {
+  dish: Dish;
+  qty: number;
+  onAdd: () => void;
+  onInc: () => void;
+  onDec: () => void;
+  disabled?: boolean;
+}) {
+  const out = disabled || !dish.inStock;
+  return (
+    <article className="flex items-start gap-3 border-t border-ck-rmLine pb-3 pt-[13px] first:border-t-0 first:pt-3">
+      {/* min-h, not h: the frame fixes the text column at 94px so a dish with
+          no chips and a dish with two still make the same-height row, which is
+          most of what makes a dense list scannable. */}
+      <div className="flex min-h-[94px] min-w-0 flex-1 flex-col">
+        <div className="flex items-center gap-1.5">
+          <span className="inline-grid size-[14px] shrink-0 place-items-center rounded-lg border border-ck-rmVeg p-px">
+            <span
+              className={`size-1.5 rounded-full ${dish.veg ? 'bg-ck-rmVeg' : 'bg-swiggy-red'}`}
+            />
+          </span>
+          {dish.bestseller && (
+            <span className="rounded-lg bg-ck-rmBestBg px-1.5 py-0.5 text-[10px] font-bold leading-[15px] text-ck-rmBest">
+              Bestseller
+            </span>
+          )}
+          {/* Dish.rating is a string off the Swiggy payload, not a number. */}
+          {dish.rating && (
+            <span className="rounded-lg bg-ck-rmRateBg px-1.5 py-0.5 text-[10.5px] font-bold leading-[15.75px] text-ck-rmRate">
+              ★ {dish.rating}
+            </span>
+          )}
+        </div>
+
+        <h4 className="mt-1 truncate text-[15px] font-semibold leading-[22.5px] text-ck-rmInk">
+          {dish.name}
+        </h4>
+        <div className="mt-[3px] text-[14.5px] font-bold leading-[21.75px] tabular-nums text-ck-rmInk">
+          ₹{dish.price}
+        </div>
+        {dish.description && (
+          <p className="mt-[5px] truncate text-[12px] leading-[18px] text-ck-rmMuted">
+            {dish.description}
+          </p>
+        )}
+      </div>
+
+      <div className="relative w-[76px] shrink-0 pb-3">
+        <div className="size-[76px] overflow-hidden rounded-xl bg-ck-rmShelf">
+          {dish.imageUrl && <FoodImage src={dish.imageUrl} alt="" className="size-full object-cover" />}
+        </div>
+
+        {/* Straddles the photo's bottom edge, as the frame draws it, inset a
+            few px so the pill reads as sitting on the photo rather than
+            being exactly as wide as it. */}
+        <div className="absolute -bottom-0.5 left-1 right-1">
+          {out ? (
+            <div className="grid h-8 place-items-center rounded-full border border-ck-rmLine bg-white text-[12px] font-bold text-ck-rmMuted drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
+              Unavailable
+            </div>
+          ) : qty === 0 ? (
+            <button
+              onClick={onAdd}
+              aria-label={`Add ${dish.name}`}
+              className="grid h-8 w-full place-items-center rounded-full border border-ck-rmAccent bg-white text-[12px] font-bold leading-[18px] text-ck-rmAccent drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] transition active:scale-95"
+            >
+              ADD +
+            </button>
+          ) : (
+            /* Wider than the ADD pill it replaces — the frame gives the
+               stepper the photo's full width less a hair, so the − and +
+               are not crowding the count. */
+            <div className="-mx-[3px] flex h-8 items-center justify-between rounded-full border border-ck-rmAccent bg-ck-rmTint px-[7px] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
+              <button
+                onClick={onDec}
+                aria-label={`Remove one ${dish.name}`}
+                className="grid h-7 w-5 place-items-center text-[12.5px] font-bold leading-[18.75px] text-ck-rmAccent"
+              >
+                −
+              </button>
+              <span className="text-[12.5px] font-bold leading-[18.75px] tabular-nums text-ck-rmInk">{qty}</span>
+              <button
+                onClick={onInc}
+                aria-label={`Add one ${dish.name}`}
+                className="grid h-7 w-5 place-items-center text-[12.5px] font-bold leading-[18.75px] text-ck-rmAccent"
+              >
+                +
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
   );
 }
 

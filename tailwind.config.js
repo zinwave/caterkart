@@ -383,6 +383,25 @@ export default {
           hmArtNum:   '#7a5c45',  // 01 / 02 / 03 / 04
           hmArtHair:  '#ece2d6',  // hairline above that line
 
+          // Swiggy restaurant menu, mobile — the dense list behind /group
+          // (Figma 537:22526). A cooler, greyer set than the CaterBox
+          // peaches around it: this screen is Swiggy's surface inside our
+          // flow, and the warm palette made it read as a CaterKart page.
+          rmBg:      '#faf8f5',  // the page ground behind the list
+          rmLine:    '#e8e2dc',  // row rules, chip borders, the stack's edge
+          rmInk:     '#241c18',  // dish names, prices, chip labels
+          rmMuted:   '#6f655e',  // descriptions, the FOR label, placeholder
+          rmTint:    '#fff3eb',  // search pill, the picked member, the stepper
+          rmTintLn:  '#f5dec9',  // the search pill's border
+          rmAccent:  '#f5721e',  // ADD, stepper, View Cart, the member ring
+          rmVeg:     '#16a34a',  // the diet mark on a dish
+          rmRate:    '#15803d',  // the ★ rating chip's ink
+          rmRateBg:  '#ecfdf3',  //   ... and its fill
+          rmBest:    '#c24b0a',  // the Bestseller chip's ink
+          rmBestBg:  '#fff2e6',  //   ... and its fill
+          rmShelf:   '#f3efea',  // the square behind a dish photo
+          rmBar:     '#2e231d',  // the sticky cart bar
+
           // Instamart add-ons — /add-ons (Figma 7:4281). The step runs on
           // Swiggy's Instamart purple rather than the warm palette, so the
           // shelf reads as a different service from the food above it.
