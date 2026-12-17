@@ -3,28 +3,35 @@ import { Link, useNavigate } from "react-router-dom";
 import Seo from "../../../components/Seo";
 import Wrapper from "../../components/wrapper";
 import CaterBoxHeader from "../../components/caterboxHeader";
+import { IconCart, IconClose, IconMapPin, IconUtensils } from "../../../components/icons/Icons";
 import { sendOTP, isBypassed } from "../../services/otp";
 import { fetchOrdersByPhone } from "../../services/order";
 import { ButtonSpinner, RowListSkeleton } from "../../components/skeleton";
 import {
-  KIND_LABEL, dayOf, dayTimeOf, dueAtOf, guestsOf, headlineOf, inr, isCancelled, isPast,
-  kindOf, orderRefOf, packagingOf, progressOf, statusOf, timeOf, totalOf, vendorsOf,
+  KIND_LABEL, dayOf, dayTimeOf, dueAtOf, etaOf, guestsOf, headlineOf, inr,
+  isCancelled, isPast, kindOf, monthLabelOf, monthShortOf, orderRefOf, packagingOf, progressOf,
+  statusChipOf, statusOf, timeOf, timelineOf, totalOf, vendorsOf,
 } from "./trackModel";
-import "./styles.scss";
+import {
+  BOX, Card, DarkCard, Eyebrow, KIND_ICON, KindChip, KindTile, ProgressBar, SHORT, StatusChip,
+} from "./trackUi";
 
 // =====================================================
-// Track your order — Figma 272:26373 (the phone gate), 279:27002 (ongoing)
-// and 279:26742 (past).
+// Track your order — Figma 505:18394 (the phone gate, with its invalid-number
+// state), 505:18493 (My Orders, Ongoing) and 505:18766 (My Orders, Past).
 //
-// Two screens in one route: the gate, then "My Orders" with an Ongoing /
-// Past split and a summary rail. Each row links to /caterbox/track/:id,
-// which renders the per-order timeline (OrderTrack.jsx).
+// Two screens in one route: the gate, then "My Orders" with an Ongoing / Past
+// split. Each row links to /caterbox/track/:id, which renders the per-order
+// timeline (OrderTrack.jsx).
 //
-// The number is verified the same way it always was — OTP, or straight
-// through while OTP_BYPASS is on — and then held in sessionStorage so the
-// detail page can re-fetch without asking again. sessionStorage, not local:
-// a shared machine should not keep someone's order history after the tab
-// closes.
+// Drawn mobile-first — the frames are 430px wide and every block is a stacked
+// card, so the phone layout is the base and the wider breakpoints only widen
+// the content box and lift the two dark cards into a right-hand rail.
+//
+// The number is verified the same way it always was — OTP, or straight through
+// while OTP_BYPASS is on — and then held in sessionStorage so the detail page
+// can re-fetch without asking again. sessionStorage, not local: a shared
+// machine should not keep someone's order history after the tab closes.
 // =====================================================
 
 const PHONE_KEY = "ck_track_phone";
@@ -73,7 +80,9 @@ export default function TrackOrder() {
 
   const shown = useMemo(() => {
     const list = tab === "ongoing" ? ongoing : past;
-    return kindFilter === "all" ? list : list.filter((o) => kindOf(o) === kindFilter);
+    return kindFilter === "all" || tab === "ongoing"
+      ? list
+      : list.filter((o) => kindOf(o) === kindFilter);
   }, [tab, ongoing, past, kindFilter]);
 
   return (
@@ -94,15 +103,15 @@ export default function TrackOrder() {
           maxWidth={1152}
         />
 
-        <div className="font-sans min-h-[520px] bg-ck-cream pb-12 pt-4 sm:pt-6 md:pt-8">
-          <div className="mx-auto w-full max-w-[1152px] px-4 sm:px-5 md:px-6">
+        <div className="font-sans min-h-screen bg-ck-trBg pb-8 pt-4">
+          <div className="mx-auto w-full max-w-[1152px] px-4">
             {/*
               A spinner inside the button is not enough on its own: the lookup
               swaps the whole gate for a list, so the page height changes under
               the press. The skeleton holds that room while it is in flight.
             */}
             {busy && !orders ? (
-              <div className="mx-auto w-full max-w-[440px]">
+              <div className={BOX}>
                 <RowListSkeleton rows={3} label="Looking up your orders…" />
               </div>
             ) : !orders ? (
@@ -134,67 +143,98 @@ export default function TrackOrder() {
   );
 }
 
-/** Figma 272:26373 — the only thing on screen until a number is verified. */
+/* ------------------------------------------------------------------ *
+ * 1 — the gate (505:18394)
+ * ------------------------------------------------------------------ */
+
 function PhoneGate({ phone, setPhone, busy, error, onSubmit }) {
   const ready = phone.length === 10 && !busy;
+  const invalid = Boolean(error);
   return (
     <form
       onSubmit={onSubmit}
-      className="mx-auto flex w-full max-w-[440px] flex-col gap-5 rounded-[24px] border border-[rgba(230,221,212,0.7)] bg-white p-6 drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
+      className={`${BOX} flex flex-col gap-4 rounded-[28px] border border-ck-trLine bg-white p-[21px] drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]`}
     >
-      <div className="flex flex-col gap-1">
-        <span className="text-[11px] font-semibold uppercase leading-[15px] tracking-[0.55px] text-ck-trAccent">
-          Order tracking
-        </span>
-        <h1 className="text-[28px] font-extrabold leading-[34px] tracking-[-0.5px] text-ck-trInk sm:text-[30px] sm:leading-[38px] sm:tracking-[-0.6px] md:text-[36px] md:leading-[42px]">
+      <div className="flex flex-col gap-1.5">
+        <Eyebrow className="text-ck-trEyebrow">Order tracking</Eyebrow>
+        <h1 className="text-[28px] font-extrabold leading-[34px] tracking-[-0.5px] text-ck-trInk">
           Track your <span className="text-ck-trAccent">order</span>
         </h1>
-        <p className="text-[14px] leading-5 text-ck-trBody">
-          Enter the phone number used while placing your order to view your ongoing and past
-          orders.
+        <p className="text-[14px] font-medium leading-[21px] text-ck-trBody">
+          Enter the phone number used while placing your order to view your ongoing and
+          past orders.
         </p>
       </div>
 
-      <div className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1">
-          <span className="text-[12px] font-bold leading-4 tracking-[0.4px] text-ck-trInk">
-            Mobile number
-          </span>
-          <span className="flex items-center rounded-2xl border border-ck-trLine bg-ck-trWell p-px focus-within:border-ck-trAccent">
-            <span className="border-r border-ck-trLine py-3 pl-4 pr-[17px] text-[14px] font-bold leading-[19px] text-ck-trInk">
-              +91
-            </span>
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-              inputMode="numeric"
-              autoFocus
-              placeholder="98765 43210"
-              aria-label="Mobile number"
-              className="min-w-0 flex-1 bg-transparent px-3 py-3 text-[14px] font-bold text-ck-trInk outline-none placeholder:font-bold placeholder:text-ck-trHint"
-            />
-          </span>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="ck-track-phone" className="text-[13px] font-bold leading-[18px] text-ck-trInk">
+          Mobile number
         </label>
+        <span
+          /* No vertical padding: the input is stretched to the pill's full
+             48px so a tap anywhere on it lands in the field, rather than on
+             6px of dead padding above and below a 34px line. */
+          className={`flex min-h-[48px] items-center gap-2 rounded-full bg-white px-3.5 ${
+            invalid
+              ? "border-2 border-ck-trErr"
+              : "border border-ck-trLine focus-within:border-ck-trAccent"
+          }`}
+        >
+          <span className="border-r border-ck-trLine pl-2 pr-[13px] text-[15px] font-bold leading-5 text-ck-trInk">
+            +91
+          </span>
+          <input
+            id="ck-track-phone"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+            inputMode="numeric"
+            autoFocus
+            placeholder="98765 43210"
+            aria-invalid={invalid}
+            aria-describedby={invalid ? "ck-track-phone-err" : undefined}
+            className="min-w-0 flex-1 self-stretch bg-transparent text-[15px] font-bold leading-5 text-ck-trInk outline-none placeholder:font-bold placeholder:text-ck-trHint"
+          />
+          {/* 44px of tap target around a 28px disc — the frame's own
+              geometry, and the smallest thing on the screen otherwise. */}
+          {phone.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setPhone("")}
+              aria-label="Clear mobile number"
+              className="-mr-1 grid size-11 shrink-0 place-items-center"
+            >
+              <span className="grid size-7 place-items-center rounded-full bg-ck-trTile text-ck-trBody">
+                <IconClose size={14} />
+              </span>
+            </button>
+          )}
+        </span>
 
-        {error && (
-          <p role="alert" className="text-[13px] font-semibold text-swiggy-red">{error}</p>
+        {invalid && (
+          <p
+            id="ck-track-phone-err"
+            role="alert"
+            className="pl-1 text-[13px] font-medium leading-[18px] text-ck-trErr"
+          >
+            {error}
+          </p>
         )}
 
         <button
           type="submit"
           disabled={!ready}
           aria-busy={busy}
-          className={`flex w-full items-center justify-center gap-2 rounded-full border px-5 py-3 text-[14px] font-bold leading-5 transition ${
+          className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-6 py-[15px] text-[15px] font-bold leading-5 transition ${
             ready
-              ? "border-ck-trAccent bg-ck-trAccent text-white hover:brightness-110"
-              : "border-ck-trLine bg-ck-trWell text-ck-trBody"
+              ? "bg-ck-trAccent text-white hover:brightness-110"
+              : "border border-ck-trLine bg-ck-trBg text-ck-trBody"
           } disabled:cursor-not-allowed`}
         >
           {busy && <ButtonSpinner size={15} />}
           {busy ? "Looking up…" : "Continue →"}
         </button>
 
-        <p className="text-center text-[13px] leading-[18px] text-ck-trBody">
+        <p className="text-center text-[13px] font-medium leading-[18px] text-ck-trBody">
           We&rsquo;ll show all CaterKart orders linked to this number.
         </p>
       </div>
@@ -202,68 +242,139 @@ function PhoneGate({ phone, setPhone, busy, error, onSubmit }) {
   );
 }
 
-/** Figma 279:27002 / 279:26742 — the list, its two tabs, and the rail. */
+/* ------------------------------------------------------------------ *
+ * 2 — My Orders (505:18493 ongoing, 505:18766 past)
+ * ------------------------------------------------------------------ */
+
+const KINDS = [
+  ["all", "All"],
+  ["mealbox", "Meal Boxes"],
+  ["group", "Group Ordering"],
+  ["instamart", "Instamart"],
+];
+
 function MyOrders({
   phone, ongoing, past, shown, tab, setTab, kindFilter, setKindFilter, onChangeNumber, onOpen,
 }) {
-  const kinds = [["all", "All"], ["mealbox", "Meal Boxes"], ["group", "Group Ordering"], ["instamart", "Instamart"]];
+  const next = ongoing[0];
+  // The frame prints the delivery address under the headline. It comes off the
+  // orders themselves, so it only appears once there is an order to read it
+  // from — there is no profile to fall back on.
+  const where = useMemo(() => {
+    const o = next || past[0];
+    if (!o) return "";
+    const c = (o.order || o).customerData || {};
+    return [c.name, c.area || c.address].filter(Boolean).join(" · ");
+  }, [next, past]);
+
+  /** Past orders, newest first, grouped under the month they were placed in. */
+  const months = useMemo(() => {
+    if (tab !== "past") return [];
+    const by = new Map();
+    shown.forEach((o) => {
+      const k = monthLabelOf(o.createdAt || dueAtOf(o)) || "EARLIER";
+      if (!by.has(k)) by.set(k, []);
+      by.get(k).push(o);
+    });
+    return [...by.entries()];
+  }, [tab, shown]);
 
   return (
-    <>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.55px] text-ck-trBody">
-            Orders for +91 {phone}
-            <button
-              type="button"
-              onClick={onChangeNumber}
-              className="text-[12px] font-bold normal-case tracking-normal text-ck-trAccent underline underline-offset-2"
-            >
-              Change number
-            </button>
-          </div>
-          <h1 className="text-[28px] font-extrabold leading-[34px] tracking-[-0.5px] text-ck-trInk sm:text-[30px] sm:leading-[38px] sm:tracking-[-0.6px] md:text-[36px] md:leading-[44px]">
-            My <span className="text-ck-trAccent">Orders</span>
-          </h1>
-          <p className="text-[13.5px] text-ck-trBody">Your ongoing and previous orders, all in one place.</p>
+    <div className={`${BOX} ck-enter flex flex-col gap-4`}>
+      {/* ── headline ─────────────────────────────────────────────── */}
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Eyebrow className="text-ck-trBody">Orders for +91 {phone}</Eyebrow>
+          <button
+            type="button"
+            onClick={onChangeNumber}
+            className="flex min-h-[44px] items-center text-ck-trEyebrow"
+          >
+            <Eyebrow className="normal-case">Change number</Eyebrow>
+          </button>
         </div>
+        <h1 className="text-[28px] font-extrabold leading-[34px] tracking-[-0.5px] text-ck-trInk">
+          My <span className="text-ck-trAccent">Orders</span>
+        </h1>
+        <p className="text-[14px] font-medium leading-[21px] text-ck-trBody">
+          Your ongoing and previous orders, all in one place.
+        </p>
+        {where && (
+          <span className="flex w-fit items-center gap-1.5 rounded-full border border-ck-trLine bg-ck-trWell px-[15px] py-[9px] text-ck-trInk">
+            <IconMapPin size={16} />
+            <span className="text-[13px] font-bold leading-[18px]">{where}</span>
+          </span>
+        )}
+      </header>
+
+      {/* ── tabs ─────────────────────────────────────────────────── */}
+      <div
+        role="tablist"
+        aria-label="Order status"
+        className="flex rounded-full border border-ck-trLine bg-ck-trWell p-[5px]"
+      >
+        {[["ongoing", `Ongoing Orders (${ongoing.length})`], ["past", `Past Orders (${past.length})`]].map(
+          ([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={`flex min-h-[44px] flex-1 items-center justify-center rounded-full text-[13px] leading-[18px] transition ${
+                tab === k
+                  ? "bg-white font-bold text-ck-trInk drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
+                  : "font-medium text-ck-trBody"
+              }`}
+            >
+              {label}
+            </button>
+          ),
+        )}
       </div>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex min-w-0 flex-col gap-4">
-          {/* Tabs */}
-          <div className="inline-flex w-fit rounded-full bg-ck-trWell p-1">
-            {[["ongoing", `Ongoing Orders (${ongoing.length})`], ["past", `Past Orders (${past.length})`]].map(
-              ([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setTab(k)}
-                  aria-pressed={tab === k}
-                  className={`rounded-full px-4 py-2 text-[13px] font-bold transition ${
-                    tab === k ? "bg-white text-ck-trInk drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]" : "text-ck-trBody"
-                  }`}
-                >
-                  {label}
-                </button>
-              ),
-            )}
-          </div>
+      {tab === "ongoing" ? (
+        <>
+          {ongoing.length > 1 && (
+            <div className="flex justify-end">
+              <span className="flex min-h-[44px] items-center px-2 text-[13px] font-medium leading-[18px] text-ck-trBody">
+                Sorted by: Arriving soonest
+              </span>
+            </div>
+          )}
 
-          {/* The kind filter only earns its place on the past tab, where a
-              history can run long enough to need narrowing. */}
-          {tab === "past" && past.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {kinds.map(([k, label]) => (
+          {next && <ArrivingNext order={next} onOpen={() => onOpen(next)} />}
+
+          {ongoing.length === 0 ? (
+            <Empty
+              title="Nothing in flight right now"
+              body="Orders you place will show here while they're being prepared and delivered."
+            />
+          ) : (
+            ongoing.map((o) => (
+              <OngoingCard key={o._id} order={o} onOpen={() => onOpen(o)} />
+            ))
+          )}
+
+          {ongoing.length > 0 && <TodaysDeliveries orders={ongoing} where={where} />}
+        </>
+      ) : (
+        <>
+          {/* The kind filter only earns its place here, where a history can
+              run long enough to need narrowing. It scrolls rather than wraps:
+              four 44px chips do not fit a 360px phone on one line. */}
+          {past.length > 0 && (
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {KINDS.map(([k, label]) => (
                 <button
                   key={k}
                   type="button"
-                  onClick={() => setKindFilter(k)}
                   aria-pressed={kindFilter === k}
-                  className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-bold transition ${
+                  onClick={() => setKindFilter(k)}
+                  className={`flex min-h-[44px] shrink-0 items-center justify-center rounded-full px-4 text-[13px] leading-[18px] transition ${
                     kindFilter === k
-                      ? "bg-ck-trAccent text-white"
-                      : "bg-white text-ck-trBody drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]"
+                      ? "bg-ck-trAccent font-bold text-white"
+                      : "border border-ck-trLine bg-white font-medium text-ck-trInk"
                   }`}
                 >
                   {label}
@@ -273,219 +384,396 @@ function MyOrders({
           )}
 
           {shown.length === 0 ? (
-            <div className="rounded-3xl bg-white p-10 text-center">
-              <div className="text-[15px] font-bold text-ck-trInk">
-                {tab === "ongoing" ? "Nothing in flight right now" : "No past orders yet"}
-              </div>
-              <p className="mx-auto mt-1 max-w-sm text-[13px] text-ck-trBody">
-                {tab === "ongoing"
-                  ? "Orders you place will show here while they're being prepared and delivered."
-                  : "Delivered and cancelled orders will be listed here."}
-              </p>
-            </div>
+            <Empty
+              title="No past orders yet"
+              body="Delivered and cancelled orders will be listed here."
+            />
           ) : (
-            shown.map((o) => <OrderRow key={o._id} order={o} onOpen={() => onOpen(o)} />)
+            months.map(([month, list]) => (
+              <React.Fragment key={month}>
+                <div className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-ck-trLive" />
+                  <Eyebrow className="text-ck-trInk">{month}</Eyebrow>
+                </div>
+                <div className="flex flex-col gap-4">
+                  {list.map((o) => (
+                    <PastCard key={o._id} order={o} onOpen={() => onOpen(o)} />
+                  ))}
+                </div>
+              </React.Fragment>
+            ))
           )}
-        </div>
 
-        <HistoryRail tab={tab} ongoing={ongoing} past={past} onOpen={onOpen} />
-      </div>
-    </>
+          {past.length > 0 && <HistoryCard ongoing={ongoing} past={past} />}
+        </>
+      )}
+    </div>
   );
 }
 
-function OrderRow({ order, onOpen }) {
+const Empty = ({ title, body }) => (
+  <Card className="text-center">
+    <div className="text-[16px] font-bold text-ck-trInk">{title}</div>
+    <p className="mx-auto mt-1 max-w-xs text-[13px] font-medium leading-[18px] text-ck-trBody">
+      {body}
+    </p>
+  </Card>
+);
+
+/* ── the dark "ARRIVING NEXT" card ──────────────────────────────── */
+
+function ArrivingNext({ order, onOpen }) {
+  const steps = timelineOf(order);
+  const eta = etaOf(order);
+  return (
+    <DarkCard className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <Eyebrow className="text-ck-trRailMu">Arriving next</Eyebrow>
+        <h2 className="text-[18px] font-bold leading-6 tracking-[-0.1px] text-white">
+          {vendorsOf(order).join(", ") || KIND_LABEL[kindOf(order)]}
+        </h2>
+      </div>
+
+      <p className="flex flex-wrap items-baseline gap-2.5">
+        <span className="text-[44px] font-extrabold leading-[48px] tracking-[-1px] text-ck-trLive">
+          {timeOf(dueAtOf(order)) || "—"}
+        </span>
+        {eta && (
+          <span className="text-[14px] font-medium leading-[21px] text-ck-trRailMu">{eta}</span>
+        )}
+      </p>
+
+      {/* Two columns on the frame; one on anything narrower than ~360px, where
+          "Out for delivery" beside a dot does not fit half the width. */}
+      <ul className="grid grid-cols-1 gap-x-4 gap-y-2 min-[360px]:grid-cols-2">
+        {steps.map((s) => (
+          <li key={s.key} className="flex h-[18px] items-center gap-2">
+            <span
+              className={`size-2.5 shrink-0 rounded-full ${
+                s.state === "done"
+                  ? "bg-ck-trDone"
+                  : s.state === "live"
+                    ? "bg-ck-trLive"
+                    : "bg-ck-trRailLn"
+              }`}
+            />
+            <span
+              className={`truncate text-[13px] leading-[18px] ${
+                s.state === "done"
+                  ? "font-medium text-white"
+                  : s.state === "live"
+                    ? "font-semibold text-ck-trLive"
+                    : "font-medium text-ck-trRailMu"
+              }`}
+            >
+              {SHORT[s.key] || s.title}
+              {s.state === "done" && " ✓"}
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex min-h-[48px] w-full items-center justify-center rounded-full bg-ck-trAccent px-5 text-[15px] font-bold leading-5 text-white transition hover:brightness-110"
+      >
+        Track Order →
+      </button>
+    </DarkCard>
+  );
+}
+
+/* ── an ongoing order card ──────────────────────────────────────── */
+
+function OngoingCard({ order, onOpen }) {
   const kind = kindOf(order);
+  const chip = statusChipOf(order);
   const head = headlineOf(order);
-  const prog = progressOf(order);
-  const done = statusOf(order) === "delivered";
+  const items = (order.order || order).menu_sections || [];
+  const units = items.reduce((n, m) => n + (Number(m?.quantity) || 0), 0);
+  const eta = etaOf(order);
+  const due = timeOf(dueAtOf(order));
+
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <KindChip kind={kind} />
+        <StatusChip tone={chip.tone}>{chip.label}</StatusChip>
+      </div>
+
+      <p className="text-[13px] font-medium leading-[18px] text-ck-trBody">
+        Order {orderRefOf(order)}
+      </p>
+
+      <div className="flex items-center gap-3">
+        {/* Instamart leads with its products, the way the frame does. The
+            tiles are deliberately plain: the shelf has no per-product art
+            on our side, and three empty picture frames would be worse than
+            three marked ones. */}
+        {kind === "instamart" && items.length > 0 && (
+          <span className="flex shrink-0 -space-x-2">
+            {items.slice(0, 3).map((m, i) => (
+              <span
+                key={m.id || m.name || i}
+                className="grid size-11 place-items-center rounded-2xl border border-ck-trLine bg-ck-trTile text-ck-trBody"
+              >
+                <IconCart size={16} />
+              </span>
+            ))}
+          </span>
+        )}
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <h3 className="text-[16px] font-bold leading-[22px] text-ck-trInk">
+            {vendorsOf(order).join(", ") || packagingOf(order)}
+          </h3>
+          <p className="text-[13px] font-medium leading-[18px] text-ck-trBody">
+            Placed {dayTimeOf(order.createdAt) || "—"}
+            {kind === "instamart"
+              ? ` · ${items.length} product${items.length === 1 ? "" : "s"}`
+              : guestsOf(order)
+                ? ` · ${guestsOf(order)} guests`
+                : ""}
+            {/* Meal boxes come in boxes; a group order and an Instamart run
+                come in items. Counting all three as "items" made 50 meal
+                boxes read as 50 loose dishes. */}
+            {units
+              ? kind === "mealbox"
+                ? ` · ${units} box${units === 1 ? "" : "es"}`
+                : ` · ${units} item${units === 1 ? "" : "s"}`
+              : ""}
+          </p>
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <ProgressBar order={order} />
+        <div className="flex items-center gap-1.5">
+          <span className="size-2 shrink-0 rounded-full bg-ck-trLive" />
+          <Eyebrow className="normal-case text-ck-trEyebrow">{head.label}</Eyebrow>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ck-trLine pt-3">
+        <div className="flex min-w-0 items-baseline gap-3">
+          <span className="flex min-w-0 flex-col">
+            <Eyebrow className="text-ck-trBody">Arriving by</Eyebrow>
+            <span className="truncate text-[16px] font-bold leading-[22px] text-ck-trInk">
+              {due || "—"}{eta ? ` (${eta})` : ""}
+            </span>
+          </span>
+        </div>
+        <span className="text-[20px] font-bold leading-[26px] tracking-[-0.2px] tabular-nums text-ck-trInk">
+          {inr(totalOf(order))}
+        </span>
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex min-h-[48px] w-full items-center justify-center rounded-full bg-ck-trAccent px-5 text-[13px] font-bold leading-[18px] text-white transition hover:brightness-110"
+        >
+          Track Order →
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+/* ── a past order card ──────────────────────────────────────────── */
+
+function PastCard({ order, onOpen }) {
+  const kind = kindOf(order);
+  const chip = statusChipOf(order);
   const cancelled = isCancelled(order);
   const items = (order.order || order).menu_sections || [];
 
   return (
-    <article className="overflow-hidden rounded-3xl bg-white drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
-        <span className="flex flex-wrap items-center gap-2">
-          <span
-            className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${
-              kind === "instamart" ? "bg-ck-trMartBg text-ck-trMart" : "bg-ck-chipFoodBg text-ck-trAccent"
-            }`}
-          >
-            {KIND_LABEL[kind]}
-          </span>
-          <span className="text-[12.5px] font-semibold text-ck-trBody">Order {orderRefOf(order)}</span>
-        </span>
-        <span
-          className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${
-            done
-              ? "bg-ck-trDoneBg text-ck-trDone"
-              : cancelled
-                ? "bg-ck-trWell text-ck-trBody"
-                : "bg-ck-chipFoodBg text-ck-trLive"
-          }`}
-        >
-          {head.label}{done && " ✓"}
-        </span>
+    <Card className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <KindChip kind={kind} />
+        <StatusChip tone={chip.tone}>{chip.label}</StatusChip>
       </div>
 
-      <div className="px-5 pb-4 pt-2">
-        <h3 className="text-[16px] font-bold text-ck-trInk">
-          {vendorsOf(order).join(", ") || packagingOf(order)}
+      <p className="text-[13px] font-medium leading-[18px] text-ck-trBody">
+        Order {orderRefOf(order)}
+      </p>
+
+      <div className="flex flex-col gap-0.5">
+        <h3 className="text-[16px] font-bold leading-[22px] text-ck-trInk">
+          {vendorsOf(order).join(", ") || KIND_LABEL[kind]}
         </h3>
-        <p className="mt-0.5 text-[12.5px] text-ck-trBody">
-          {dayOf(order.createdAt) || "—"} · {guestsOf(order)} guests · {items.length} item
-          {items.length === 1 ? "" : "s"}
+        <p className="text-[13px] font-medium leading-[18px] text-ck-trBody">
+          {dayOf(order.createdAt || dueAtOf(order)) || "—"}
+          {guestsOf(order) ? ` · ${guestsOf(order)} guests` : ""}
         </p>
-
-        {!cancelled && (
-          <div className="mt-3 flex gap-1.5">
-            {Array.from({ length: prog.total }, (_, i) => (
-              <span
-                key={i}
-                className={`h-1.5 flex-1 rounded-full ${
-                  done || i < prog.done ? "bg-ck-trDone" : i === prog.done ? "bg-ck-trLive" : "bg-ck-trIdle/60"
-                }`}
-              />
-            ))}
-          </div>
-        )}
-        {!done && !cancelled && (
-          <p className="mt-2 text-[12.5px] font-bold text-ck-trLive">
-            Step {Math.min(prog.done + 1, prog.total)} of {prog.total} &middot; {head.body}
-          </p>
-        )}
+        <p className="text-[13px] font-medium leading-[18px] text-ck-trBody">
+          {cancelled
+            ? "Cancelled"
+            : [
+                items.length ? `${items.length} item${items.length === 1 ? "" : "s"}` : "",
+                kind === "mealbox" ? `${packagingOf(order)}` : "Delivered together",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+        </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ck-trLine px-5 py-3">
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-ck-trBody">
-            {done ? "Delivered" : "Arriving by"}
-          </div>
-          <div className="text-[14px] font-bold text-ck-trInk">{dayTimeOf(dueAtOf(order)) || "—"}</div>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-[17px] font-extrabold tabular-nums text-ck-trInk">{inr(totalOf(order))}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ck-trLine pt-3">
+        <span className="text-[20px] font-bold leading-[26px] tracking-[-0.2px] tabular-nums text-ck-trInk">
+          {inr(totalOf(order))}
+        </span>
+        <span className="flex items-center gap-1">
           <button
             type="button"
             onClick={onOpen}
-            className="rounded-full bg-ck-planOrange px-4 py-2 text-[13px] font-bold text-white transition hover:brightness-105"
+            className="flex min-h-[44px] items-center justify-center rounded-full border border-ck-trLine bg-white px-4 text-ck-trInk"
           >
-            {done || cancelled ? "View details" : "Track Order →"}
+            <Eyebrow className="normal-case">View Details</Eyebrow>
           </button>
-        </div>
+          {!cancelled && (
+            <Link
+              to="/caterbox"
+              className="flex min-h-[44px] items-center justify-center rounded-full px-3 text-ck-trEyebrow"
+            >
+              <Eyebrow className="normal-case">Reorder</Eyebrow>
+            </Link>
+          )}
+        </span>
       </div>
-    </article>
+    </Card>
   );
 }
 
-function HistoryRail({ tab, ongoing, past, onOpen }) {
-  const next = ongoing[0];
+/* ── the dark "TODAY'S DELIVERIES" card ─────────────────────────── */
+
+function TodaysDeliveries({ orders, where }) {
+  return (
+    <DarkCard className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2.5">
+        <Eyebrow className="text-ck-trRailMu">Today&rsquo;s deliveries</Eyebrow>
+        {orders.slice(0, 4).map((o) => {
+          const Glyph = KIND_ICON[kindOf(o)] || IconUtensils;
+          return (
+            <div key={o._id} className="flex items-center justify-between gap-3">
+              <span className="flex min-w-0 items-center gap-1.5 text-white">
+                <Glyph size={14} />
+                <span className="truncate text-[13px] font-medium leading-[18px]">
+                  {KIND_LABEL[kindOf(o)]}
+                </span>
+              </span>
+              <span className="flex shrink-0 items-center gap-2.5">
+                <span className="text-[13px] font-medium leading-[18px] text-ck-trRailMu">
+                  {timeOf(dueAtOf(o)) || "—"}
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="size-2 rounded-full bg-ck-trLive" />
+                  <span className="text-[13px] font-semibold leading-[18px] text-ck-trLive">
+                    {statusChipOf(o).label}
+                  </span>
+                </span>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {where && (
+        <div className="flex items-start gap-2.5 border-t border-ck-trRailLn pt-[17px]">
+          <span className="mt-0.5 shrink-0 text-ck-trRailMu">
+            <IconMapPin size={16} />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <Eyebrow className="text-ck-trRailMu">Delivering to</Eyebrow>
+            <span className="text-[14px] font-medium leading-[21px] text-white">{where}</span>
+          </span>
+        </div>
+      )}
+
+      <Link
+        to="/contact"
+        className="flex min-h-[48px] w-full items-center justify-center rounded-full bg-white px-5 text-[13px] font-bold leading-[18px] text-ck-trInk transition hover:brightness-95"
+      >
+        Need help with an order?
+      </Link>
+    </DarkCard>
+  );
+}
+
+/* ── the dark "YOUR CATERKART HISTORY" card ─────────────────────── */
+
+function HistoryCard({ ongoing, past }) {
   const delivered = past.filter((o) => statusOf(o) === "delivered");
   const cancelled = past.filter(isCancelled);
   const spent = delivered.reduce((n, o) => n + totalOf(o), 0);
-  const lastDelivered = delivered[0];
-
-  // Ongoing shows what lands next; past shows what it all added up to.
-  if (tab === "ongoing") {
-    if (!next) return null;
-    const head = headlineOf(next);
-    return (
-      <aside className="min-w-0 lg:sticky lg:top-28">
-        <div className="flex flex-col gap-4 rounded-3xl bg-ck-trRail p-5 text-white shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1)]">
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-white/55">Arriving next</div>
-            <div className="mt-1 text-[15px] font-bold">{vendorsOf(next).join(", ") || KIND_LABEL[kindOf(next)]}</div>
-            <div className="mt-1 text-[26px] font-extrabold leading-8 text-ck-planOrange">
-              {timeOf(dueAtOf(next)) || "—"}
-            </div>
-            <div className="text-[12px] text-white/60">{head.label}</div>
-          </div>
-
-          <div className="h-px w-full bg-ck-trRailLn" />
-
-          <div className="flex flex-col gap-2">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-white/55">Today&rsquo;s deliveries</div>
-            {ongoing.slice(0, 4).map((o) => (
-              <button
-                key={o._id}
-                type="button"
-                onClick={() => onOpen(o)}
-                className="flex items-center justify-between gap-3 rounded-lg px-1 py-1 text-left transition hover:bg-white/10"
-              >
-                <span className="truncate text-[13px] text-white/90">{KIND_LABEL[kindOf(o)]}</span>
-                <span className="shrink-0 text-[12px] font-semibold text-ck-planOrange">
-                  {timeOf(dueAtOf(o)) || "—"}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <Link
-            to="/contact"
-            className="grid h-11 w-full place-items-center rounded-full bg-white text-[13.5px] font-bold text-ck-trInk transition hover:brightness-95"
-          >
-            Need help with an order?
-          </Link>
-        </div>
-      </aside>
-    );
-  }
+  const last = delivered[0];
+  const since = monthShortOf(past[past.length - 1]?.createdAt);
 
   return (
-    <aside className="min-w-0 lg:sticky lg:top-28">
-      <div className="flex flex-col gap-4 rounded-3xl bg-ck-trRail p-5 text-white shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1)]">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-white/55">
-          Your CaterKart history
-        </div>
-        <dl className="flex flex-col gap-1.5 text-[13px]">
-          <RailRow k="Orders placed" v={past.length + ongoing.length} />
-          <RailRow k="Delivered" v={delivered.length} />
-          <RailRow k="Cancelled" v={cancelled.length} />
-        </dl>
+    <DarkCard className="flex flex-col gap-4">
+      <Eyebrow className="text-ck-trRailMu">Your CaterKart history</Eyebrow>
 
-        <div className="h-px w-full bg-ck-trRailLn" />
+      <div className="flex items-start justify-center gap-2">
+        <Stat n={past.length + ongoing.length} k="Orders placed" />
+        <Stat n={delivered.length} k="Delivered" />
+        <Stat n={cancelled.length} k="Cancelled" />
+      </div>
 
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-white/55">Total spent</div>
-          <div className="text-[26px] font-extrabold leading-8 text-ck-planOrange">{inr(spent)}</div>
-          <div className="text-[12px] text-white/55">Across delivered orders</div>
-        </div>
-
-        {lastDelivered && (
-          <>
-            <div className="h-px w-full bg-ck-trRailLn" />
-            <div>
-              <div className="text-[11px] font-semibold uppercase tracking-[0.5px] text-white/55">Order again</div>
-              <div className="mt-1 text-[13.5px] font-bold">
-                {vendorsOf(lastDelivered).join(", ") || KIND_LABEL[kindOf(lastDelivered)]}
-              </div>
-              <div className="text-[12px] text-white/55">
-                {guestsOf(lastDelivered)} guests · {inr(totalOf(lastDelivered))}
-              </div>
-              <Link
-                to="/caterbox"
-                className="mt-3 grid h-11 w-full place-items-center rounded-full bg-ck-planOrange text-[14px] font-bold text-white transition hover:brightness-105"
-              >
-                Reorder →
-              </Link>
-            </div>
-          </>
+      <div className="flex flex-col gap-0.5 border-t border-ck-trRailLn pt-[17px]">
+        {/*
+          "Estimated", not "spent": CaterKart quotes the figure and the partner
+          kitchen bills it, so what this adds up is what was quoted across
+          delivered orders, not money that passed through here.
+        */}
+        <Eyebrow className="text-ck-trRailMu">Estimated across delivered</Eyebrow>
+        <span className="text-[44px] font-extrabold leading-[48px] tracking-[-1px] tabular-nums text-ck-trLive">
+          {inr(spent)}
+        </span>
+        {since && (
+          <span className="text-[13px] font-medium leading-[18px] text-ck-trRailMu">
+            Since {since}
+          </span>
         )}
+      </div>
 
+      {last && (
+        <div className="flex flex-col gap-3 border-t border-ck-trRailLn pt-[17px]">
+          <Eyebrow className="text-ck-trRailMu">Order again</Eyebrow>
+          <div className="flex items-center gap-3">
+            <KindTile kind={kindOf(last)} />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-[16px] font-bold leading-[22px] text-white">
+                {KIND_LABEL[kindOf(last)]} · {vendorsOf(last).join(", ") || packagingOf(last)}
+              </span>
+              <span className="text-[13px] font-medium leading-[18px] text-ck-trRailMu">
+                {guestsOf(last) ? `${guestsOf(last)} guests · ` : ""}{inr(totalOf(last))}
+              </span>
+            </span>
+          </div>
+          <Link
+            to="/caterbox"
+            className="flex min-h-[48px] w-full items-center justify-center rounded-full bg-ck-trAccent px-5 text-[15px] font-bold leading-5 text-white transition hover:brightness-110"
+          >
+            Reorder →
+          </Link>
+        </div>
+      )}
+
+      <div className="border-t border-ck-trRailLn pt-[17px]">
         <Link
           to="/contact"
-          className="grid h-11 w-full place-items-center rounded-full bg-white text-[13.5px] font-bold text-ck-trInk transition hover:brightness-95"
+          className="flex min-h-[48px] w-full items-center justify-center rounded-full bg-white px-5 text-[13px] font-bold leading-[18px] text-ck-trInk transition hover:brightness-95"
         >
           Need help with a past order?
         </Link>
       </div>
-    </aside>
+    </DarkCard>
   );
 }
 
-const RailRow = ({ k, v }) => (
-  <div className="flex items-center justify-between gap-3">
-    <dt className="text-white/70">{k}</dt>
-    <dd className="font-bold tabular-nums text-white">{v}</dd>
-  </div>
+const Stat = ({ n, k }) => (
+  <span className="flex min-w-0 flex-1 flex-col">
+    <span className="text-[24px] font-extrabold leading-8 tracking-[-0.3px] tabular-nums text-white">
+      {n}
+    </span>
+    <span className="truncate text-[13px] font-medium leading-[18px] text-ck-trRailMu">{k}</span>
+  </span>
 );

@@ -25,10 +25,22 @@ const at = (raw) => {
   const d = new Date(raw);
   return Number.isNaN(d.getTime()) ? null : d;
 };
+/**
+ * "1:20 PM".
+ *
+ * en-IN renders the meridiem lowercase ("1:20 pm"); every frame sets it in
+ * caps, and a lowercase "am" beside a 44px numeral reads as a typo, so it is
+ * upper-cased here rather than at each of the dozen call sites.
+ */
 export const timeOf = (raw) =>
-  at(raw)?.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }) ?? '';
+  at(raw)
+    ?.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })
+    .replace(/\b(am|pm)\b/i, (m) => m.toUpperCase()) ?? '';
 export const dayOf = (raw) =>
   at(raw)?.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) ?? '';
+/** "Nov 2026" — the floor of a history, not a date in it. */
+export const monthShortOf = (raw) =>
+  at(raw)?.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) ?? '';
 export const dayTimeOf = (raw) => {
   const d = at(raw);
   if (!d) return '';
@@ -205,4 +217,74 @@ export function billOf(o) {
     fees,
     total: totalOf(o),
   };
+}
+
+/**
+ * "NOVEMBER 2026" — the Past tab groups its cards by the month they were
+ * placed in (Figma 505:18766), so the list reads as a history rather than one
+ * undifferentiated run of cards.
+ */
+export const monthLabelOf = (raw) => {
+  const d = at(raw);
+  return d
+    ? d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }).toUpperCase()
+    : '';
+};
+
+/**
+ * "in ~25 mins" — the relative half of the arrival time.
+ *
+ * Only for something genuinely imminent: beyond a couple of hours "in ~340
+ * mins" is noise, and anything already past its slot gets nothing rather than
+ * a negative countdown. The caller treats '' as "just print the clock time".
+ */
+export function etaOf(o) {
+  const d = at(dueAtOf(o));
+  if (!d || isPast(o)) return '';
+  const mins = Math.round((d.getTime() - Date.now()) / 60000);
+  if (mins <= 0 || mins > 120) return '';
+  return `in ~${mins < 5 ? 5 : Math.round(mins / 5) * 5} mins`;
+}
+
+/**
+ * The status pill on a card and at the top of the detail page.
+ *
+ * `tone` names the palette rather than the colour so the three product lines
+ * can share one chip: Instamart's "Packing" is purple because the service is,
+ * not because packing is a different kind of state.
+ */
+export function statusChipOf(o) {
+  if (isCancelled(o)) return { label: 'Cancelled', tone: 'stop' };
+  if (statusOf(o) === 'delivered') return { label: 'Delivered ✓', tone: 'done' };
+  const step = timelineOf(o).find((s) => s.state === 'live');
+  // The chip gets the short step name: "Packing", not "Packing your items".
+  // The long form is the heading's job, and at chip size it wrapped.
+  return { label: SHORT_STEP[step?.key] || step?.title || 'In progress', tone: 'live' };
+}
+
+/**
+ * Step titles shortened to chip and grid width. The timeline says "Preparing
+ * your order"; a pill says "Preparing" and means the same thing.
+ */
+export const SHORT_STEP = {
+  placed: 'Placed',
+  confirmed: 'Confirmed',
+  preparing: 'Preparing',
+  packing: 'Packing',
+  packed: 'Packed',
+  out: 'Out for delivery',
+  delivered: 'Delivered',
+};
+
+/**
+ * Who is bringing it, when the order says so.
+ *
+ * Returned only when the payload actually carries a partner — the frame shows
+ * a named rider with a Call button, and inventing one would promise a number
+ * that does not ring. No partner, no tile.
+ */
+export function partnerOf(o) {
+  const p = inner(o).deliveryPartner || o?.deliveryPartner;
+  if (!p || !p.name) return null;
+  return { name: String(p.name), vehicle: p.vehicle || '', phone: p.phone || '' };
 }

@@ -280,22 +280,37 @@ export default {
           cnPeople:  '#204830',  // "N people" chip on the dark bill panel
           cnLive:    '#ba1a1a',  // the live dot on the timeline heading
 
-          // Order tracking — /caterbox/track and its detail pages
-          // (Figma 272:26373, 279:27002, 279:26742, 272:25424/25696/25923/26127).
-          trAccent: '#b84a0a',  // eyebrow, the "order" in the headline, links
-          trInk:    '#221914',  // headings and primary rows
-          trBody:   '#665a52',  // secondary copy
-          trHint:   '#857870',  // placeholders
-          trWell:   '#faf6f0',  // field + secondary button fill
-          trLine:   '#e6ddd4',  // field borders and hairlines
-          trRail:   '#2b2118',  // the dark summary rail
-          trRailLn: '#45382f',  // hairlines on that rail
-          trDone:   '#1a7f45',  // completed step, "Delivered" chip text
-          trDoneBg: '#e7f6ec',  // that chip's fill
-          trLive:   '#e8720c',  // the step in progress
-          trIdle:   '#d8cec6',  // steps not reached yet
-          trMart:   '#6d3bbf',  // the Instamart kind chip
-          trMartBg: '#f1eafb',
+          // Order tracking — /caterbox/track and its detail pages, rebuilt
+          // mobile-first from Figma 505:18394 (the phone gate), 505:18493 and
+          // 505:18766 (My Orders, ongoing + past) and 505:19001 / 19280 /
+          // 19528 / 19750 (the four detail states). These are that set's
+          // values; the earlier 272:/279: tones they replace were a cooler,
+          // greyer take on the same screens.
+          trAccent:  '#c2500a',  // the "order"/"Orders" in the headline, CTAs
+          trEyebrow: '#a84300',  // ORDER TRACKING, Change number, kind chips
+          trInk:     '#251912',  // headings, card titles, amounts
+          trBody:    '#6c5b52',  // secondary copy, labels, idle step titles
+          trHint:    '#a08b80',  // placeholders
+          trBg:      '#fff6f2',  // the page ground
+          trWell:    '#fae8e0',  // tab track, kind chip fill, address pill
+          trTile:    '#efece8',  // item thumbnails, count pill, clear button
+          trLine:    '#e6d5cc',  // every card border and hairline
+          trStep:    '#fff0e8',  // the highlighted in-progress timeline row
+          trRail:    '#382d27',  // the dark card — top of its gradient
+          trRail2:   '#2b221d',  //   ... and the bottom
+          trRailLn:  '#473a33',  // hairlines and inner tiles on that card
+          trRailMu:  '#d9c2b7',  // its labels and secondary copy
+          trLive:    '#ff790f',  // step in progress, the big time, dark totals
+          trLiveBg:  '#ffede5',  // the "In progress" / "Packing" status chip
+          trLiveInk: '#532200',  //   ... its ink
+          trDone:    '#15803d',  // completed step dots and rails
+          trDoneBg:  '#dcfce7',  // the "Delivered" chip
+          trDoneInk: '#14532d',  //   ... its ink
+          trStop:    '#ffdad6',  // the "Cancelled" chip
+          trStopInk: '#410002',  //   ... its ink
+          trMart:    '#5b21b6',  // the Instamart kind chip
+          trMartBg:  '#f3e8ff',  //   ... and its fill
+          trErr:     '#ba1a1a',  // invalid-number ring and message
 
           // "Invite a guest" dialog (Figma 208:12665). A near-neutral warm
           // grey set, cooler than the CaterBox peaches around it.
